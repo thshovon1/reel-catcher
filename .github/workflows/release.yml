@@ -1,0 +1,45 @@
+name: Release
+
+# Publish a release on GitHub (Releases → Draft a new release → tag v2.12.0 → Publish):
+# this checks the version, builds the extension zip and attaches it to that release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to (re)attach the zip to, e.g. v2.12.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  attach-zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tag matches the extension version
+        run: node scripts/check-version.mjs
+      - name: Unit tests
+        run: node --expose-gc --test build-src/tests/run.test.js
+      - name: Build the zip
+        run: node scripts/package.mjs
+      - name: Attach the zip to the release
+        run: gh release upload "$TAG" dist/*.zip --clobber
+      - name: Fill in empty release notes from the changelog
+        run: |
+          body="$(gh release view "$TAG" --json body --jq .body)"
+          if [ -z "$(echo "$body" | tr -d '[:space:]')" ]; then
+            node scripts/release-notes.mjs > notes.md
+            gh release edit "$TAG" --notes-file notes.md
+          fi
