@@ -1,0 +1,111 @@
+{
+  "manifest_version": 3,
+  "name": "Reel Catcher",
+  "version": "2.12.3",
+  "description": "Copy a video or GIF from any site (RedGifs, Reddit, X, Instagram…) and paste it into a chat. Auto-deletes after a set time.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "contextMenus",
+    "tabs",
+    "scripting",
+    "declarativeNetRequestWithHostAccess",
+    "offscreen",
+    "clipboardWrite",
+    "notifications",
+    "sidePanel",
+    "unlimitedStorage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "key.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "boot.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "side_panel": {
+    "default_path": "popup.html?panel=1"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Reel Catcher",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "commands": {
+    "paste-video": {
+      "suggested_key": {
+        "default": "Alt+V"
+      },
+      "description": "Paste the selected clip"
+    },
+    "drop-video": {
+      "suggested_key": {
+        "default": "Alt+Shift+V"
+      },
+      "description": "Paste the selected clip (drop mode)"
+    },
+    "copy-hovered": {
+      "suggested_key": {
+        "default": "Alt+C"
+      },
+      "description": "Copy the video / GIF under the mouse (or the one in the middle of the screen)"
+    },
+    "open-panel": {
+      "description": "Open the clip panel at the side of the window"
+    },
+    "wipe-all": {
+      "suggested_key": {
+        "default": "Alt+Shift+Delete"
+      },
+      "description": "Wipe every clip now (boss key)"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "bridge.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

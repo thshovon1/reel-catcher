@@ -1,0 +1,222 @@
+Reel Catcher 2.12.3 — Instagram: reels that could only be recorded
+
+Fixed
+  • Instagram (and other feeds): some reels couldn't be copied even after watching them to the end — only recording
+    worked ("not fully loaded yet", "cannot tell which manifest is this player's"). A feed loads the reel you watch
+    early, then keeps preloading the next ones; the page helper keeps the 6 players fed most recently, so the reel on
+    screen was dropped — and with it its setup bytes, which the reel's later parts never repeat. Now the reel playing on
+    screen (and the one being fed) is never dropped, and a dropped player keeps its setup bytes: its later parts still
+    count, and the direct (DASH) download can still find its file.
+
+Reel Catcher 2.12.2 — safer saved links
+
+Fixed
+  • A page could make a clip's saved "original post" link a javascript: address (with a fake Reddit post), which "paste
+    the link" (Alt+Enter) would then have pasted into a chat. Only web links (http / https) are kept now.
+
+Reel Catcher 2.12.1 — tidier To send bar
+
+Fixed
+  • Popup and side panel: in a narrow panel the "To send" bar's buttons broke over two lines ("Paste all here", and the
+    arrow of "→ chat" above its name). The buttons now stay on one line, move to a second row when there is no room,
+    and a long chat name is cut short with "…" (the full name shows when you point at it).
+
+Reel Catcher 2.12.0 — sturdier feed copying, tests you can run
+
+Fixed
+  • A player that hands over its sound (or picture) as one long piece was taken for "not fully loaded yet": the
+    check guessed every piece to be about 2 s long. It now reads how long each piece really plays, so such a clip is
+    copied at once instead of being recorded in real time — and a real gap is still found.
+  • Instagram / Facebook: for up to a second after a player was reused for the next reel, it could still be taken for
+    the old one ("✓ Copied" on a new reel; clicking it selected the old reel). The post a player belongs to is now
+    looked up again whenever its stream changes, and always when a copy starts.
+
+Tests
+  • End-to-end tests (build-src/tests/e2e, see its README): Chromium with Reel Catcher loaded drives real pages for
+    everything added in 2.7–2.11 and for the 2.6.x feed bugs — an Instagram-style feed (served as
+    www.instagram.com, locally) with same-length reels whose setup bytes are identical, players reused for the next
+    reel, invisible preloaded players stacked on the visible one, and Alt+C with nothing under the mouse; the same
+    on an ordinary site. make-fixtures.sh makes the test clips; run-all.js runs everything.
+  • Unit tests: 2 new (pieces that say how long they play: complete, gap, early end) — 28 in all.
+
+Reel Catcher 2.11.0 — clip studio in the GIF maker
+
+New
+  • The GIF maker has a Studio row of tools, for GIFs and for "Save part as video":
+      – Crop: 1:1, 4:5, 9:16 or 16:9 — a frame appears on the video; drag it to choose what stays. (A 9:16 reel
+        cropped to 1:1 or 4:5 shows much bigger in chats.)
+      – Speed: 0.5×, 1×, 1.5×, 2×. The preview plays at that speed.
+      – ⇄ Boomerang: plays forward, then backward — a seamless loop (twice as long). The preview does it too.
+      – Caption: text on the picture, top or bottom, S / M / L — white with a black outline, wrapped to the width
+        (up to 3 lines). Shown live on the video while you type.
+      – 🔇 Mute: the video part without its sound.
+    The length shows how long the result will play ("6.0 s → plays 8.0 s"), and the size estimate includes the
+    effects. A video part keeps its sound with crop and caption; with a speed change or a boomerang it has none
+    (the button says so).
+  • A GIF made with effects is its own clip: "Shift+Enter: paste as GIF" keeps using the plain GIF of a clip.
+
+Fixed
+  • GIF maker: a part that runs to the very end of the clip stopped at the end instead of looping (most often at 2×).
+
+Reel Catcher 2.10.0 — the clip panel, drag clips out
+
+New
+  • The clip panel: Reel Catcher's list can stay open at the side of the window while you browse ("⇥ Panel" at the top
+    of the popup, right-click the toolbar button → "Open the clip panel", or give it a key in Settings → Keyboard
+    shortcuts). It follows the tab you're on — Paste and "Capture videos on this site" always mean the page beside it.
+    Settings → Library → "The toolbar button opens" can make the button open the panel instead of the popup.
+  • Drag a clip out: drag a clip's picture from the panel (or the popup) into a chat in a tab (Discord, Telegram,
+    WhatsApp Web… take it like a file from your computer), into a folder or onto the desktop (the file is saved there),
+    or into an app that takes dropped files. In select mode, dragging one of the selected clips drags them all (into
+    a page; a folder gets the first one).
+
+Reel Catcher 2.9.0 — copy and send, several at once, "already sent here"
+
+New
+  • Copy and send in one go: Reel Catcher remembers the chat you pasted into last. After a copy, "→ Telegram" (or
+    whichever chat) in the message switches to that chat and pastes the clip there. Alt+Shift+C copies the video you
+    point at and sends it straight away. In the popup, the ➤ button on a clip does the same.
+  • Several clips in one paste: Telegram makes an album, Discord attaches them all.
+      – "To send" basket: put clips aside while you scroll (＋ To send after a copy, the tray button on a clip, or
+        select several → 📤). In a chat: Alt+G → Tab to 📤 → Enter pastes them all and empties the basket; or use
+        "Paste all here" / "→ chat" in the popup.
+      – Alt+G picker: Ctrl+click tiles (or Ctrl+Space) to mark several, Enter pastes the marked ones together.
+  • "Already sent here": Reel Catcher asks before pasting a clip into a chat it already went to ("You already sent
+    this here 2 h ago — Paste anyway / Cancel"). The Alt+G picker marks those clips "✓ sent here"; the popup shows
+    "sent 2×". Chats are told apart by a code made from their address (the address itself is not kept); sites whose
+    address is the same for every chat (WhatsApp Web) are never warned about. Off in Settings → Sending; never in
+    private windows or with "Don't keep names, thumbnails or links".
+  • While a copy runs, the toolbar icon shows its progress (blue "42%").
+  • When a copy finishes — or fails — in a tab you're not looking at, a notification tells you, with a button to send
+    it to your last chat. Off in Settings → Sending. (Needs the "notifications" permission, which the browser grants
+    without asking.)
+
+Changed
+  • Popup: "open the original post", "paste its link" and "move to the other list" are behind ⋯ on each clip, to make
+    room for ➤ (send) and the To send tray.
+
+Reel Catcher 2.8.0 — see your clips move, handle many at once, settings page
+
+New
+  • Popup: point at a clip's picture and it plays (muted); click the picture to watch it bigger, with sound — and paste
+    it from there.
+  • Alt+G picker: the chosen clip (and the one under the mouse) moves, so reels with similar covers are easy to tell
+    apart. Clicking a tile with Shift pastes it as a GIF, with Alt its link (like Shift+Enter / Alt+Enter).
+  • Select several clips: ☑ next to the tabs, or Ctrl+click a clip (Shift+click: a range · Ctrl+A: all · Space: the
+    highlighted one · Esc: stop). Then favourite, keep, delete (with undo), save them all as one .zip, or make a clip
+    pack of just those.
+  • Site filters: when a list holds clips from more than one site, chips (Instagram, X, Reddit, RedGifs…) filter it.
+    Searching for a site's name finds its clips too, here and in the Alt+G picker.
+  • A full Settings page (popup → Quick settings → All settings, or the browser's extension options): every setting
+    with a short explanation, a search box, your keyboard shortcuts, "Save settings to a file" / "Load settings from a
+    file", and "Reset to defaults". The popup keeps the four you change most: auto-delete time, after pasting, capture
+    on this site and blur.
+
+Reel Catcher 2.7.0 — private windows, clip lengths, smoother pasting
+
+New
+  • Private windows: a clip you copy in a private (Incognito) window is shown only in private windows (🕶 on its
+    picture) and is deleted when you close the last private window — also after a crash, at the next start. Its copy
+    attempts keep no page address and don't count in Diagnostics. (Only matters if you allowed Reel Catcher in
+    Incognito.)
+  • Every clip shows its length on its picture (popup and Alt+G picker) and its quality (e.g. 720p) next to its size.
+    Clips you already have are measured the first time you open the popup.
+  • "After pasting a clip" (Settings → Library) replaces "Delete a clip after one paste": keep it, delete it right
+    away, or delete it 10 minutes / 1 hour later — time to paste it again if sending failed. Favourites and kept (📌)
+    clips always stay.
+  • Alt+G picker: Shift+Enter pastes the clip as a GIF (a video is made into one first and joins your GIFs; a GIF made
+    from it before is reused), Alt+Enter pastes the original post's link.
+  • "Show the copy button" (Settings → Copy button): when you point at a video, only while holding Alt, or never. With
+    Alt, hold it over a video and the buttons appear; they stay until the mouse leaves the video, so you can let go
+    and click.
+  • "What's new" — this page — opens from the popup once after each update, and any time from the popup's footer.
+
+Reel Catcher 2.6.3 — Instagram: the wrong reel was copied
+
+Fixed
+  • "Already copied" matched a different reel: on Instagram's feed every reel was fingerprinted as "this page +
+    rounded length + position among the page's players". The address is the same for the whole feed and Instagram
+    reuses its players while you scroll, so a new reel of the same length was taken for an old one, and the OLD reel
+    was selected for pasting. Reels/posts (Instagram, Facebook) are now told apart by their own post link (and cover
+    picture, for posts holding several videos); any other clip by its player's own stream.
+  • Direct download (DASH) chose by length when it could not confirm which reel the player had loaded — the feed
+    carries the manifests of many reels, often of about the same length, including preloaded ones. It now only ever
+    downloads a manifest whose setup bytes match what this player was fed, and checks up to 48 (sound tracks first),
+    so the right one is found even on a long feed. Otherwise it moves on to the next method instead of guessing.
+  • With several players under the mouse (feeds stack preloaded reels, sometimes invisibly), the visible, playing one
+    is used — also for Alt+C (the clip in the middle of the screen).
+  • The link saved with a clip is the reel / post itself instead of the feed page.
+
+Reel Catcher 2.6.2 — X and Reddit: wrong or partial copies
+
+Fixed
+  • Stream copies (X, Reddit, any site playing HLS) took "the newest playlist of the right length". A player loads
+    the master playlist, then one quality, then a separate AUDIO playlist — so the copy was often sound only, picture
+    without sound, the low quality, or another clip of the feed. Now quality/audio playlists are only used through
+    their master (best quality + its sound), the clip this player was fed is recognised by its setup bytes, two clips
+    of the same length are never guessed between, and the result must have a picture and the video's exact length.
+  • Reddit: newer posts name their files CMAF_720.mp4 / CMAF_AUDIO_128.mp4 (not DASH_…): the quality order was
+    random and the sound file was guessed wrong (no sound). Both names are understood now; Reddit's ready-made files
+    with picture and sound are tried first; the search stops at the post (it could pick up the next post's links);
+    every result is checked against the length of the video on screen.
+  • Recording started before the player was back at 0 (first moment showed the old frame) and stopped early when the
+    player jumped back a little mid-clip (quality switch). Both fixed.
+  • Copies made by older versions (possibly broken) are no longer offered as "Already copied", and what older versions
+    learned about "this site only works by recording" is forgotten, so the fixed instant copy is used again.
+
+Reel Catcher 2.6.1 — reels and 1–3 minute videos
+
+Fixed
+  • The reel you were watching could lose what it had loaded: when a feed preloaded the next reels and memory got
+    full, the helper threw away the OLDEST-MADE player (often the one still playing) instead of the one fed longest
+    ago — and then never counted it again. Now the players fed longest ago go first, a playing video goes last, and
+    for one long video the quality levels the player switched away from are dropped before anything is cut.
+  • Instagram / Facebook full-file download: it downloaded up to 12 whole files from the feed at once, which for a
+    1–3 min reel took longer than the 60 s the copy waits ("timed out"). Now 3 at a time, newest first, stopping as
+    soon as the right file turns up; the wait is kept alive while it works.
+  • A second "still working" signal from the page helper started another 60 s timer without stopping the first.
+  • "Loading the rest" played the video at normal speed with at most 150 s per missing part, so a 2–3 min clip
+    could never finish. It now plays at 4× (muted, under the cover) with a larger time budget.
+  • Recording stopped at "length + 5 s" no matter what, cutting longer clips short after any buffering stall.
+    It now waits out stalls (and a site pausing the video) and only gives up after 30 s without progress.
+  • "Record short videos" now means up to 3 minutes by default (new 3-minute choice in Settings → Copying).
+
+Reel Catcher 2.6.0 — what changed since 2.5.0
+
+Copying works more often
+  • Players that run inside a Web Worker are now captured (hookw.js). Turn off in Settings → Copying if a site misbehaves.
+  • Tabs already open when the extension is installed/updated/reloaded get the helper at once (no refresh needed).
+  • "Reload & retry" button when a player started before the helper was there: reloads, waits for playback, copies.
+  • Players that send video and sound through one buffer can now be copied (merge.js read only one track per piece).
+  • If instant copy fails: Ask me / Record short videos (default, ≤ 1 min) / Always record — new setting.
+  • Sites where only recording works are remembered: after two recordings in a row it records at once
+    (instant copy is tried again every 5th time).
+
+Copying is faster and doesn't play the video in front of you
+  • New copy order: complete copy already in the player → direct download (Instagram/Facebook full files, DASH, HLS)
+    → only then the player is made to load what's missing ("player-fill").
+  • DASH support (mpd.js): manifests are caught as the page loads them (also ones inside page data); the right one is
+    found by the setup bytes the player was fed, and the best quality is downloaded (H.264 preferred).
+  • Player-fill: each missing part has its own time budget; waits while the tab is hidden; notices a site that keeps
+    pausing the video; a cover (frozen frame + progress + Cancel) hides the jumping around.
+  • "Prefer speed over best quality": take any complete copy instead of reloading parts in HD.
+  • H.264 encoding uses the GPU when available (falls back automatically).
+  • Telegram / site size-limit versions are made in the background right after a copy, for sites you pasted into lately.
+
+Lighter on every site
+  • Captured pieces are kept as Blobs (off the page's memory, can go to disk), one copy instead of two.
+  • Only the 6 most recently fed players are kept (feeds preload many).
+  • WebM (YouTube) is processed piece by piece, without full-size copies.
+
+See what will happen, and what happened
+  • Dot on the Copy button: 🟢 instant · 🔵 direct download · 🟡 part loaded (%) · 🔴 will be recorded.
+  • Diagnostics page (popup → Diagnostics): success rate, average time and winning method per site, failing steps,
+    last 20 attempts.
+
+Safer
+  • The page helper and the extension talk over a private channel (key.js takes it before any page script runs):
+    a page can't read what was captured or answer in the extension's place.
+
+Fixed
+  • A server that ignores range requests no longer breaks downloads of parts of a file.
+  • Test suite: memory test no longer depends on garbage-collection timing; 21 tests (11 new).

@@ -1,0 +1,49 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Clip packs — Reel Catcher</title>
+<style>
+:root{--bg:#ffffff;--fg:#16161a;--muted:#6b6f7a;--card:#f5f6f8;--line:#e5e7eb;--accent:#e1306c;--accent2:#fd8a1e;--danger:#d93025;--ok:#15803d}
+@media (prefers-color-scheme:dark){:root{--bg:#17181c;--fg:#f1f2f4;--muted:#9aa0ab;--card:#212329;--line:#31343c;--danger:#ff6b60;--ok:#4ade80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+header img{width:36px;height:36px;border-radius:9px}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:0 0 4px}
+p{margin:0 0 10px;color:var(--muted)}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:16px}
+button{font:inherit;font-weight:700;color:#fff;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.plain{background:var(--bg);color:var(--fg);border:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.track{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:12px;display:none}
+.track i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .15s}
+.msg{margin-top:10px;font-size:13px;min-height:1.4em}
+.msg.ok{color:var(--ok)} .msg.bad{color:var(--danger)}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px;margin-bottom:10px}
+</style></head>
+<body><main>
+<header><img src="icons/icon48.png" alt=""><h1>Clip packs</h1></header>
+<p>A pack is one file holding your favourites — with their names and tags — to keep as a backup or pass to a friend who uses Reel Catcher.</p>
+
+<section>
+  <h2 id="expHead">Export favourites</h2>
+  <p id="expInfo">Counting…</p>
+  <label class="chk"><input type="checkbox" id="withLinks" checked> Include thumbnails and links to the original posts</label>
+  <div class="row"><button id="exp" disabled>Save pack…</button></div>
+  <div class="track" id="expTrack"><i id="expBar"></i></div>
+  <div class="msg" id="expMsg"></div>
+</section>
+
+<section>
+  <h2>Import a pack</h2>
+  <p>The clips are added to your favourites. Clips you already have (same name and size) are skipped.</p>
+  <div class="row"><button id="imp">Choose a pack file…</button><input type="file" id="file" accept=".zip,.rcpack,application/zip" hidden></div>
+  <div class="track" id="impTrack"><i id="impBar"></i></div>
+  <div class="msg" id="impMsg"></div>
+</section>
+</main>
+<script src="idb.js"></script>
+<script src="zipstore.js"></script>
+<script src="pack.js"></script>
+</body></html>

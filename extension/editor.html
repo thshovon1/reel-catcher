@@ -1,0 +1,172 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Make a GIF — Reel Catcher</title>
+<link rel="icon" href="icons/icon48.png">
+<style>
+:root{--bg:#f6f7f9;--panel:#ffffff;--fg:#16161a;--muted:#6b6f7a;--card:#f1f2f5;--line:#e3e5ea;--accent:#e1306c;--accent2:#fd8a1e;--danger:#d93025;--ok:#15803d;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root{--bg:#111215;--panel:#17181c;--fg:#f1f2f4;--muted:#9aa0ab;--card:#212329;--line:#31343c;--danger:#ff6b60;--ok:#4ade80;--warn:#fbbf24}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
+button{font:inherit}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header img{width:30px;height:30px;border-radius:8px}
+h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.2px}
+#clipName{color:var(--muted);font-size:12.5px;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .sp{flex:1}
+.link{background:none;border:0;color:var(--muted);cursor:pointer;text-decoration:underline;padding:0;font-size:13px}
+.link:hover{color:var(--fg)}
+main{max-width:960px;margin:0 auto;padding:18px 20px 40px;display:flex;flex-direction:column;gap:14px}
+.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;display:flex;justify-content:center;align-items:center;min-height:200px}
+video#v{display:block;max-width:100%;max-height:52vh;background:#000}
+.stage .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ddd;font-weight:600;text-align:center;padding:20px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pp{width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;flex:none}
+.pp svg{width:16px;height:16px;fill:currentColor}
+.time{font:600 13px ui-monospace,Consolas,monospace;color:var(--muted);min-width:128px}
+.btn{font-weight:600;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+kbd{font:600 10.5px ui-monospace,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;margin-left:4px;color:var(--muted)}
+/* timeline */
+.tl{position:relative;height:64px;border-radius:10px;background:var(--card);border:1px solid var(--line);cursor:pointer;user-select:none;touch-action:none}
+.tl canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:9px;opacity:.95}
+.tl .dim{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.55);pointer-events:none}
+.tl .dim.l{left:0;border-radius:9px 0 0 9px}.tl .dim.r{right:0;border-radius:0 9px 9px 0}
+.tl .sel{position:absolute;top:-2px;bottom:-2px;border-top:3px solid var(--accent);border-bottom:3px solid var(--accent);pointer-events:none}
+.tl .h{position:absolute;top:-6px;bottom:-6px;width:16px;margin-left:-8px;border-radius:6px;background:linear-gradient(180deg,var(--accent),var(--accent2));cursor:ew-resize;box-shadow:0 1px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.tl .h::after{content:"";width:2px;height:22px;border-radius:1px;background:rgba(255,255,255,.85)}
+.tl .h:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.tl .ph{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+.range{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.range label{display:flex;align-items:center;gap:6px}
+.range input{width:78px;font:600 13px ui-monospace,Consolas,monospace;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 7px}
+.range input:focus{outline:none;border-color:var(--accent)}
+.range b{color:var(--fg)}
+.warnTxt{color:var(--warn);font-weight:600}
+/* settings */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:150px 1fr;gap:12px 14px;align-items:center}
+.panel .lab{color:var(--muted);font-weight:600;font-size:13px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font-weight:600;font-size:12.5px;color:var(--fg);background:var(--card);border:1.5px solid var(--line);border-radius:9px;padding:6px 10px;cursor:pointer}
+.seg button:hover{border-color:var(--muted)}
+.seg button.on{color:#fff;border-color:transparent;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.seg small{opacity:.75;font-weight:500;margin-left:3px}
+.dims{color:var(--muted);font-size:12px;margin-left:4px;align-self:center}
+/* result */
+.est{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line)}
+.est .big{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.est .sub{color:var(--muted);font-size:12.5px}
+.tag{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid currentColor}
+.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}.tag.bad{color:var(--danger)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite;vertical-align:-1px}
+@keyframes s{to{transform:rotate(360deg)}}
+.go{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.make{font-weight:800;font-size:15px;color:#fff;border:0;border-radius:12px;padding:12px 26px;cursor:pointer;background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 4px 14px rgba(225,48,108,.3)}
+.make:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.prog{flex:1;min-width:220px;display:none;align-items:center;gap:10px}
+.prog .t{flex:1;min-width:0}
+.prog .t div{font-weight:600;font-size:13px;margin-bottom:5px}
+.prog .track{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.prog .track i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s}
+.cancel{font-weight:700;color:#fff;background:var(--danger);border:0;border-radius:9px;padding:7px 12px;cursor:pointer}
+.done{display:none;gap:16px;align-items:flex-start;background:var(--panel);border:1.5px solid var(--ok);border-radius:14px;padding:14px}
+.done img{max-width:280px;max-height:220px;border-radius:10px;background:var(--card);flex:none}
+.done h2{margin:0 0 4px;font-size:16px}
+.done p{margin:0 0 10px;color:var(--muted)}
+.done .acts{display:flex;gap:8px;flex-wrap:wrap}
+.err{display:none;color:var(--danger);font-weight:600;background:var(--panel);border:1.5px solid var(--danger);border-radius:12px;padding:10px 14px}
+.hint{color:var(--muted);font-size:12px}
+/* clip studio */
+.stage .cropbox{position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.58);outline:2px dashed rgba(255,255,255,.9);outline-offset:-1px;cursor:move;touch-action:none}
+.stage .cropbox[hidden]{display:none}
+.stage .cropbox.nocrop{box-shadow:none;outline:0;cursor:pointer}
+.capprev{position:absolute;left:4%;right:4%;text-align:center;color:#fff;font-family:Impact,"Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;line-height:1.1;
+  -webkit-text-stroke:var(--sk,3px) #000;paint-order:stroke fill;pointer-events:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word}
+.cap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cap input{flex:1;min-width:180px;font:inherit;color:var(--fg);background:var(--card);border:1.5px solid var(--line);border-radius:9px;padding:6px 10px}
+.cap input:focus{outline:none;border-color:var(--accent)}
+.fxtag{color:var(--accent);font-weight:700}
+@media (max-width:620px){.panel{grid-template-columns:1fr}.done{flex-direction:column}.done img{max-width:100%}}
+</style></head>
+<body>
+<header>
+  <img src="icons/icon48.png" alt="">
+  <div><h1>Make a GIF</h1><div id="clipName">Loading…</div></div>
+  <span class="sp"></span>
+  <button class="link" id="back" hidden>← Back to the tab</button>
+</header>
+<main>
+  <div class="stage" id="stage"><video id="v" playsinline muted preload="auto"></video>
+    <div class="cropbox" id="cropBox" hidden><div class="capprev" id="capPrev"></div></div>
+    <div class="msg" id="stageMsg">Loading the clip…</div></div>
+
+  <div class="bar">
+    <button class="pp" id="pp" title="Play / pause (Space)"><svg viewBox="0 0 24 24" id="ppIcon"><path d="M7 4l14 8-14 8z"/></svg></button>
+    <span class="time" id="time">0:00.0 / 0:00.0</span>
+    <button class="btn" id="setIn" title="Start the GIF at the current moment">Start here<kbd>I</kbd></button>
+    <button class="btn" id="setOut" title="End the GIF at the current moment">End here<kbd>O</kbd></button>
+    <button class="btn" id="whole" title="Use the whole clip">Whole clip</button>
+    <span class="hint">← → step a frame · Shift+← → 1 second</span>
+  </div>
+
+  <div class="tl" id="tl">
+    <canvas id="strip"></canvas>
+    <div class="dim l" id="dimL"></div><div class="dim r" id="dimR"></div>
+    <div class="sel" id="selBox"></div>
+    <div class="ph" id="ph"></div>
+    <div class="h" id="hIn" tabindex="0" role="slider" aria-label="GIF start"></div>
+    <div class="h" id="hOut" tabindex="0" role="slider" aria-label="GIF end"></div>
+  </div>
+  <div class="range">
+    <label>Start <input id="inS" inputmode="decimal"> s</label>
+    <label>End <input id="outS" inputmode="decimal"> s</label>
+    <span>Length <b id="len">0.0 s</b></span>
+    <span id="lenWarn" class="warnTxt"></span>
+  </div>
+
+  <div class="panel studio" id="studio">
+    <span class="lab">Crop</span>
+    <div class="seg" id="cropSeg"><button data-v="">Original</button><button data-v="1">1:1</button><button data-v="0.8">4:5</button><button data-v="0.5625">9:16</button><button data-v="1.7778">16:9</button><span class="dims" id="cropHint"></span></div>
+    <span class="lab">Speed</span>
+    <div class="seg" id="speedSeg"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button></div>
+    <span class="lab">Effects</span>
+    <div class="seg" id="fxSeg"><button data-v="boomerang" title="Plays forward, then backward — a seamless loop (twice as long)">⇄ Boomerang</button><button data-v="mute" title="For “Save part as video” — GIFs never have sound">🔇 Mute</button><span class="dims" id="fxHint"></span></div>
+    <span class="lab">Caption</span>
+    <div class="cap"><input id="capText" maxlength="140" placeholder="Text on the picture (optional)" spellcheck="true">
+      <div class="seg" id="capPos"><button data-v="top">Top</button><button data-v="bottom">Bottom</button></div>
+      <div class="seg" id="capSize"><button data-v="s">S</button><button data-v="m">M</button><button data-v="l">L</button></div></div>
+  </div>
+
+  <div class="panel">
+    <span class="lab">Size</span>
+    <div class="seg" id="sizeSeg">
+      <button data-v="0">Auto</button><button data-v="320">Small <small>320</small></button><button data-v="480">Medium <small>480</small></button>
+      <button data-v="640">Large <small>640</small></button><button data-v="800">XL <small>800</small></button>
+      <span class="dims" id="dims"></span>
+    </div>
+    <span class="lab">Smoothness</span>
+    <div class="seg" id="fpsSeg"><button data-v="10">10 fps</button><button data-v="15">15 fps</button><button data-v="20">20 fps</button><button data-v="25">25 fps</button></div>
+    <span class="lab">Max file size</span>
+    <div class="seg" id="limSeg"><button data-v="tg" title="Telegram shows GIFs up to 10 MB as GIFs">Telegram <small>10 MB</small></button><button data-v="15">15 MB</button><button data-v="30">30 MB</button><button data-v="none" title="Up to 100 MB">No limit</button></div>
+    <div class="est" id="est"><span class="sub">Pick a part of the clip to see how big the GIF will be.</span></div>
+  </div>
+
+  <div class="go">
+    <button class="make" id="make" disabled>Make GIF <kbd style="background:rgba(255,255,255,.2);border-color:transparent;color:#fff">Enter</kbd></button>
+    <button class="btn" id="cut" disabled title="Saves the chosen part as its own video (MP4, with sound) in your Videos list — any length">✂ Save part as video <small>MP4 · sound</small></button>
+    <div class="prog" id="prog"><div class="t"><div id="progText">Making GIF…</div><div class="track"><i id="progBar"></i></div></div><button class="cancel" id="cancel">✕ Cancel</button></div>
+    <span class="hint" id="goHint">The GIF (or the video part) is added to your lists. The original stays.</span>
+  </div>
+  <div class="err" id="err"></div>
+  <div class="done" id="done">
+    <img id="outImg" alt="Your GIF">
+    <div>
+      <h2 id="doneTitle">✓ GIF ready</h2>
+      <p id="doneInfo"></p>
+      <p>It's selected — click a chat box and press <kbd>Alt</kbd>+<kbd>V</kbd>, or <kbd>Alt</kbd>+<kbd>G</kbd> to pick it.</p>
+      <div class="acts"><button class="make" id="backDone" hidden>Back to the tab</button><button class="btn" id="again">Make another part</button><button class="btn" id="saveGif">Save to computer</button></div>
+    </div>
+  </div>
+</main>
+<script src="idb.js"></script>
+<script src="editor.js"></script>
+</body></html>

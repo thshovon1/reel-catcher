@@ -1,0 +1,85 @@
+// Reel Catcher — clip storage shared by the background worker, the popup and the processing worker.
+// 'meta': small records (name, size, thumbnail, expiry, source link…) · 'data': the clip file (Blob)
+// 'work': scratch space for files being converted (input/output of the processing worker)
+(function (root) {
+  const NAME = 'vcp', VER = 3;
+  let dbP = null;
+
+  function b64ToU8(s) {
+    const bin = atob(s), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+
+  function open() {
+    if (dbP) return dbP;
+    dbP = new Promise((res, rej) => {
+      const r = indexedDB.open(NAME, VER);
+      r.onupgradeneeded = () => {
+        const d = r.result, t = r.transaction;
+        for (const s of ['meta', 'data', 'work']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s);
+        if (d.objectStoreNames.contains('clips')) {          // 1.x stored everything (base64) in one record
+          const old = t.objectStore('clips'), m = t.objectStore('meta'), da = t.objectStore('data');
+          old.openCursor().onsuccess = ev => {
+            const c = ev.target.result;
+            if (!c) { d.deleteObjectStore('clips'); return; }
+            const v = c.value;
+            if (v && v.id && typeof v.data === 'string') {
+              try {
+                const blob = new Blob([b64ToU8(v.data)], { type: v.mime || 'video/mp4' });
+                const meta = Object.assign({}, v); delete meta.data; meta.size = blob.size;
+                m.put(meta, v.id); da.put(blob, v.id);
+              } catch (_) {}
+            }
+            c.continue();
+          };
+        }
+      };
+      r.onsuccess = () => {
+        const d = r.result;
+        d.onversionchange = () => { d.close(); dbP = null; };
+        d.onclose = () => { dbP = null; };
+        res(d);
+      };
+      r.onerror = () => { dbP = null; rej(r.error); };
+      r.onblocked = () => { dbP = null; rej(new Error('storage is busy — close other Reel Catcher windows')); };
+    });
+    return dbP;
+  }
+
+  async function tx(stores, mode, fn) {
+    const d = await open();
+    return new Promise((res, rej) => {
+      const t = d.transaction(stores, mode);
+      const s = Array.isArray(stores) ? stores.map(n => t.objectStore(n)) : [t.objectStore(stores)];
+      const rq = fn(...s);
+      t.oncomplete = () => res(rq && 'result' in rq ? rq.result : rq);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error || new Error('storage aborted'));
+    });
+  }
+
+  root.ClipDB = {
+    allMeta: () => tx('meta', 'readonly', m => m.getAll()).then(a => a || []),
+    getMeta: id => tx('meta', 'readonly', m => m.get(id)),
+    putMeta: meta => tx('meta', 'readwrite', m => m.put(meta, meta.id)),
+    getData: id => tx('data', 'readonly', d => d.get(id)),
+    put: (meta, blob) => tx(['meta', 'data'], 'readwrite', (m, d) => { d.put(blob, meta.id); m.put(meta, meta.id); return null; }),
+    dropData: ids => tx('data', 'readwrite', d => { ids.forEach(i => d.delete(i)); return null; }),
+    del: ids => tx(['meta', 'data'], 'readwrite', (m, d) => { ids.forEach(i => { m.delete(i); d.delete(i); }); return null; }),
+    workGet: k => tx('work', 'readonly', w => w.get(k)),
+    workPut: (k, blob) => tx('work', 'readwrite', w => w.put(blob, k)),
+    workDel: ks => tx('work', 'readwrite', w => { ks.forEach(k => w.delete(k)); return null; }),
+    workKeys: () => tx('work', 'readonly', w => w.getAllKeys()).then(a => a || []),
+    wipeAll: () => tx(['meta', 'data', 'work'], 'readwrite', (m, d, w) => { m.clear(); d.clear(); w.clear(); return null; })
+  };
+
+  root.VCP_DEFAULTS = { ttlMin: 120, slots: 5, wipeOnClose: false, gifFmt: 'gif', gifQ: 'std',
+    btnPos: 'tl', btnCustom: null, btnHide: false, btnShow: '', tgMode: false, tgFit: true,
+    oneShot: false, afterPaste: '', privacy: false, noMeta: false, rgLinkQ: 'sd',
+    fitRules: 'discord.com 10',                    // "site  MB" per line: clips are shrunk to this when pasted there
+    hookOff: 'meet.google.com\nzoom.us\nteams.microsoft.com\nteams.live.com\nnetflix.com\nprimevideo.com\ndisneyplus.com\nopen.spotify.com',
+    onFail: 'short', recMax: 180, preferSpeed: false, workerHook: true,
+    warnResend: true, notifyDone: true, actionOpens: 'popup',   // 2.10: the toolbar button opens the popup or the side panel              // 2.9: "already sent here" warning · notice when a background copy ends
+    updateUrl: '' };
+})(typeof self !== 'undefined' ? self : this);

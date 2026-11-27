@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnostics — Reel Catcher</title>
+<style>
+:root{--bg:#ffffff;--fg:#16161a;--muted:#6b6f7a;--card:#f5f6f8;--line:#e5e7eb;--accent:#e1306c;--accent2:#fd8a1e;--danger:#d93025;--ok:#15803d;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root{--bg:#17181c;--fg:#f1f2f4;--muted:#9aa0ab;--card:#212329;--line:#31343c;--danger:#ff6b60;--ok:#4ade80;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+header img{width:36px;height:36px;border-radius:9px}
+h1{font-size:20px;margin:0} h2{font-size:15px;margin:0 0 8px}
+p{margin:0 0 10px;color:var(--muted)}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:16px;overflow-x:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile b{display:block;font-size:24px;font-variant-numeric:tabular-nums} .tile span{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap} td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--line);min-width:120px;margin-top:4px}
+.bar i{display:block;height:100%}
+.chips{display:flex;flex-wrap:wrap;gap:4px} .chip{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:8px} .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.good{color:var(--ok)} .mid{color:var(--warn)} .bad{color:var(--danger)}
+.err{color:var(--muted);font-size:12px;max-width:340px}
+button{font:inherit;font-weight:700;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:7px 14px;cursor:pointer;background:var(--bg)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.empty{color:var(--muted);padding:12px 0}
+.step{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+</style></head>
+<body><main>
+<header><img src="icons/icon48.png" alt=""><h1>Diagnostics</h1></header>
+<p>How copying goes on each site: which method did the work, how long it took, and what failed. Kept on this computer only: site names, methods and times (no video addresses or names).</p>
+<div class="tiles" id="tiles"></div>
+<section>
+  <div class="row"><h2>By site</h2><button id="reset">Reset totals</button></div>
+  <div id="sites"></div>
+  <div class="legend" id="legend"></div>
+</section>
+<section>
+  <h2>Last 20 attempts</h2>
+  <p>✓ worked · ✗ didn't work or didn't apply (the next method was tried).</p>
+  <div id="recent"></div>
+</section>
+</main><script src="diag.js"></script></body></html>

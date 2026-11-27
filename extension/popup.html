@@ -1,0 +1,231 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Reel Catcher</title>
+<style>
+:root{--bg:#ffffff;--fg:#16161a;--muted:#6b6f7a;--card:#f5f6f8;--line:#e5e7eb;--accent:#e1306c;--accent2:#fd8a1e;--danger:#d93025;--ok:#15803d}
+@media (prefers-color-scheme:dark){:root{--bg:#17181c;--fg:#f1f2f4;--muted:#9aa0ab;--card:#212329;--line:#31343c;--danger:#ff6b60;--ok:#4ade80}}
+*{box-sizing:border-box}
+body{margin:0;width:444px;background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,"Segoe UI",Roboto,sans-serif}
+button{font:inherit}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px 8px}
+header img{width:30px;height:30px;border-radius:8px}
+h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.2px}
+.sub{color:var(--muted);font-size:11.5px}
+.count{margin-left:auto;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.search{padding:0 14px 8px;position:relative}
+.search input{width:100%;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 10px 6px 28px}
+.search input:focus{outline:none;border-color:var(--accent)}
+.search::before{content:"⌕";position:absolute;left:24px;top:4px;color:var(--muted);font-size:15px}
+.search kbd{position:absolute;right:22px;top:6px}
+.tabs{display:flex;gap:6px;padding:0 14px 10px}
+.tab{flex:1;font-weight:700;font-size:12.5px;color:var(--muted);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:7px 6px;cursor:pointer;white-space:nowrap}
+.tab:hover{border-color:var(--muted)}
+.tab.on{color:#fff;border-color:transparent;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.tab.selBtn{flex:none;padding:7px 11px}
+.chips{display:flex;gap:5px;padding:0 14px 8px;flex-wrap:wrap}
+.chips[hidden],.bulk[hidden],#viewer[hidden]{display:none}
+.chip{font:600 11.5px/1.2 system-ui,sans-serif;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:pointer}
+.chip:hover{border-color:var(--muted)}
+.chip.on{color:#fff;border-color:transparent;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.chip i{font-style:normal;opacity:.7;margin-left:3px}
+.basket{display:flex;align-items:center;gap:4px;margin:0 14px 8px;padding:6px 8px;border-radius:10px;border:1.5px dashed var(--accent2);background:rgba(253,138,30,.07)}
+.basket[hidden]{display:none}
+.basket .n{flex:1;font-weight:700;font-size:12px;white-space:nowrap}
+.basket{flex-wrap:wrap}
+.basket .ib{white-space:nowrap;max-width:100%}
+#bkSend span{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.card .more{display:none}
+.card.showmore .more{display:inline-flex}
+.ib.bk.on{color:var(--accent2);border-color:var(--accent2)}
+.meta .sent{color:var(--ok)}
+.bulk{display:flex;align-items:center;gap:4px;margin:0 14px 8px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--accent);background:rgba(225,48,108,.06)}
+.bulk .n{flex:1;font-weight:700;font-size:12px;white-space:nowrap}
+.selmode .card .actions{display:none}
+.selmode .card{cursor:default}
+.card .chk{position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35);display:none;z-index:2}
+.selmode .card .chk{display:block}
+.card.picked{border-color:var(--accent2);background:rgba(253,138,30,.07)}
+.card.picked .chk{background:var(--accent)}
+.card.picked .chk::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 11px/1 system-ui,sans-serif}
+.thumb{cursor:zoom-in}
+.selmode .thumb{cursor:default}
+.thumb .pvm{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.thumb .len,.thumb .pv{z-index:2}
+#viewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:10;display:flex;align-items:center;justify-content:center;padding:10px}
+.vbox{max-width:100%;max-height:100%;display:flex;flex-direction:column;gap:6px}
+.vtop{display:flex;gap:6px;color:#fff;align-items:center}
+.vtop span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#vMedia video,#vMedia img{display:block;max-width:424px;max-height:calc(100vh - 64px);min-height:120px;border-radius:8px;background:#000;margin:0 auto}
+html.panel body{width:auto;min-width:260px}
+html.panel #list{max-height:none;overflow:visible}
+.count{white-space:nowrap}
+@media (max-width:400px){.actions .ib .lbl{display:none}.actions .ib.go{padding:0 7px}header .sub{display:none}}
+.hbtn{flex:none;font-weight:700;font-size:11.5px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 9px;cursor:pointer}
+.hbtn:hover{border-color:var(--muted)}
+.hbtn[hidden]{display:none}
+#list{padding:0 14px;display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto}
+.card{display:flex;gap:10px;padding:8px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;transition:border-color .12s}
+.card:hover{border-color:var(--muted)}
+.card.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(225,48,108,.13)}
+.card.kb{outline:2px solid var(--accent2);outline-offset:1px}
+.thumb{flex:none;position:relative;width:52px;height:86px;border-radius:8px;background:linear-gradient(160deg,#3a3d46,#22242a) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden}
+.thumb .len{position:absolute;right:3px;bottom:3px;font:700 10px/1 system-ui,sans-serif;padding:2px 4px;border-radius:4px;background:rgba(0,0,0,.72);color:#fff;letter-spacing:.2px}
+.thumb .pv{position:absolute;left:3px;top:3px;font-size:11px;line-height:1;padding:2px 3px;border-radius:4px;background:rgba(0,0,0,.6)}
+.priv .thumb{filter:blur(8px) saturate(.6)}
+.priv .name{filter:blur(4px)}
+.priv .card:hover .thumb,.priv .card:hover .name{filter:none}
+.body{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:6px}
+.name{flex:1;min-width:0;border:1px solid transparent;background:transparent;color:var(--fg);font-weight:600;font-size:13px;line-height:1.3;padding:2px 4px;margin-left:-4px;border-radius:6px;text-overflow:ellipsis}
+.name:hover{border-color:var(--line)}
+.name:focus{outline:none;border-color:var(--accent);background:var(--bg)}
+.pill{flex:none;font-size:10.5px;font-weight:700;color:#fff;padding:2px 8px;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.meta{color:var(--muted);font-size:11.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta b{color:var(--fg);font-weight:600}
+.meta .soon{color:#d97706;font-weight:700}
+.tags{margin-top:3px;width:100%;font:inherit;font-size:11.5px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.actions{display:flex;gap:3px;margin-top:auto;padding-top:6px;flex-wrap:wrap}
+.ib{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-weight:600;font-size:11.5px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;height:26px;min-width:25px;padding:0 5px;cursor:pointer}
+.ib:hover{border-color:var(--muted)}
+.ib[hidden]{display:none}
+.ib.on{color:var(--accent);border-color:var(--accent)}
+.ib.go{color:#fff;border-color:transparent;background:linear-gradient(90deg,var(--accent),var(--accent2));padding:0 8px}
+.ib.del:hover{color:var(--danger);border-color:var(--danger)}
+.ib svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.fav.on svg,.ib.go svg{fill:currentColor}
+.empty{padding:22px 16px;text-align:center;color:var(--muted);border:1.5px dashed var(--line);border-radius:12px}
+.empty b{display:block;color:var(--fg);font-size:14px;margin-bottom:4px}
+details.exp{margin:8px 14px 0;border:1px solid var(--line);border-radius:10px}
+details.exp summary{cursor:pointer;padding:6px 10px;font-size:12px;font-weight:600;color:var(--muted);list-style:none}
+details.exp summary::-webkit-details-marker{display:none}
+.xrow{display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--line);font-size:12px}
+.xrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.xrow button{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:7px;padding:2px 8px;cursor:pointer;font-size:11.5px;font-weight:600}
+footer{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+.links{display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.links .link{white-space:nowrap}
+select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.link{background:none;border:none;color:var(--muted);cursor:pointer;text-decoration:underline;padding:0;font-size:12px}
+.link:hover{color:var(--fg)}
+.link.warn:hover{color:var(--danger)}
+.hint{color:var(--muted);font-size:11.5px;line-height:1.5}
+kbd{font:600 10.5px ui-monospace,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px}
+details#settings{border:1px solid var(--line);border-radius:10px;background:var(--card)}
+details#settings summary{cursor:pointer;padding:8px 10px;font-weight:700;font-size:12.5px;list-style:none;display:flex;align-items:center;gap:6px}
+details#settings summary::-webkit-details-marker{display:none}
+details#settings summary::before{content:"⚙";opacity:.75}
+details#settings[open] summary{border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:1fr auto;gap:7px 10px;align-items:center;padding:10px}
+.grid>label:not(.switch){color:var(--muted);font-size:12px}
+.grid .sec{grid-column:1/-1;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:4px}
+.grid select{width:170px;max-width:170px}
+.grid select:disabled{opacity:.45;cursor:not-allowed}
+.grid textarea,.grid input.txt{grid-column:1/-1;width:100%;font:12px/1.4 ui-monospace,Consolas,monospace;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;resize:vertical}
+.grid textarea:focus,.grid input.txt:focus{outline:none;border-color:var(--accent)}
+.grid .wide{grid-column:1/-1;color:var(--muted);font-size:12px}
+.grid .tip{grid-column:1/-1;color:var(--muted);font-size:11px;margin-top:-4px;line-height:1.4}
+.grid .inline{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+.grid .inline input.txt{flex:1}
+.grid .inline button.wideBtn{flex:1;text-align:left}
+.grid .inline button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:7px;padding:5px 10px;font-weight:600;font-size:11.5px;cursor:pointer}
+.kbwarn.news{background:rgba(225,48,108,.08);border-color:rgba(225,48,108,.35)}
+.kbwarn.news #newsX{padding:3px 7px}
+.kbwarn.privn{background:rgba(99,102,241,.10);border-color:rgba(99,102,241,.4)}
+.kbwarn.upd{background:rgba(21,128,61,.10);border-color:rgba(21,128,61,.45)}
+.note{color:var(--muted);font-size:11px;padding:0 10px 10px;line-height:1.45}
+.note:empty{display:none}
+.switch{position:relative;width:36px;height:20px;justify-self:end}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;border-radius:999px;background:var(--line);transition:.15s;cursor:pointer}
+.switch span::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch input:checked+span{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.switch input:checked+span::after{left:18px}
+.switch input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.running{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(225,48,108,.1);border:1px solid rgba(225,48,108,.35);font-weight:600;font-size:12px}
+.running[hidden]{display:none}
+.running span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.danger{font-weight:700;color:#fff;background:var(--danger);border:0;border-radius:8px;padding:4px 9px;cursor:pointer}
+.kbwarn{margin:0 14px 8px;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;font-size:11.5px;line-height:1.35;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45)}
+.kbwarn[hidden]{display:none}
+.kbwarn span{flex:1}
+.kbwarn button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:7px;padding:3px 8px;font-weight:600;font-size:11.5px;cursor:pointer}
+.meta .conv{color:#d97706;font-weight:600}
+#snack{position:fixed;left:14px;right:14px;bottom:12px;display:none;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:#16161a;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.3);font-weight:600;font-size:12.5px;z-index:5}
+#snack span{flex:1}
+#snack button{border:0;border-radius:7px;padding:4px 10px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+</style></head>
+<body>
+<header>
+  <img src="icons/icon48.png" alt="">
+  <div><h1>Reel Catcher</h1><div class="sub">Copy a video or GIF here, paste it anywhere</div></div>
+  <span class="count" id="count" title="Clips in this list / slots">0 / 5</span>
+  <button class="hbtn" id="toPanel" title="Keep Reel Catcher open beside the page (side panel) — drag clips from there into chats, folders or apps">⇥ Panel</button>
+</header>
+<div class="kbwarn news" id="news" hidden><span id="newsText"></span><button id="newsBtn">What's new</button><button id="newsX" title="Dismiss">✕</button></div>
+<div class="kbwarn upd" id="upd" hidden><span id="updText"></span><button id="updBtn">Get it</button></div>
+<div class="kbwarn privn" id="privNote" hidden><span>🕶 Private window — clips you copy here are shown only in private windows and are deleted when you close the last one.</span></div>
+<div class="kbwarn" id="kbwarn" hidden><span id="kbText"></span><button id="kbBtn">Set shortcuts</button></div>
+<div class="search"><input id="q" placeholder="Search clips and tags" spellcheck="false"><kbd>Ctrl K</kbd></div>
+<div class="tabs" role="tablist">
+  <button class="tab" id="tabVideo" data-k="video">Videos</button>
+  <button class="tab" id="tabGif" data-k="gif">GIFs</button>
+  <button class="tab" id="tabFav" data-k="fav" title="Favourites never expire and don't use slots">★ Favs</button>
+  <button class="tab selBtn" id="selBtn" title="Select several clips — or Ctrl+click a clip (Shift+click: a range, Ctrl+A: all)">☑</button>
+</div>
+<div class="chips" id="chips" hidden></div>
+<div class="basket" id="basketBar" hidden>
+  <span class="n" id="basketN">📤 To send: 0</span>
+  <button class="ib go" id="bkPaste" title="Paste them all into the page you're on, in one message">Paste all here</button>
+  <button class="ib" id="bkSend" hidden></button>
+  <button class="ib" id="bkClear" title="Empty the basket (the clips stay in your lists)">Clear</button>
+</div>
+<div class="bulk" id="bulk" hidden>
+  <span class="n" id="bulkN">0 selected</span>
+  <button class="ib" id="bAll" title="Select all (Ctrl+A)">All</button>
+  <button class="ib" id="bFav" title="Favourite (never expire)">★</button>
+  <button class="ib" id="bKeep" title="Keep (don't auto-delete)">📌</button>
+  <button class="ib" id="bBasket" title="Put them in “To send” (paste them together later)">📤</button>
+  <button class="ib" id="bZip" title="Save the files to your computer as one .zip">⬇ .zip</button>
+  <button class="ib" id="bPack" title="Make a clip pack (to share with a friend who uses Reel Catcher)">📦</button>
+  <button class="ib del" id="bDel" title="Delete (you can undo)">🗑</button>
+  <button class="ib" id="bX" title="Stop selecting (Esc)">✕</button>
+</div>
+<div id="list"></div>
+<details class="exp" id="expired" hidden><summary id="expSum">Recently expired</summary><div id="expList"></div></details>
+<footer>
+  <div class="running" id="running" hidden><span id="runText">Copying…</span><button class="danger" id="cancelAll">✕ Cancel all</button></div>
+  <div class="row"><span class="sub" id="meter">0 clips · 0 MB</span>
+    <span class="links"><button class="link" id="newsLink" title="What changed in each version">What's new</button>
+    <button class="link" id="packs" title="Save your favourites as one file, or add a pack a friend sent you">Clip packs</button>
+<button class="link" id="diagBtn" title="Which copy methods work on which sites, how fast, and what fails">Diagnostics</button>
+        <button class="link" id="debug" title="Copies the last 20 copy attempts (site, method, timings, errors)">Debug report</button>
+    <button class="link warn" id="clear" title="Empties the Videos and GIFs lists (you can undo)">Clear lists</button>
+    <button class="link warn" id="wipe" title="Deletes every clip, favourites too, with no undo (Alt+Shift+Delete)">Wipe now</button></span></div>
+  <details id="settings">
+    <summary>Quick settings</summary>
+    <div class="grid">
+      <label for="ttl">Auto-delete after</label>
+      <select id="ttl">
+        <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option>
+        <option value="60">1 hour</option><option value="120">2 hours</option><option value="360">6 hours</option>
+        <option value="720">12 hours</option><option value="1440">24 hours</option><option value="2880">48 hours</option>
+        <option value="4320">72 hours</option>
+      </select>
+      <label for="afterPaste" title="What happens to a clip once you've pasted it. A little later gives you time to paste it again if sending failed. Favourites and kept (📌) clips always stay.">After pasting a clip</label>
+      <select id="afterPaste"><option value="keep">Keep (normal timer)</option><option value="10">Delete 10 min later</option><option value="60">Delete 1 hour later</option><option value="now">Delete right away</option></select>
+      <label for="hookSite" id="hookSiteLab" title="Reel Catcher keeps a copy of what a site's player loads so it can copy the video instantly. Turn it off on sites where you never copy (video calls, streaming services) to save memory. Takes effect when the tab is reloaded.">Capture videos on this site</label>
+      <label class="switch" id="hookSiteSw"><input type="checkbox" id="hookSite"><span></span></label>
+      <label for="privacy" title="Thumbnails and names are blurred until you hover them (here and in the Alt+G picker)">Blur thumbnails and names</label>
+      <label class="switch"><input type="checkbox" id="privacy"><span></span></label>
+      <div class="inline"><button id="allSettings" class="wideBtn">⚙ All settings — GIFs, sites, privacy, shortcuts…</button></div>
+    </div>
+    <div class="note" id="note"></div>
+  </details>
+  <div class="hint">Drag a clip's picture into a chat, a folder or an app (the ⇥ Panel stays open for that) · Hover a video and click <b>Copy</b> (<b>Shift</b>+click copies it as a GIF · 🖼 copies the frame as a picture · <b>✂ GIF</b> makes a GIF from part of it) · <kbd>Alt</kbd>+<kbd>C</kbd> copies the video you point at, or the one in the middle · <kbd>Alt</kbd>+<kbd>V</kbd> pastes · <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> copies and sends it to your last chat · <kbd>Alt</kbd>+<kbd>G</kbd> opens a clip picker in the chat · here: <kbd>↑</kbd><kbd>↓</kbd> choose, <kbd>Enter</kbd> paste, <kbd>G</kbd> make a GIF, <kbd>Del</kbd> delete, <kbd>F</kbd> favourite</div>
+</footer>
+<div id="viewer" hidden><div class="vbox"><div class="vtop"><span id="vName"></span><button id="vPaste" class="ib go">Paste</button><button id="vX" class="ib" title="Close (Esc)">✕</button></div><div id="vMedia"></div></div></div>
+<div id="snack"><span id="snackText"></span><button id="snackBtn">Undo</button></div>
+<script src="idb.js"></script>
+<script src="zipstore.js"></script>
+<script src="popup.js"></script>
+</body></html>

@@ -1,0 +1,2109 @@
+(() => {
+  if (window.__vcp) return;
+  window.__vcp = true;
+
+  const TOP = window === window.top;
+  const B = globalThis.__rcBoot || null;         // what the starter script (boot.js) noted before this one was loaded
+  const HOST = location.hostname;
+  const SITE = /(^|\.)instagram\.com$/.test(HOST) ? 'ig'
+    : /(^|\.)(facebook\.com|messenger\.com|fb\.watch)$/.test(HOST) ? 'fb'
+    : /(^|\.)(youtube\.com|youtu\.be)$/.test(HOST) ? 'yt'
+    : /(^|\.)(reddit\.com|redd\.it)$/.test(HOST) ? 'reddit'
+    : /(^|\.)redgifs\.com$/.test(HOST) ? 'redgifs'
+    : /(^|\.)(twitter\.com|x\.com)$/.test(HOST) ? 'x'
+    : /(^|\.)telegram\.org$/.test(HOST) ? 'tg' : 'other';
+  const MAX_JOBS = 3, CH = 8 * 1048576, PCH = 4 * 1048576, MAX_FILE = 200 * 1048576;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const cancelErr = () => { const e = new Error('Cancelled'); e.cancelled = true; return e; };
+  const isCancel = e => e && (e.cancelled || e.message === 'Cancelled' || e.name === 'AbortError');
+
+  // ---- talking to the extension; after an extension update this page keeps the old script, so say so ----
+  const DEAD = 'Reel Catcher was updated — refresh this tab to keep using it';
+  let dead = false;
+  function goDead() { if (dead) return; dead = true; try { hideBtn(true); showToast(DEAD, 9000); } catch (_) {} }
+  const alive = () => { try { return !dead && !!(chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
+  async function send(m) {
+    if (!alive()) { goDead(); throw new Error(DEAD); }
+    try { return await chrome.runtime.sendMessage(m); }
+    catch (e) { if (/context invalidated|Extension context|message port closed before/i.test(e && e.message) && !alive()) { goDead(); throw new Error(DEAD); } throw e; }
+  }
+
+  // ---- talking to the page helper (hook.js): over the private port key.js took, else (older setups) the page's window
+  const hp = () => globalThis.__rcPort || null;
+  const hookSend = (m, transfer) => { const p = hp(); if (p) p.postMessage(m, transfer || []); else window.postMessage(m, '*', transfer || []); };
+  const hookOn = f => {
+    const p = hp(), tgt = p || window;
+    const h = ev => { if (p || ev.source === window) { const d = ev.data; if (d) f(d); } };
+    tgt.addEventListener('message', h);
+    return () => tgt.removeEventListener('message', h);
+  };
+
+  // ---- settings (kept in sync with the popup) ----
+  let S = { ttlMin: 120, slots: 5, gifFmt: 'gif', gifQ: 'std', btnPos: 'tl', btnCustom: null, btnHide: false, btnShow: '', tgMode: false,
+    tgFit: true, oneShot: false, privacy: false, noMeta: false, onFail: 'short', recMax: 180, preferSpeed: false };
+  // private window: clips copied in private windows count as "already copied" here too (never in normal windows)
+  let PRIV = false;
+  try { PRIV = !!(chrome.extension && chrome.extension.inIncognitoContext); } catch (_) {}
+  let known = new Set(), keysPub = [], keysPriv = [];   // fingerprints of clips already in the library
+  const setKnown = () => { known = new Set(PRIV ? keysPub.concat(keysPriv) : keysPub); };
+  // how the copy button shows: 'hover' (always) · 'alt' (only while Alt is held) · 'never'
+  const btnMode = () => S.btnShow || (S.btnHide ? 'never' : 'hover');
+  try {
+    chrome.storage.local.get(Object.assign({ clipKeys: [], clipKeysPriv: [] }, S)).then(v => {
+      keysPub = v.clipKeys || []; keysPriv = v.clipKeysPriv || []; setKnown(); delete v.clipKeys; delete v.clipKeysPriv; S = Object.assign(S, v);
+    }).catch(() => {});
+    chrome.storage.onChanged.addListener((ch, area) => {
+      if (area !== 'local') return;
+      for (const k in ch) if (k in S) S[k] = ch[k].newValue;
+      if (ch.clipKeys || ch.clipKeysPriv) {
+        if (ch.clipKeys) keysPub = ch.clipKeys.newValue || [];
+        if (ch.clipKeysPriv) keysPriv = ch.clipKeysPriv.newValue || [];
+        setKnown(); setLabel();
+      }
+      if ((ch.btnHide || ch.btnShow) && btnMode() !== 'hover') hideBtn(true);
+    });
+  } catch (_) {}
+
+  let ctxTarget = B ? B.ctxTarget : null, ctxX = B ? B.ctxX : -1, ctxY = B ? B.ctxY : -1;
+  document.addEventListener('contextmenu', e => {
+    ctxTarget = e.composedPath ? e.composedPath()[0] : e.target; ctxX = e.clientX; ctxY = e.clientY;
+  }, true);
+
+  // ---- the message box you used last (for pasting when nothing has focus) ----
+  const isEditable = el => !!el && el.nodeType === 1 && (el.isContentEditable || el.tagName === 'TEXTAREA' ||
+    (el.tagName === 'INPUT' && /^(text|search|url|email|)$/i.test(el.type || '')));
+  const visible = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 20 && r.height > 10; };
+  let lastEditable = B ? B.lastEditable : null;
+  document.addEventListener('focusin', e => {
+    const el = e.composedPath ? e.composedPath()[0] : e.target;
+    if (isEditable(el) && !(host && host.contains(el))) lastEditable = el;
+  }, true);
+
+  // ================= our on-page UI (created on first use, inside its own shadow root) =================
+  let uiGuard = null;
+  let host = null, shadow, btn, fbtn, gbtn, jobsBox, toastEl, toastMsg, toastActs;
+  const CSS = `
+    :host{all:initial}
+    *{box-sizing:border-box;font:600 12px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    .btn,.fbtn,.gbtn{position:fixed;display:none;pointer-events:auto;padding:6px 10px;color:#fff;background:rgba(20,20,20,.86);
+      border:1px solid rgba(255,255,255,.32);border-radius:8px;cursor:pointer;white-space:nowrap;user-select:none;touch-action:none;
+      box-shadow:0 2px 10px rgba(0,0,0,.35)}
+    .fbtn,.gbtn{padding:6px 8px}
+    .btn:hover,.fbtn:hover,.gbtn:hover{background:rgba(35,35,35,.95)}
+    .btn.done{background:rgba(22,101,52,.92);border-color:rgba(134,239,172,.5)}
+    .btn.drag{cursor:grabbing;opacity:.85;outline:2px dashed #fd8a1e}
+    .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:min(620px,90vw);padding:10px 12px 10px 16px;color:#fff;
+      background:rgba(20,20,20,.95);border-radius:10px;font-weight:500;font-size:13px;line-height:1.4;display:none;pointer-events:none;
+      box-shadow:0 4px 18px rgba(0,0,0,.35);align-items:center;gap:10px}
+    .toast.act{pointer-events:auto}
+    .toast .acts{display:flex;gap:6px;flex:none}
+    .toast button{border:0;border-radius:7px;padding:5px 10px;color:#fff;background:rgba(255,255,255,.16);cursor:pointer;font-weight:700}
+    .toast button:hover{background:rgba(255,255,255,.28)}
+    .toast button.pri{background:linear-gradient(90deg,#e1306c,#fd8a1e)}
+    .jobs{position:fixed;right:14px;bottom:74px;display:flex;flex-direction:column-reverse;gap:6px;pointer-events:none;max-width:min(360px,80vw)}
+    .job{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 11px;color:#fff;background:rgba(20,20,20,.94);
+      border-radius:10px;box-shadow:0 3px 14px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
+    .job .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+    .job .t b{font-weight:700}
+    .job .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden}
+    .job .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e1306c,#fd8a1e);transition:width .2s}
+    .x{flex:none;border:0;border-radius:7px;padding:4px 9px;color:#fff;background:#d93025;cursor:pointer;font-weight:700}
+    .x:hover{background:#ef4136}
+    .all{pointer-events:auto;align-self:flex-end;border:0;border-radius:7px;padding:4px 9px;color:#fff;background:rgba(217,48,37,.9);cursor:pointer}
+    .pick{position:fixed;display:none;pointer-events:auto;width:min(440px,94vw);max-height:min(420px,70vh);flex-direction:column;
+      background:#17181c;color:#f1f2f4;border:1px solid #31343c;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);overflow:hidden}
+    .pick .top{display:flex;gap:8px;align-items:center;padding:10px 10px 8px}
+    .pick input{flex:1;min-width:0;background:#212329;color:#f1f2f4;border:1px solid #31343c;border-radius:9px;padding:7px 10px;font-weight:500;outline:none}
+    .pick input:focus{border-color:#e1306c}
+    .pick .tabs{display:flex;gap:4px}
+    .pick .tab{border:0;border-radius:8px;padding:6px 9px;background:#212329;color:#9aa0ab;cursor:pointer}
+    .pick .tab.on{color:#fff;background:linear-gradient(90deg,#e1306c,#fd8a1e)}
+    .pick .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:2px 10px 10px;overflow-y:auto}
+    .pick .tile{position:relative;border:2px solid transparent;border-radius:10px;background:#212329 center/cover no-repeat;height:110px;cursor:pointer;overflow:hidden}
+    .pick .tile.sel{border-color:#e1306c}
+    .pick .tile .n{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;font-weight:600;font-size:11px;color:#fff;
+      background:linear-gradient(transparent,rgba(0,0,0,.85));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .pick .tile .k{position:absolute;top:5px;left:5px;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.65);font-size:10px}
+    .pick .tile canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+    .pick .tile canvas.anim{z-index:1}
+    .pick .tile .n,.pick .tile .k,.pick .tile .d{z-index:2}
+    .pick .tile.mk{border-color:#fd8a1e}
+    .pick .tile .m{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#fd8a1e;color:#fff;
+      display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+    .pick .tile .sh{position:absolute;right:5px;top:24px;padding:1px 5px;border-radius:5px;background:rgba(22,101,52,.9);font-size:10px;z-index:2}
+    .pick .tab.bk{display:none} .pick .tab.bk.has{display:block}
+    .pick .tile .d{position:absolute;top:5px;right:5px;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.65);font-size:10px}
+    .pick.priv .tile:not(:hover){filter:blur(9px) saturate(.6)}
+    .pick .empty{padding:24px 14px;text-align:center;color:#9aa0ab;font-weight:500}
+    .cover{position:fixed;display:none;pointer-events:auto;overflow:hidden;background:#000;border-radius:4px}
+    .cover canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:brightness(.55) blur(1px)}
+    .cover .in{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;
+      color:#fff;text-align:center;min-width:160px;padding:12px 16px;border-radius:12px;background:rgba(20,20,20,.72)}
+    .cover .ring{width:46px;height:46px;border-radius:50%;background:conic-gradient(#fd8a1e var(--p,0%),rgba(255,255,255,.18) 0);
+      -webkit-mask:radial-gradient(circle 17px,transparent 98%,#000);mask:radial-gradient(circle 17px,transparent 98%,#000)}
+    .cover .lab{font-weight:600;font-size:12px}
+    .cover button{border:0;border-radius:7px;padding:4px 10px;color:#fff;background:rgba(255,255,255,.18);cursor:pointer;font-weight:700}
+    .pick .hint{padding:6px 10px 9px;color:#9aa0ab;font-weight:500;font-size:11px;border-top:1px solid #26282e}
+  `;
+  function ui() {
+    if (!host) {
+      host = document.createElement('reel-catcher-ui');
+      host.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none';
+      shadow = host.attachShadow({ mode: 'open' });
+      const st = document.createElement('style'); st.textContent = CSS; shadow.appendChild(st);
+      const mk = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; if (txt) e.textContent = txt; shadow.appendChild(e); return e; };
+      btn = mk('button', 'btn', '📋 Copy video');
+      fbtn = mk('button', 'fbtn', '🖼'); fbtn.title = 'Copy this frame as a picture (paste anywhere with Ctrl+V)';
+      gbtn = mk('button', 'gbtn', '✂ GIF'); gbtn.title = 'Make a GIF from part of this video (opens the GIF maker)';
+      jobsBox = mk('div', 'jobs');
+      toastEl = mk('div', 'toast');
+      toastMsg = document.createElement('div'); toastActs = document.createElement('div'); toastActs.className = 'acts';
+      toastEl.append(toastMsg, toastActs);
+      wireButton();
+    }
+    if (!host.isConnected) document.documentElement.appendChild(host);
+    if (!uiGuard) {                              // an orphaned older copy of this script (extension reloaded) may
+      const sweepOld = () => document.querySelectorAll('reel-catcher-ui').forEach(x => { if (x !== host) x.remove(); });
+      sweepOld();                                // still draw its own button: keep only ours
+      try { uiGuard = new MutationObserver(sweepOld); uiGuard.observe(document.documentElement, { childList: true }); } catch (_) { uiGuard = true; }
+    }
+    return shadow;
+  }
+  // keep the page's focus (e.g. a chat box) where it is when our controls are pressed
+  const keepFocus = el => ['mousedown', 'pointerdown'].forEach(ev => el.addEventListener(ev, e => { if (ev === 'mousedown') e.preventDefault(); e.stopPropagation(); }));
+
+  let toastT = 0;
+  function showToast(text, ms = 3500, actions) {
+    ui();
+    toastMsg.textContent = text;
+    toastActs.textContent = '';
+    (actions || []).forEach((a, i) => {
+      const b = document.createElement('button'); b.textContent = a.label; if (i === 0) b.className = 'pri';
+      keepFocus(b);
+      b.addEventListener('click', e => { e.stopPropagation(); toastEl.style.display = 'none'; a.fn(); });
+      toastActs.appendChild(b);
+    });
+    toastEl.classList.toggle('act', !!(actions && actions.length));
+    toastEl.style.display = 'flex';
+    clearTimeout(toastT); toastT = setTimeout(() => { toastEl.style.display = 'none'; }, ms);
+  }
+  async function toast(text, ms = 3500, actions) {   // from an embedded frame the main page shows it (no buttons there)
+    if (!TOP && !(actions && actions.length) && !dead) { try { const r = await send({ type: 'toastTop', text, ms }); if (r && r.ok) return; } catch (_) {} }
+    showToast(text, ms, actions);
+  }
+
+  // ================= jobs: every copy runs as its own job with progress + cancel =================
+  const jobs = new Map(), jobOf = new WeakMap(), waiters = new Map();
+  let seq = 0;
+  class Job {
+    constructor(label, el) {
+      ui();
+      this.id = 'j' + Date.now().toString(36) + (++seq) + Math.random().toString(36).slice(2, 5);
+      this.ctl = new AbortController(); this.signal = this.ctl.signal;
+      this.label = label; this.el = el; this.cancelled = false; this.hooks = new Set(); this.pct = 0; this.t0 = Date.now();
+      this.log = { at: new Date().toISOString(), site: SITE, host: HOST, steps: [] };
+      const p = document.createElement('div'); p.className = 'job';
+      const t = document.createElement('div'); t.className = 't';
+      this.lab = document.createElement('div');
+      const bar = document.createElement('div'); bar.className = 'bar'; this.bar = document.createElement('i'); bar.appendChild(this.bar);
+      t.append(this.lab, bar);
+      const x = document.createElement('button'); x.className = 'x'; x.title = 'Cancel this copy'; x.textContent = '✕ Cancel';
+      keepFocus(x);
+      x.addEventListener('click', e => { e.stopPropagation(); this.cancel(); });
+      p.append(t, x);
+      this.pill = p;
+      jobs.set(this.id, this); if (el) jobOf.set(el, this);
+      jobsBox.appendChild(p); renderAllBtn();
+      this.set('Starting…');
+    }
+    set(text, pct) {
+      this.text = text;
+      if (pct !== undefined) this.pct = pct;
+      if (Date.now() - (this.tickAt || 0) > 700) { this.tickAt = Date.now(); send({ type: 'jobTick', job: this.id, p: this.pct, label: this.label }).catch(() => {}); }
+      this.lab.textContent = '';
+      const b = document.createElement('b'); b.textContent = text;
+      this.lab.append(b, document.createTextNode(' — ' + this.label));
+      this.bar.style.width = Math.round(Math.max(0, Math.min(1, this.pct)) * 100) + '%';
+      if (cur && cur === this.el && !dragging && btn && curT && this.raw === rawKey(curT)) btn.textContent = text + ' · ✕';
+    }
+    step(name, ok, why, t0) { this.log.steps.push({ name, ok, ms: Date.now() - t0, why: why ? String(why).slice(0, 200) : undefined }); }
+    onCancel(f) { this.hooks.add(f); return () => this.hooks.delete(f); }
+    check() { if (this.cancelled) throw cancelErr(); }
+    cancel() {
+      if (this.cancelled) return;
+      this.cancelled = true; this.ctl.abort();
+      this.hooks.forEach(f => { try { f(); } catch (_) {} });
+      send({ type: 'abort', job: this.id }).catch(() => {});
+      this.set('Cancelling…');
+    }
+    end() {
+      if (this.ended) return;
+      this.ended = true;
+      send({ type: 'jobTick', job: this.id, end: true }).catch(() => {});
+      jobs.delete(this.id); if (this.el && jobOf.get(this.el) === this) jobOf.delete(this.el);
+      this.pill.remove(); renderAllBtn();
+    }
+  }
+  let allBtn = null;
+  function renderAllBtn() {
+    if (jobs.size >= 2 && !allBtn) {
+      allBtn = document.createElement('button'); allBtn.className = 'all'; allBtn.textContent = '✕ Cancel all';
+      keepFocus(allBtn);
+      allBtn.addEventListener('click', () => jobs.forEach(j => j.cancel()));
+    } else if (jobs.size < 2 && allBtn) { allBtn.remove(); allBtn = null; }
+    if (allBtn) jobsBox.appendChild(allBtn);
+  }
+
+  // ================= overlay buttons: follow their target; position configurable / draggable =================
+  let cur = null, curT = null, mx = B ? B.mx : -1, my = B ? B.my : -1, raf = 0, lastMove = B ? B.lastMove : 0, dragging = false;
+  let lastPos = '';
+  const visRect = r => ({ left: Math.max(r.left, 0), top: Math.max(r.top, 0), right: Math.min(r.right, innerWidth), bottom: Math.min(r.bottom, innerHeight) });
+  const inView = r => r.width > 60 && r.height > 60 && r.bottom > 40 && r.top < innerHeight - 40 && r.right > 0 && r.left < innerWidth;
+  const onScreen = r => r.width > 6 && r.height > 6 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function place() {
+    if (!cur || !cur.isConnected || !btn) return false;
+    const r = cur.getBoundingClientRect();
+    const fw = curT && curT.type === 'video' ? (fbtn.offsetWidth || 34) + 4 + (gbtn.offsetWidth || 52) + 4 : 0;
+    const bw = (btn.offsetWidth || 112) + fw, bh = btn.offsetHeight || 27, m = 8;
+    let x, y;
+    if (inView(r)) {
+      const v = visRect(r);
+      switch (S.btnPos) {
+        case 'tr': x = v.right - bw - m; y = v.top + m; break;
+        case 'bl': x = v.left + m; y = v.bottom - bh - m; break;
+        case 'br': x = v.right - bw - m; y = v.bottom - bh - m; break;
+        case 'tc': x = (v.left + v.right - bw) / 2; y = v.top + m; break;
+        case 'c': x = (v.left + v.right - bw) / 2; y = (v.top + v.bottom - bh) / 2; break;
+        case 'custom':
+          if (S.btnCustom) { x = r.left + S.btnCustom.fx * r.width; y = r.top + S.btnCustom.fy * r.height; break; }
+        // falls through
+        default: x = v.left + m; y = v.top + m;
+      }
+      x = clamp(x, Math.max(4, v.left), Math.min(innerWidth - bw - 4, Math.max(v.left, v.right - bw)));
+      y = clamp(y, Math.max(4, v.top), Math.min(innerHeight - bh - 4, Math.max(v.top, v.bottom - bh)));
+    } else if (curT && curT.type === 'rg' && onScreen(r)) {      // small text link: the button sits next to it
+      x = clamp(r.right + 6, 4, innerWidth - bw - 4);
+      y = clamp(r.top + r.height / 2 - bh / 2, 4, innerHeight - bh - 4);
+    } else return false;
+    const pos = Math.round(x) + ',' + Math.round(y) + ',' + bw;
+    if (pos === lastPos) return true;              // nothing moved: no style writes this frame
+    lastPos = pos;
+    btn.style.left = x + 'px'; btn.style.top = y + 'px';
+    if (fw) {
+      const fx = x + (btn.offsetWidth || 112) + 4;
+      fbtn.style.left = fx + 'px'; fbtn.style.top = y + 'px';
+      gbtn.style.left = (fx + (fbtn.offsetWidth || 34) + 4) + 'px'; gbtn.style.top = y + 'px';
+    }
+    return true;
+  }
+  const within = r => mx >= r.left - 6 && mx <= r.right + 6 && my >= r.top - 6 && my <= r.bottom + 6;
+  function hideBtn(force) {
+    if (!btn || (dragging && !force)) return;
+    btn.style.display = 'none'; fbtn.style.display = 'none'; gbtn.style.display = 'none'; lastPos = '';
+  }
+  function loop() {
+    raf = 0;
+    if (!btn || btn.style.display === 'none') return;
+    if (!dragging && (!place() || !(within(cur.getBoundingClientRect()) || within(btn.getBoundingClientRect()) ||
+      (fbtn.style.display !== 'none' && (within(fbtn.getBoundingClientRect()) || within(gbtn.getBoundingClientRect())))))) return hideBtn();
+    raf = requestAnimationFrame(loop);
+  }
+  const startLoop = () => { if (!raf) raf = requestAnimationFrame(loop); };
+
+  function wireButton() {
+    let down = null;
+    keepFocus(fbtn); keepFocus(gbtn);
+    btn.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });   // don't steal the chat box's focus
+    btn.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      down = { x: e.clientX, y: e.clientY, bx: parseFloat(btn.style.left), by: parseFloat(btn.style.top), id: e.pointerId };
+    });
+    btn.addEventListener('pointermove', e => {
+      if (!down) return;
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      if (!dragging && Math.hypot(dx, dy) > 5) { dragging = true; btn.classList.add('drag'); fbtn.style.display = 'none'; gbtn.style.display = 'none'; try { btn.setPointerCapture(down.id); } catch (_) {} }
+      if (dragging) { btn.style.left = (down.bx + dx) + 'px'; btn.style.top = (down.by + dy) + 'px'; lastPos = ''; }
+    });
+    btn.addEventListener('pointerup', e => {
+      e.stopPropagation();
+      if (dragging && cur) {
+        const r = cur.getBoundingClientRect();
+        const fx = clamp((parseFloat(btn.style.left) - r.left) / r.width, 0, 0.98), fy = clamp((parseFloat(btn.style.top) - r.top) / r.height, 0, 0.98);
+        S.btnPos = 'custom'; S.btnCustom = { fx, fy };
+        try { chrome.storage.local.set({ btnPos: 'custom', btnCustom: S.btnCustom }).catch(() => {}); } catch (_) {}
+        toast('Button position saved — change it any time in the Reel Catcher popup', 3000);
+        btn.dataset.justDragged = '1'; setTimeout(() => { delete btn.dataset.justDragged; }, 50);
+      }
+      dragging = false; down = null; btn.classList.remove('drag'); startLoop();
+    });
+    btn.addEventListener('mouseup', e => e.stopPropagation());
+    btn.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      if (btn.dataset.justDragged || !cur || !curT) return;
+      if (e.shiftKey && !e.ctrlKey && !e.metaKey) start(curT, false, { mode: 'gif' });              // Shift+click: as a GIF
+      else start(curT, (e.ctrlKey || e.metaKey) && curT.type === 'video');                         // Ctrl+click: record
+    });
+    fbtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (curT && curT.type === 'video') copyFrame(curT.el); });
+    gbtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (curT && curT.type === 'video') start(curT, false, { mode: 'edit' }); });
+  }
+
+  // ================= what can be copied =================
+  const RG_PAGE = /(?:^|[/.])redgifs\.com\/(?:watch|ifr|i)\/([A-Za-z0-9]+)/i;
+  const RG_MEDIA = /\/\/[a-z0-9.-]*redgifs\.com\/([A-Za-z0-9]+?)(?:-(?:mobile|silent|poster|large|small|sd|hd))?\.(?:mp4|jpe?g|webm|gif|webp|png)/i;
+  const rgIdFrom = s => {
+    if (!s) return null;
+    const m = String(s).match(RG_PAGE) || String(s).match(RG_MEDIA) || String(s).match(/gifdeliverynetwork\.com\/([A-Za-z]+)/i);
+    return m ? m[1].toLowerCase() : null;
+  };
+  const GIFISH = /redgifs\.com|gifdeliverynetwork|tweet_video|giphy\.com|tenor\.com|\.gifv?(\?|#|$)|\.gif\?|\/\/i\.imgur\.com\//i;
+  const urlsOf = el => [el.currentSrc, el.src, el.poster, ...(el.querySelectorAll ? [...el.querySelectorAll('source')].map(s => s.src) : [])].filter(Boolean);
+  const mediaUrlsOf = el => [el.currentSrc, el.src, ...(el.querySelectorAll ? [...el.querySelectorAll('source')].map(s => s.src) : [])].filter(Boolean);
+  function closestDeep(el, sel) {
+    let n = el;
+    while (n) {
+      const hit = n.closest && n.closest(sel);
+      if (hit) return hit;
+      const root = n.getRootNode && n.getRootNode();
+      n = root && root.host ? root.host : null;
+    }
+    return null;
+  }
+  const isGifSource = el => {
+    if (SITE === 'redgifs') return true;
+    if (urlsOf(el).some(u => GIFISH.test(u))) return true;
+    const post = closestDeep(el, 'shreddit-post');
+    return !!(post && GIFISH.test(post.getAttribute('content-href') || ''));
+  };
+  const isGifImg = el => el.tagName === 'IMG' && /\.gif(\?|#|$)|^data:image\/gif/i.test(el.currentSrc || el.src || '');
+  function videoInShadow(h, x, y, depth) {
+    const sr = h.shadowRoot;
+    if (!sr || depth > 5) return null;
+    let hits = [];
+    try { hits = sr.elementsFromPoint ? sr.elementsFromPoint(x, y) : []; } catch (_) {}
+    for (const n of hits) {
+      if (n.tagName === 'VIDEO' && sr.contains(n)) return n;
+      if (n !== h && n.shadowRoot && sr.contains(n)) { const v = videoInShadow(n, x, y, depth + 1); if (v) return v; }
+    }
+    for (const v of sr.querySelectorAll('video')) { const r = v.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return v; }
+    return null;
+  }
+  // several players under the mouse (feeds stack the preloaded next reels, sometimes see-through): the one you see
+  // playing wins over a hidden or waiting one, instead of whichever happened to be first
+  const seen = v => { try { const cs = getComputedStyle(v); return cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; } catch (_) { return true; } };
+  const vidScore = v => (seen(v) ? 4 : 0) + (!v.paused && !v.ended ? 2 : 0) + (v.readyState >= 2 ? 1 : 0);
+  function mediaAt(els, x, y) {
+    const vids = els.slice(0, 25).filter(e => e.tagName === 'VIDEO');
+    if (vids.length > 1) { const best = vids.reduce((a, b) => (vidScore(b) > vidScore(a) ? b : a)); return { el: best, type: 'video' }; }
+    for (const el of els) {
+      if (el === host) continue;
+      if (el.tagName === 'VIDEO') return { el, type: 'video' };
+      if (isGifImg(el)) return { el, type: 'img' };
+      if (el.shadowRoot) { const v = videoInShadow(el, x, y, 0); if (v) return { el: v, type: 'video' }; }
+    }
+    return null;
+  }
+  const tcoText = new WeakMap();
+  const big = r => r.width >= 80 && r.height >= 60;
+  function rgAt(els) {
+    for (const el of els.slice(0, 15)) {
+      if (el === host) continue;
+      if (el === document.body || el === document.documentElement) break;
+      if (el.tagName === 'IFRAME') { const id = rgIdFrom(el.src); if (id) return { el, type: 'rg', rg: { id } }; continue; }
+      const link = el.closest('a[href]');
+      if (link) {
+        const id = rgIdFrom(link.href);
+        if (id) return { el: el.tagName === 'IMG' && big(el.getBoundingClientRect()) ? el : link, type: 'rg', rg: { id } };
+        if (/^https?:\/\/t\.co\//i.test(link.href)) {
+          const card = link.closest('[data-testid="card.wrapper"]');
+          let txt = tcoText.get(link);
+          if (txt === undefined) { txt = (card ? card.innerText : '') + ' ' + (link.textContent || ''); tcoText.set(link, txt); }
+          if (/redgifs\.com|gifdeliverynetwork/i.test(txt)) {
+            const shown = link.textContent || '';
+            return { el: card || link, type: 'rg', rg: { id: /…/.test(shown) ? null : rgIdFrom(shown), url: link.href } };
+          }
+        }
+      }
+      const post = el.closest('shreddit-post,[data-url].thing');
+      if (post) {
+        const id = rgIdFrom(post.getAttribute('content-href') || post.getAttribute('data-url'));
+        if (!id) continue;
+        const media = el.tagName === 'IMG' || el.tagName === 'IFRAME' ? el
+          : el.closest('[slot="post-media-container"],shreddit-embed,shreddit-aspect-ratio,.media-preview,.expando');
+        if (media && post.contains(media)) return { el: media, type: 'rg', rg: { id } };
+        return null;
+      }
+    }
+    return null;
+  }
+  const targetAt = (x, y) => { const els = document.elementsFromPoint(x, y); return { els, t: mediaAt(els, x, y) || rgAt(els) }; };
+  // the video taking up most of the middle of the screen (Reels / Shorts feeds)
+  function centeredVideo() {
+    const vids = [...document.querySelectorAll('video')];
+    let n = 0;
+    for (const el of document.querySelectorAll('*')) { if (++n > 4000) break; if (el.shadowRoot) vids.push(...el.shadowRoot.querySelectorAll('video')); }
+    let best = null, score = 0;
+    const cx = innerWidth / 2, cy = innerHeight / 2;
+    for (const v of vids) {
+      const r = v.getBoundingClientRect(), vr = visRect(r);
+      const w = vr.right - vr.left, h = vr.bottom - vr.top;
+      if (w < 100 || h < 80) continue;
+      const d = Math.hypot((vr.left + vr.right) / 2 - cx, (vr.top + vr.bottom) / 2 - cy);
+      const s = w * h / (1 + d / 200) * (seen(v) ? 1 : 0.05) * (!v.paused && !v.ended ? 1.5 : 1);
+      if (s > score) { score = s; best = v; }
+    }
+    return best && { el: best, type: 'video' };
+  }
+
+  // ---- fingerprint (to spot a clip you already copied) and the original post's link ----
+  const stripQ = u => { try { const x = new URL(u, location.href); return x.origin + x.pathname; } catch (_) { return String(u); } };
+  function rawKey(t) {
+    if (t.type === 'rg') return 'rg:' + (t.rg.id || t.rg.url);
+    const el = t.el;
+    if (t.type === 'img') return 'img:' + stripQ(el.currentSrc || el.src);
+    const rg = rgIdOfPlayer(el);
+    if (rg) return 'rg:' + rg;
+    const http = mediaUrlsOf(el).find(u => /^https?:/.test(u));
+    if (http) return 'v:' + stripQ(http);
+    const post = closestDeep(el, 'shreddit-post');
+    if (post && (post.getAttribute('permalink') || post.getAttribute('content-href'))) return 'post:' + (post.getAttribute('permalink') || post.getAttribute('content-href'));
+    const dur = isFinite(el.duration) ? Math.round(el.duration) : 0;
+    const ig = metaPost(el);
+    if (ig) return 'ig:' + ig + ':' + dur + (el.poster ? ':' + stripQ(el.poster) : '');   // (cover: carousel posts hold several videos)
+    const tw = closestDeep(el, 'article'), st = tw && tw.querySelector('a[href*="/status/"]');
+    if (st) return 'tw:' + stripQ(st.href) + ':' + dur;
+    // nothing names this clip: the player's own stream address keeps it apart from the other clips of the page
+    // (page + length + position alone matched a DIFFERENT reel of a feed that reuses its players → "Already copied")
+    const own = /^blob:/.test(el.currentSrc || el.src || '') ? ':' + (el.currentSrc || el.src) : '';
+    return 'pg:' + location.origin + location.pathname + location.search + ':' + dur + ':' + [...document.querySelectorAll('video')].indexOf(el) + own;
+  }
+  // Instagram / Facebook: the link of the post or reel this player belongs to (its own block of the page, not the feed)
+  const POST_LINK = /\/(?:p|reels?|tv)\/([A-Za-z0-9_-]{5,})|\/(?:videos|watch\/?\?v=|reel)\/?(\d{6,})/;
+  // asked on every hover frame: looked up at most once a second — but never kept across a new stream in the same
+  // player (Instagram reuses players while you scroll: a stale post here made a new reel look "already copied")
+  const postCache = new WeakMap();
+  let freshPost = false;                          // a copy is starting: look the post up now, whatever the cache says
+  function metaPost(el) {
+    if (SITE !== 'ig' && SITE !== 'fb') return '';
+    const c = postCache.get(el), src = el.currentSrc || el.src || '';
+    if (c && !freshPost && c.src === src && Date.now() - c.at < 1000) return c.v;
+    const v = findPost(el);
+    postCache.set(el, { v, at: Date.now(), src });
+    return v;
+  }
+  function findPost(el) {
+    const card = cardOf(el);
+    if (card) {
+      const links = [...card.querySelectorAll('a[href]')];
+      const withTime = links.find(a => a.querySelector('time') && POST_LINK.test(a.href));     // the post's date link
+      const a = withTime || links.find(a => POST_LINK.test(a.href));
+      if (a) { const m = a.href.match(POST_LINK); return m[1] || m[2]; }
+    }
+    // a reel / post page of its own (the address names it), and this is the clip in the middle of the screen
+    const m = location.pathname.match(/^\/(?:p|reels?|tv)\/([A-Za-z0-9_-]{5,})/) || (location.pathname + location.search).match(POST_LINK);
+    if (m) { const c = centeredVideo(); if (c && c.el === el) return m[1] || m[2]; }
+    return '';
+  }
+  const hashes = new Map();
+  function fnv(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(16); }
+  async function keyOfTarget(t, fresh) {
+    let raw;
+    if (fresh) { freshPost = true; try { raw = rawKey(t); } finally { freshPost = false; } } else raw = rawKey(t);
+    if (hashes.has(raw)) return hashes.get(raw);
+    const h = 'k2|' + raw;                       // k2: copies made before 2.6.2 may be broken — not reused as "already copied"
+    let k;
+    try {
+      const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(h));
+      k = [...new Uint8Array(d).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (_) { k = 'f' + fnv(h) + fnv(h.split('').reverse().join('')); }
+    hashes.set(raw, k); if (hashes.size > 500) hashes.delete(hashes.keys().next().value);
+    return k;
+  }
+  function sourceOf(t, rgId) {
+    if (rgId || (t.type === 'rg' && t.rg.id)) return 'https://www.redgifs.com/watch/' + (rgId || t.rg.id);
+    if (t.type === 'rg' && t.rg.url) return t.rg.url;
+    const post = closestDeep(t.el, 'shreddit-post');
+    const pl = post && post.getAttribute('permalink');
+    if (pl) { const u = new URL(pl, 'https://www.reddit.com'); if (/^https?:$/.test(u.protocol)) return u.href; }
+    const ig = t.type === 'video' && metaPost(t.el);
+    if (ig) return SITE === 'ig' ? 'https://www.instagram.com/reel/' + ig + '/' : location.origin + location.pathname;
+    const tw = closestDeep(t.el, 'article'), st = tw && tw.querySelector('a[href*="/status/"]');
+    if (st) return stripQ(st.href);
+    return TOP ? location.href : (document.referrer && SITE !== 'redgifs' ? document.referrer : location.href);
+  }
+
+  const setLabel = () => {
+    if (!curT || dragging || !btn) return;
+    const j = runningJob(curT);
+    btn.classList.remove('done');
+    if (j) { btn.textContent = j.text + ' · ✕'; btn.title = 'Click to cancel this copy'; return; }
+    const isGif = curT.type !== 'video' || isGifSource(curT.el);
+    const raw = rawKey(curT), k = hashes.get(raw);
+    if (k && known.has(k)) { btn.textContent = '✓ Copied'; btn.classList.add('done'); btn.title = 'Already in Reel Catcher — click to select it for pasting'; return; }
+    if (!k) keyOfTarget(curT).then(() => { if (curT && rawKey(curT) === raw) setLabel(); }).catch(() => {});
+    const dt = curT.type === 'video' && dots.get(curT.el), dot = dt && dt.s && DOT[dt.s];
+    btn.textContent = (dot ? dot[0] + ' ' : '') + (isGif ? 'Copy GIF' : 'Copy video') + (dt && dt.s === 'partial' ? ' · ' + dt.pct + '%' : '');
+    if (!dot) btn.textContent = '📋 ' + btn.textContent;
+    btn.title = (dot ? dot[1] + '\n' : '') + 'Click to copy · Shift+click: copy as a GIF · Ctrl+click: record in real time · drag: move this button';
+    if (curT.type === 'video' && !dragging) refreshDot(curT);
+  };
+
+  let pend = false, warmT = 0;
+  function hitTest() {
+    if (pend || dragging || dead) return;
+    pend = true;
+    requestAnimationFrame(() => {                 // at most one hit-test per frame
+      pend = false;
+      const { els, t } = targetAt(mx, my);
+      if (els[0] === host) return;
+      if (!t) { curT = null; altOn = null; return hideBtn(); }
+      if (t.el !== cur) { lastPos = ''; if (altOn && altOn !== t.el) altOn = null; }
+      cur = t.el; curT = t;
+      const mode = btnMode();
+      if (mode === 'never' || (mode === 'alt' && !altHeld && altOn !== t.el)) return hideBtn();
+      if (mode === 'alt') altOn = t.el;            // stays up over this video after Alt is let go, so it can be clicked
+      ui(); setLabel();
+      if (Date.now() - warmT > 60000) { warmT = Date.now(); send({ type: 'warm' }).catch(() => {}); }
+      if (btn.style.display !== 'block') { btn.style.display = 'block'; lastPos = ''; }
+      fbtn.style.display = gbtn.style.display = t.type === 'video' ? 'block' : 'none';
+      if (place()) startLoop(); else hideBtn();
+    });
+  }
+  // "Show the copy button: only while holding Alt" — Alt held over a video brings the buttons up; they stay until the mouse leaves it
+  // (letting go of Alt alone can move focus to the browser's menu button on Windows: that blur doesn't hide them)
+  let altHeld = false, altOn = null, altUpAt = 0;
+  window.addEventListener('keydown', e => { if (e.key === 'Alt' && !altHeld) { altHeld = true; if (btnMode() === 'alt' && mx >= 0) hitTest(); } }, true);
+  window.addEventListener('keyup', e => {
+    if (e.key !== 'Alt') return;
+    altHeld = false; altUpAt = Date.now();
+    if (btnMode() === 'alt' && altOn) e.preventDefault();
+  }, true);
+  window.addEventListener('blur', () => { altHeld = false; });
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; lastMove = Date.now(); if (e.altKey !== altHeld) altHeld = e.altKey; hitTest(); }, { passive: true });
+  ['scroll', 'wheel', 'touchmove', 'resize'].forEach(t => window.addEventListener(t, () => hideBtn(), { capture: true, passive: true }));
+  window.addEventListener('blur', e => { if (e.target === window && !(altOn && Date.now() - altUpAt < 800)) hideBtn(); });     // the window itself, not a text box
+  window.addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End| |Space)/.test(e.key) && !picker.open) hideBtn(); }, { capture: true, passive: true });
+  document.documentElement.addEventListener('mouseleave', () => hideBtn(), { passive: true });
+  document.addEventListener('visibilitychange', () => hideBtn());
+
+  // ================= moving bytes between this page and the extension =================
+  const toB64 = b => new Promise((res, rej) => {
+    const f = new FileReader();
+    f.onload = () => res(String(f.result).split(',')[1] || '');
+    f.onerror = () => rej(f.error);
+    f.readAsDataURL(b);
+  });
+  const fromB64 = str => {
+    const bin = atob(str), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  };
+  async function pullBig(bigId, size, job, onp) {
+    const out = new Uint8Array(size), offs = [];
+    for (let off = 0; off < size; off += PCH) offs.push(off);
+    let got = 0;
+    const lane = async () => {                    // 3 pieces in flight: encoding there and decoding here overlap
+      while (offs.length) {
+        const off = offs.shift();
+        if (job) job.check();
+        const r = await send({ type: 'pull', big: bigId, off, len: PCH });
+        if (!r || !r.ok) throw new Error((r && r.reason) || 'transfer failed');
+        out.set(fromB64(r.data), off);
+        got += PCH;
+        if (onp) onp(Math.min(1, got / size));
+      }
+    };
+    try { await Promise.all([lane(), lane(), lane()]); }
+    finally { send({ type: 'drop', big: bigId }).catch(() => {}); }
+    return out;
+  }
+  async function upload(blob, job, onp) {
+    if (blob.size > MAX_FILE) throw new Error('this file is ' + Math.round(blob.size / 1048576) + ' MB — the limit is ' + MAX_FILE / 1048576 + ' MB');
+    const up = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const offs = [0]; for (let off = PCH; off < blob.size; off += PCH) offs.push(off);
+    let sent = 0;
+    const lane = async () => {                    // 3 pieces in flight, each tagged with its place in the file
+      while (offs.length) {
+        const off = offs.shift();
+        if (job) job.check();
+        const r = await send({ type: 'putChunk', up, off, data: await toB64(blob.slice(off, off + PCH)) });
+        if (!r || !r.ok) throw new Error((r && r.reason) || 'could not hand the file to the extension');
+        sent += PCH;
+        if (onp) onp(Math.min(1, sent / Math.max(1, blob.size)));
+      }
+    };
+    await Promise.all([lane(), lane(), lane()]);
+    return up;
+  }
+
+  // muxing helpers (only loaded when something is copied; the heavy conversion runs inside the extension)
+  let libP = null;
+  function ensureLib() {
+    if (globalThis.__vcpCombine) return Promise.resolve();
+    if (!libP) libP = send({ type: 'loadLib' }).then(r => {
+      if (!globalThis.__vcpCombine) { libP = null; throw new Error((r && r.reason) || 'could not load the helper — reload this tab'); }
+    }, e => { libP = null; throw new Error('could not load the helper (' + (e && e.message || e) + ')'); });
+    return libP;
+  }
+
+  const resLog = B ? B.resLog.slice() : [], resKeys = new Map();
+  const keyOfUrl = u => { try { const x = new URL(u); return x.origin + x.pathname; } catch (_) { return ''; } };
+  const MEDIA_URL = /[?&](bytestart|range)=|videoplayback|\.(mp4|m4s|m4v|m4a|webm|ts|aac)(\?|#|$)/i;
+  const M3U8 = /\.m3u8(\?|#|$)/i, MPD = /\.mpd(\?|#|$)/i;
+  const mpdLog = B && B.mpdLog ? B.mpdLog.slice() : [];
+  const noteRes = (u, log) => {                   // only media addresses are of any use: skip everything else cheaply
+    if (MPD.test(u)) { if (!mpdLog.includes(u)) { mpdLog.push(u); if (mpdLog.length > 30) mpdLog.shift(); } return; }
+    const pl = M3U8.test(u);
+    if (!pl && !MEDIA_URL.test(u)) return;
+    const k = keyOfUrl(u); if (!k) return;
+    resKeys.set(k, 1); if (resKeys.size > 3000) resKeys.delete(resKeys.keys().next().value);
+    if (pl && log && !resLog.includes(u)) { resLog.push(u); if (resLog.length > 200) resLog.shift(); }
+  };
+  if (B) B.resUrls.forEach(u => noteRes(u, false));
+  try {
+    new PerformanceObserver(list => { for (const e of list.getEntries()) noteRes(e.name, true); }).observe({ type: 'resource', buffered: true });
+  } catch (_) {}
+
+  // ---- transfer frame: clip files travel as Blobs through a hidden frame of the extension's own origin ----
+  // (falls back to the older piece-by-piece transfer when a page blocks the frame)
+  const EXT_ORIGIN = (() => { try { return chrome.runtime.getURL('').replace(/\/$/, ''); } catch (_) { return ''; } })();
+  let brP = null, brFrame = null, brOffUntil = 0;
+  function bridgeOff(ms = 10 * 60000) { brOffUntil = Date.now() + ms; brP = null; try { if (brFrame) brFrame.remove(); } catch (_) {} brFrame = null; }
+  function bridge() {
+    if (dead || !EXT_ORIGIN || Date.now() < brOffUntil) return Promise.resolve(null);
+    if (brP && brFrame && !brFrame.isConnected) { brP = null; brFrame = null; }      // the page threw our frame away
+    if (brP) return brP;
+    brP = new Promise(async resolve => {
+      let settled = false, to = 0;
+      const fail = () => { clearTimeout(to); if (settled) return; settled = true; bridgeOff(); resolve(null); };
+      try {
+        const r = await send({ type: 'bridgeOpen' });
+        if (!r || !r.nonce) return fail();
+        ui();
+        const fr = brFrame = document.createElement('iframe');
+        fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+        fr.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;border:0;visibility:hidden';
+        to = setTimeout(fail, 3000);
+        fr.addEventListener('load', () => {
+          try {
+            const ch = new MessageChannel(), calls = new Map(); let n = 0;
+            const call = (m, ms) => new Promise((res, rej) => {
+              const id = ++n; calls.set(id, { res, rej });
+              setTimeout(() => { if (calls.delete(id)) rej(new Error('transfer timed out')); }, ms);
+              ch.port1.postMessage(Object.assign({ id }, m));
+            });
+            const api = { get: ref => call({ op: 'get', store: ref.store, key: ref.key }, 10000).then(d => d.blob),
+                          put: (key, blob) => call({ op: 'put', key, blob }, 120000) };
+            ch.port1.onmessage = ev => {
+              const d = ev.data || {};
+              if (d.ready === true) { clearTimeout(to); if (!settled) { settled = true; resolve(api); } return; }
+              if (d.ready === false) return fail();
+              const c = calls.get(d.id); if (!c) return;
+              calls.delete(d.id);
+              if (d.ok) c.res(d); else c.rej(new Error(d.reason || 'transfer failed'));
+            };
+            fr.contentWindow.postMessage({ vcp: 'bridge', nonce: r.nonce }, EXT_ORIGIN, [ch.port2]);
+          } catch (_) { fail(); }
+        }, { once: true });
+        fr.src = chrome.runtime.getURL('bridge.html');
+        shadow.appendChild(fr);
+      } catch (_) { fail(); }
+    });
+    return brP;
+  }
+  // the bytes of a clip the extension answered with: straight from the library, else in pieces
+  async function takeBlob(r, mime) {
+    if (r.ref) {
+      const br = await bridge();
+      if (br) {
+        try {
+          const b = await br.get(r.ref);
+          if (b && b.size === r.size) {
+            if (r.big) send({ type: 'drop', big: r.big }).catch(() => {});
+            return { blob: b.type === mime ? b : b.slice(0, b.size, mime), how: 'direct' };
+          }
+        } catch (_) { bridgeOff(); }
+      }
+    }
+    if (r.size > 4 * 1048576) showToast('Preparing ' + (r.size / 1048576).toFixed(1) + ' MB…', 20000);
+    return { blob: new Blob([await pullBig(r.big, r.size)], { type: mime }), how: 'pieces' };
+  }
+
+  async function bgBytes(url, range, job) {
+    try {
+      const r = await send({ type: 'fetchUrl', url, range, job: job && job.id });
+      if (!r || !r.ok) return null;
+      if (r.data !== undefined) return fromB64(r.data);
+      return await pullBig(r.big, r.size, job);
+    } catch (e) { if (isCancel(e) || e.message === DEAD) throw e; return null; }
+  }
+  async function fetchBytes(url, range, job) {
+    if (job) job.check();
+    try {
+      const r = await fetch(url, { signal: job && job.signal, headers: range ? { Range: 'bytes=' + range.off + '-' + (range.off + range.len - 1) } : {} });
+      if (r.ok || r.status === 206) {
+        const u8 = new Uint8Array(await r.arrayBuffer());
+        return range && r.status === 200 && u8.length > range.len ? u8.subarray(range.off, range.off + range.len) : u8;
+      }
+    } catch (e) { if (job && job.cancelled) throw cancelErr(); }
+    return bgBytes(url, range, job);
+  }
+  hookOn(async d => {
+    if (d.vcp !== 'bgfetch') return;
+    const okUrl = jobs.size > 0 && /^https?:/i.test(d.url) && MEDIA_URL.test(d.url) && resKeys.has(keyOfUrl(d.url));
+    const b = okUrl ? await bgBytes(d.url).catch(() => null) : null;
+    hookSend({ vcp: 'bgres', id: d.id, ok: !!b, buf: b ? b.buffer : null }, b ? [b.buffer] : []);
+  });
+
+  const looksLikeVideo = u => u && u.length > 12 && (
+    String.fromCharCode(u[4], u[5], u[6], u[7]).match(/^(ftyp|styp|moov|mdat|free|wide)$/) ||
+    (u[0] === 0x1A && u[1] === 0x45 && u[2] === 0xDF && u[3] === 0xA3) || u[0] === 0x47 && u[1] !== 0x49);
+  const isGifBytes = b => b && b.length > 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38;
+  const imageType = b => {                       // animated pictures that chats often refuse → turned into GIFs
+    if (isGifBytes(b)) return 'image/gif';
+    if (b && b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 && b[9] === 0x45) return 'image/webp';
+    if (b && b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+    if (b && b.length > 12 && String.fromCharCode(b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11]) === 'ftypavif') return 'image/avif';
+    return '';
+  };
+  const lengthOk = async (blob, video) => {
+    try { const d = await globalThis.__vcpDuration(blob); return !isFinite(video.duration) || Math.abs(d - video.duration) < 1.5; }
+    catch (_) { return false; }
+  };
+
+  // ================= capture methods =================
+  async function direct(video, job) {
+    const urls = [];
+    const add = u => { if (u && /^https?:/.test(u) && !urls.includes(u)) urls.push(u); };
+    add(video.currentSrc); add(video.src);
+    video.querySelectorAll && video.querySelectorAll('source').forEach(x => add(x.src));
+    for (const u of urls.slice(0, 3)) {
+      const b = await fetchBytes(u, null, job);
+      if (!looksLikeVideo(b)) continue;
+      const blob = new Blob([b], { type: b[0] === 0x1A ? 'video/webm' : 'video/mp4' });
+      if (await lengthOk(blob, video)) return blob;
+    }
+    return null;
+  }
+  // Reddit: (1) the ready-made files with picture AND sound that the post carries (packaged-media-json →
+  // playbackMp4s), else (2) the separate picture / sound files on v.redd.it — named DASH_720.mp4 + DASH_AUDIO_128.mp4
+  // on older posts and CMAF_720.mp4 + CMAF_AUDIO_128.mp4 on newer ones. Every result is checked against the length
+  // of the video on screen, so another post's file is never taken.
+  async function redditGrab(video, job) {
+    const vids = [], auds = [], ids = new Set(), packaged = [];
+    const clean = str => String(str).replace(/\\u0026/g, '&').replace(/&amp;/g, '&').replace(/\\\//g, '/');
+    const scan = str => {
+      str = clean(str);
+      for (const m of str.matchAll(/https:\/\/v\.redd\.it\/[A-Za-z0-9]+\/[A-Za-z0-9_]+\.mp4[^"'\s\\<>]*/g)) {
+        const list = /audio/i.test(m[0]) ? auds : vids;
+        if (!list.includes(m[0])) list.push(m[0]);
+      }
+      for (const m of str.matchAll(/https:\/\/v\.redd\.it\/([A-Za-z0-9]+)\//g)) ids.add(m[1]);
+    };
+    const scanPackaged = str => {
+      try {
+        const j = JSON.parse(clean(str));
+        for (const p of (j.playbackMp4s && j.playbackMp4s.permutations) || []) {
+          const src = p.source || {}, u = src.url;
+          if (u && /^https:/.test(u)) packaged.push({ url: u, h: (src.dimensions && src.dimensions.height) || 0 });
+        }
+      } catch (_) {}
+    };
+    // only this post: stop at the post itself (higher up is the feed, holding the NEXT post's links)
+    let n = video, hops = 0;
+    while (n && hops++ < 14) {
+      if (n.getAttribute) {
+        const pj = n.getAttribute('packaged-media-json'); if (pj) { scanPackaged(pj); scan(pj); }
+        for (const a of ['src', 'content-href', 'poster', 'preview']) { const v = n.getAttribute(a); if (v) scan(v); }
+      }
+      if (n.tagName === 'SHREDDIT-POST' || (n.classList && n.classList.contains('thing'))) break;
+      n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+    }
+    const D = video.duration;
+    const fits = async blob => { try { const d = await globalThis.__vcpDuration(blob); return !isFinite(D) || Math.abs(d - D) < 1.5; } catch (_) { return false; } };
+    // (1) ready-made file with sound: best quality up to 1080p
+    for (const p of packaged.filter(p => p.h <= 1080).sort((a, b) => b.h - a.h).slice(0, 2)) {
+      const b = await fetchBytes(p.url, null, job);
+      if (!looksLikeVideo(b)) continue;
+      const blob = new Blob([b], { type: 'video/mp4' });
+      if (await fits(blob)) return blob;
+    }
+    // (2) separate picture + sound
+    const res = u => +(u.match(/(?:DASH|CMAF)_(\d+)/i) || [0, 0])[1];
+    if (!vids.length && ids.size) {
+      const id = [...ids][0];
+      for (const r of [1080, 720, 480, 360, 240]) vids.push('https://v.redd.it/' + id + '/CMAF_' + r + '.mp4', 'https://v.redd.it/' + id + '/DASH_' + r + '.mp4');
+    }
+    if (!vids.length) return null;
+    const rank = u => { const r = res(u); return r && r <= 1080 ? r : r ? 1 : 0; };
+    const ordered = vids.slice().sort((a, b) => rank(b) - rank(a));
+    let vb = null, vUrl = '';
+    for (const u of ordered.slice(0, 6)) { const b = await fetchBytes(u, null, job); if (looksLikeVideo(b)) { vb = b; vUrl = u; break; } }
+    if (!vb) return null;
+    const base = vUrl.replace(/[?#].*$/, '').replace(/[^/]+$/, '');
+    const style = /CMAF_/i.test(vUrl) ? 'CMAF' : 'DASH';
+    const guesses = style === 'CMAF' ? ['CMAF_AUDIO_128.mp4', 'CMAF_AUDIO_64.mp4', 'DASH_AUDIO_128.mp4']
+      : ['DASH_AUDIO_128.mp4', 'DASH_audio.mp4', 'DASH_AUDIO_64.mp4', 'CMAF_AUDIO_128.mp4'];
+    const audioTry = auds.concat(guesses.map(x => base + x).filter(u => !auds.includes(u)));
+    let ab = null;
+    for (const u of audioTry.slice(0, 5)) { const b = await fetchBytes(u, null, job); if (looksLikeVideo(b)) { ab = b; break; } }
+    const blobs = [new Blob([vb])]; if (ab) blobs.push(new Blob([ab]));
+    let out;
+    try { out = (await globalThis.__vcpCombine(blobs, D, job.signal)).blob; } catch (e) { if (isCancel(e)) throw e; return null; }
+    return (await fits(out)) ? out : null;
+  }
+  function askHook(video, job, msg, want, ms) {
+    return new Promise(res => {
+      const id = Math.random().toString(36).slice(2);
+      let ackT, resT;
+      const off = job.onCancel(() => done({ reason: 'Cancelled' }));
+      const done = v => { clearTimeout(ackT); clearTimeout(resT); off(); unl(); res(v); };
+      const h = d => {
+        if (d.id !== id) return;
+        if (d.vcp === 'ack') { clearTimeout(ackT); clearTimeout(resT); resT = setTimeout(() => done({ reason: 'timed out' }), 60000); return; }
+        if (d.vcp === want) done(d);
+      };
+      ackT = setTimeout(() => done({ reason: 'page helper not active — refresh this tab' }), want === 'res' ? 1200 : ms || 6000);
+      const unl = hookOn(h);
+      hookSend(Object.assign({ id, src: video.currentSrc || video.src, msid: video.getAttribute('data-rc-ms') || '',
+        wh: video.hasAttribute('data-rc-msh') }, msg));
+    });
+  }
+  const bufferedEnd = (video, s) => {
+    const b = video.buffered; let end = -1;
+    for (let i = 0; i < b.length; i++) {
+      if (b.start(i) <= s + 0.3 && b.end(i) > s) end = b.end(i);
+      else if (end >= 0 && b.start(i) <= end + 0.3) end = Math.max(end, b.end(i));
+    }
+    return end;
+  };
+  const covered = (video, ranges) => ranges.every(([s, e]) => bufferedEnd(video, s) >= Math.min(e, video.duration || e) - 0.3);
+  // Makes the player load the parts of the clip it hasn't loaded yet (so the page helper gets them): each missing
+  // part gets its own time budget (scaled to its length); the clock stops while the tab is hidden (the browser
+  // holds media back there); a site that keeps pausing the video is noticed instead of fought forever.
+  // A cover over the video while it is made to load the rest: the frame you were on, frozen, and the progress — so the
+  // jumping around underneath isn't seen. Cancel stops the copy.
+  function coverFor(video, job) {
+    ui();
+    const c = document.createElement('div'); c.className = 'cover';
+    const cv = document.createElement('canvas');
+    try { cv.width = video.videoWidth || 320; cv.height = video.videoHeight || 180; cv.getContext('2d').drawImage(video, 0, 0, cv.width, cv.height); } catch (_) {}
+    const box = document.createElement('div'); box.className = 'in';
+    const ring = document.createElement('div'); ring.className = 'ring';
+    const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = 'Loading the rest…';
+    const x = document.createElement('button'); x.textContent = '✕ Cancel'; keepFocus(x);
+    x.addEventListener('click', e => { e.stopPropagation(); job.cancel(); });
+    box.append(ring, lab, x); c.append(cv, box); shadow.appendChild(c);
+    const api = {
+      update(p, text) {
+        const r = video.getBoundingClientRect();
+        if (!video.isConnected || r.width < 40 || r.height < 30) { c.style.display = 'none'; return; }
+        Object.assign(c.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+        if (p !== undefined) ring.style.setProperty('--p', Math.round(Math.max(0, Math.min(1, p)) * 100) + '%');
+        if (text) lab.textContent = text;
+      },
+      remove() { c.remove(); }
+    };
+    api.update(0);
+    return api;
+  }
+  async function fillGaps(video, need, job) {
+    const D = video.duration, total = need.reduce((a, [s, e]) => a + Math.max(0.1, e - s), 0);
+    const st = { t: video.currentTime, paused: video.paused, muted: video.muted, rate: video.playbackRate };
+    let done = 0, fights = 0, scrolled = false;
+    const cover = coverFor(video, job);
+    video.muted = true;
+    // played fast (muted, under the cover): players only load a little ahead of where they are, so at normal speed
+    // a 2–3 minute clip took 2–3 minutes and ran out of time. Some players refuse a rate: then it stays as it is.
+    const FAST = 4;
+    const speed = () => { try { if (video.playbackRate < FAST) video.playbackRate = FAST; } catch (_) {} };
+    const kick = () => { speed(); if (video.paused) video.play().catch(() => {}); };
+    try {
+      for (const [s0, e0] of need) {
+        const s = Math.max(0, s0), e = isFinite(D) ? Math.min(D, e0) : e0;
+        const budget = Math.max(15000, Math.min(420000, (e - s) * 2000));   // up to 2 s per second even if the speed-up is refused
+        let spent = 0, last = -1, still = 0;
+        try { video.currentTime = Math.min(s + 0.05, isFinite(D) ? D - 0.05 : s + 0.05); } catch (_) {}
+        kick();
+        while (spent < budget) {
+          job.check();
+          await sleep(150);
+          if (document.hidden) { job.set('⏸ Paused — come back to this tab', job.pct); continue; }
+          spent += 150;
+          const be = bufferedEnd(video, s), frac = (done + Math.max(0, Math.min(e, be) - s)) / total;
+          job.set('⏳ Loading the rest', frac * 0.45);
+          cover.update(frac, 'Loading the rest… ' + Math.round(frac * 100) + '%');
+          if (be >= e - 0.25) break;
+          speed();
+          if (be > last + 0.01) { last = be; still = 0; fights = 0; continue; }
+          if (video.paused) {                      // we asked it to play: the site paused it again
+            if (++fights === 6 && !scrolled) {     // feeds pause videos that are off screen
+              scrolled = true;
+              try { video.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch (_) {}
+            }
+            if (fights > 40) throw new Error('the site keeps pausing this video');
+            kick();
+          }
+          if ((still += 150) >= 700) {
+            still = 0;
+            try { video.currentTime = Math.max(s, (be > 0 ? be : s) - 0.2); } catch (_) {}
+            kick();
+          }
+        }
+        done += Math.max(0.1, e - s);
+      }
+    } finally {
+      cover.remove();
+      try { video.currentTime = st.t; } catch (_) {}
+      video.muted = st.muted; video.playbackRate = st.rate;
+      if (st.paused) video.pause(); else video.play().catch(() => {});
+    }
+  }
+  // quick: one look at what the player has (plus, on Instagram / Facebook, downloading the full files) — no loading
+  async function fromSegments(video, job, quick) {
+    let why = '', need = null;
+    for (let round = quick ? 0 : 1; round < (quick ? 1 : 4); round++) {
+      job.check();
+      const settle = round === 3 || !!S.preferSpeed;   // "prefer speed": any complete copy will do
+      const r = await askHook(video, job, { vcp: 'req', duration: video.duration, settle, rescue: round === 0 && (SITE === 'ig' || SITE === 'fb') }, 'res');
+      if (r.reason === 'Cancelled') throw cancelErr();
+      if (r.ok && r.kind === 'tracks') {
+        try { return (await globalThis.__vcpCombine(r.tracks.map(t => new Blob([t.buf], { type: t.mime })), video.duration, job.signal)).blob; }
+        catch (e) { if (isCancel(e)) throw e; why = 'tracks: ' + e.message; break; }
+      }
+      if (r.ok) return new Blob([r.buf], { type: 'video/mp4' });
+      why = r.reason || 'unknown';
+      if (!r.need || !r.need.length) break;
+      need = r.need;
+      if (quick || (settle && round === 3)) break;
+      if (covered(video, r.need)) await askHook(video, job, { vcp: 'evict' }, 'evicted', 6000);
+      await fillGaps(video, r.need, job);
+    }
+    return { reason: why, need };
+  }
+  // DASH: the manifests the page loaded → this player's one (matched by its setup bytes) → all segments downloaded
+  async function fromDash(video, job) {
+    const D = globalThis.__vcpDash;
+    if (!D) return { reason: 'no DASH support' };
+    const r = await askHook(video, job, { vcp: 'mpds' }, 'mpdlist', 4000);
+    if (r.reason === 'Cancelled') throw cancelErr();
+    const manifests = (r.list || []).slice();
+    for (const u of mpdLog.slice(-6)) {
+      if (manifests.some(m => m.url === u)) continue;
+      const b = await fetchBytes(u, null, job).catch(e => { if (isCancel(e)) throw e; return null; });
+      if (b) manifests.push({ text: new TextDecoder().decode(b), url: u, t: 0 });
+    }
+    if (!manifests.length) return { reason: 'no DASH manifest' };
+    job.set('⬇ Downloading', 0.03);
+    const g = await D.grab({ manifests, duration: video.duration, inits: new Set(r.inits || []), maxBytes: MAX_FILE, signal: job.signal,
+      fetchBytes: (u, rg) => fetchBytes(u, rg, job), onProgress: p => job.set('⬇ Downloading', 0.03 + p * 0.42) });
+    if (g.cancelled || job.cancelled) throw cancelErr();
+    if (!g.blobs) return { reason: g.reason };
+    const blob = g.blobs.length > 1 ? (await globalThis.__vcpCombine(g.blobs, video.duration, job.signal)).blob : g.blobs[0];
+    if (!(await lengthOk(blob, video))) return { reason: 'the downloaded clip has a different length' };
+    return { blob };
+  }
+  async function fromPlaylist(video, job) {
+    if (!globalThis.__vcpHls) return { reason: 'no playlist support' };
+    if (!resLog.length) return { reason: 'no stream playlist' };
+    // the setup bytes this player was fed tell its own playlist apart from the other clips of a feed
+    const r = await askHook(video, job, { vcp: 'mpds' }, 'mpdlist', 4000);
+    if (r.reason === 'Cancelled') throw cancelErr();
+    job.set('⬇ Downloading', 0.03);
+    const g = await globalThis.__vcpHls.grab({
+      urls: resLog.slice(), duration: video.duration, inits: new Set(r.inits || []),
+      fetchText: async u => { const b = await fetchBytes(u, null, job); if (!b) throw new Error('x'); return new TextDecoder().decode(b); },
+      fetchBytes: (u, range) => fetchBytes(u, range, job)
+    });
+    job.check();
+    if (!g.blobs) return { reason: g.reason };
+    if (g.ts) return { blob: g.blobs.length > 1 ? (await globalThis.__vcpCombine(g.blobs, video.duration, job.signal)).blob : g.blobs[0] };
+    // always put through the muxer: it refuses a file with no picture or one shorter than the video
+    const blob = (await globalThis.__vcpCombine(g.blobs, video.duration, job.signal)).blob;
+    if (!(await lengthOk(blob, video))) return { reason: 'the downloaded clip has a different length' };
+    return { blob };
+  }
+  async function imageBlob(img, job) {
+    const src = img.currentSrc || img.src;
+    if (/^data:image\/gif/i.test(src)) return new Blob([fromB64(src.split(',')[1])], { type: 'image/gif' });
+    const cands = [];
+    const post = closestDeep(img, 'shreddit-post');
+    const ch = post && post.getAttribute('content-href');
+    if (ch && /\/\/i\.redd\.it\/[^?#]+\.gif/i.test(ch)) cands.push(ch);
+    const m = src.match(/^https?:\/\/preview\.redd\.it\/([^?#/]+\.gif)/i);
+    if (m) cands.push('https://i.redd.it/' + m[1]);
+    cands.push(src);
+    for (const u of [...new Set(cands)]) {
+      const b = await fetchBytes(u, null, job);
+      const it = imageType(b);
+      if (it) return new Blob([b], { type: it });
+      if (looksLikeVideo(b)) return new Blob([b], { type: 'video/mp4' });
+    }
+    throw new Error('could not download this picture');
+  }
+  function record(video, job) {
+    return new Promise((resolve, reject) => {
+      if (!video.captureStream) return reject(new Error('captureStream not supported'));
+      const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+      const mime = types.find(t => MediaRecorder.isTypeSupported(t));
+      if (!mime) return reject(new Error('recording is not supported in this browser'));
+      let rec;
+      try { rec = new MediaRecorder(video.captureStream(), { mimeType: mime, videoBitsPerSecond: 5e6 }); }
+      catch (e) { return reject(new Error('this video cannot be recorded (' + (e && e.message || e) + ')')); }
+      const chunks = [];
+      let stopped = false, failed = null, maxT = 0, iv = 0, capT = 0;
+      const was = { loop: video.loop, muted: video.muted };
+      const finish = err => {
+        if (stopped) return;
+        stopped = true; failed = err || null;
+        clearInterval(iv); clearTimeout(capT); off();
+        video.removeEventListener('ended', onEnd); video.removeEventListener('timeupdate', prog);
+        video.loop = was.loop; video.muted = was.muted;
+        if (rec.state !== 'inactive') rec.stop(); else done();
+      };
+      const off = job.onCancel(() => finish(cancelErr()));
+      const onEnd = () => { if (rec.state !== 'inactive') finish(); };
+      const done = () => { if (failed) reject(failed); else resolve(new Blob(chunks, { type: mime.split(';')[0] })); };
+      const prog = () => { if (video.duration) job.set('⏺ Recording', video.currentTime / video.duration * 0.45); };
+      rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+      rec.onstop = done;
+      rec.onerror = e => finish(e.error || new Error('Recording failed'));
+      video.addEventListener('ended', onEnd);
+      video.addEventListener('timeupdate', prog);
+      video.loop = false; video.muted = false;
+      // back to the start, and only record once the player is really there (else the first moment is the old frame)
+      const begin = () => {
+        if (stopped) return;
+        try { rec.start(500); } catch (e) { return finish(new Error('this video cannot be recorded')); }
+        video.play().catch(e => finish(e instanceof Error ? e : new Error('could not play the video')));
+      };
+      video.pause();
+      if (video.currentTime < 0.05 && video.readyState >= 3) begin();
+      else {
+        let go = false;
+        const ready = () => { if (go) return; go = true; video.removeEventListener('seeked', ready); begin(); };
+        video.addEventListener('seeked', ready);
+        setTimeout(ready, 4000);
+        try { video.currentTime = 0; } catch (_) { ready(); }
+      }
+      // stops at the end; a pause by the site is answered with play; buffering stalls are waited out (a fixed
+      // "length + 5 s" limit cut longer clips short whenever the network hiccuped), up to 30 s without progress
+      let lastT = -1, lastAt = Date.now(), kicks = 0;
+      iv = setInterval(() => {
+        const t = video.currentTime, D = video.duration;
+        if (rec.state === 'inactive') return;                            // not started yet (still going back to 0)
+        if (t > maxT) maxT = t;
+        // the end, or it wrapped around to the start after (nearly) the end; a small jump back mid-clip (quality
+        // switch, the site nudging the player) is not the end — that used to stop the recording early
+        if (isFinite(D) && D > 0 && (t >= D - 0.08 || (maxT >= D - 1.5 && t < maxT - 0.6))) return finish();
+        if (t > lastT + 0.01) { lastT = t; lastAt = Date.now(); kicks = 0; return; }
+        if (document.hidden) { lastAt = Date.now(); return; }          // the browser holds hidden tabs back: wait
+        if (video.paused && !video.ended && Date.now() - lastAt > 1500 && kicks++ < 20) { lastAt = Date.now(); video.play().catch(() => {}); }
+        if (Date.now() - lastAt > 30000) finish(maxT > 1 && isFinite(D) && maxT >= D - 1.5 ? null : new Error('the video stopped playing while it was being recorded'));
+      }, 60);
+      capT = setTimeout(() => finish(), ((isFinite(video.duration) ? video.duration : 60) * 3 + 60) * 1000);
+    });
+  }
+
+  // ================= RedGifs =================
+  // the block of the page that belongs to this player alone (the largest ancestor holding no other video) —
+  // in a feed, looking further up would find the NEXT clip's link and copy the wrong one
+  function cardOf(video) {
+    let n = video.parentElement, card = null;
+    for (let i = 0; n && n !== document.body && i < 12; i++, n = n.parentElement) {
+      if (n.getElementsByTagName('video').length > 1) break;
+      card = n;
+    }
+    return card;
+  }
+  function rgIdOfVideo(video) {
+    for (const u of urlsOf(video)) { const id = rgIdFrom(u); if (id) return id; }
+    const card = cardOf(video), a = card && card.querySelector('a[href*="/watch/"]');
+    if (a) { const id = rgIdFrom(a.href); if (id) return id; }
+    if (document.getElementsByTagName('video').length === 1) return rgIdFrom(location.href);
+    return null;
+  }
+  // "FaithfulGreenFrog" as RedGifs writes it (the file name keeps the capitals; the page link doesn't)
+  function rgNameOf(video, id) {
+    for (const u of urlsOf(video)) { const m = String(u).match(/redgifs\.com\/([A-Za-z0-9]+?)(?:-(?:mobile|silent|poster|large|small|sd|hd))?\.(?:mp4|jpe?g|webm|gif|webp|png)/i); if (m && m[1].toLowerCase() === id) return m[1]; }
+    return id;
+  }
+  const rgQualityOf = video => { const u = video.currentSrc || video.src || ''; return /-(mobile|sd)\.mp4/i.test(u) ? 'SD' : /redgifs\.com\/[A-Za-z0-9]+\.mp4/i.test(u) ? 'HD' : ''; };
+  function rgIdOfPlayer(video) {
+    if (SITE === 'redgifs') return rgIdOfVideo(video);
+    for (const u of urlsOf(video)) { const id = rgIdFrom(u); if (id) return id; }
+    const post = closestDeep(video, 'shreddit-post');
+    return post ? rgIdFrom(post.getAttribute('content-href')) : null;
+  }
+  let pageTok = null;
+  async function rgPageInfo(id, job) {
+    const API = 'https://api.redgifs.com/v2';
+    for (let i = 0; i < 2; i++) {
+      if (!pageTok || i) {
+        const t = await fetch(API + '/auth/temporary', { signal: job.signal });
+        if (!t.ok) throw new Error('login HTTP ' + t.status);
+        pageTok = (await t.json()).token;
+      }
+      const r = await fetch(API + '/gifs/' + encodeURIComponent(id) + '?views=yes', { signal: job.signal, headers: { Authorization: 'Bearer ' + pageTok } });
+      if (r.status === 401 || r.status === 403) continue;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return (await r.json()).gif;
+    }
+    throw new Error('refused');
+  }
+  async function rgUnpack(r, job) {
+    if (!r || !r.ok) throw new Error((r && r.reason) || 'RedGifs did not answer');
+    const poster = r.poster ? new Blob([fromB64(r.poster)]) : null;
+    if (r.stored) {                                // the file stayed inside the extension, ready for the converter
+      job.set('⬇ Downloaded ' + (r.quality || ''), 0.45);
+      return { blob: null, stored: true, size: r.size, title: r.title || '', duration: r.duration, id: r.id, poster, quality: r.quality || '', hdWhy: r.hdWhy || '' };
+    }
+    const bytes = await pullBig(r.big, r.size, job, p => job.set('⬇ Downloading ' + (r.quality || ''), p * 0.45));
+    return { blob: new Blob([bytes], { type: 'video/mp4' }), title: r.title || '', duration: r.duration, id: r.id,
+      poster: r.poster ? new Blob([fromB64(r.poster)]) : null, quality: r.quality || '', hdWhy: r.hdWhy || '' };
+  }
+  async function rgFetch(rg, job) {
+    const why = [];
+    job.set('⚡ Asking RedGifs for the file', 0.02);
+    let t0 = Date.now();
+    try { const r = await rgUnpack(await send({ type: 'redgifs', id: rg.id || null, url: rg.url || null, job: job.id, keep: true }), job); job.step('redgifs-api', true, '', t0); return r; }
+    catch (e) { if (isCancel(e) || job.cancelled) throw cancelErr(); why.push('API: ' + e.message); job.step('redgifs-api', false, e.message, t0); }
+    if (SITE === 'redgifs' && rg.id) {
+      t0 = Date.now();
+      try {
+        const gif = await rgPageInfo(rg.id, job);
+        const r = await rgUnpack(await send({ type: 'rgDownload', gif, job: job.id, keep: true }), job);
+        job.step('redgifs-site-api', true, '', t0); return r;
+      } catch (e) { if (job.cancelled) throw cancelErr(); why.push('site API: ' + e.message); job.step('redgifs-site-api', false, e.message, t0); }
+    }
+    const err = new Error(why.join(' · ')); err.rg = true; throw err;
+  }
+
+  // ================= names and thumbnails =================
+  const GENERIC = /^(instagram|facebook|reels?|facebook reels|messenger|home|watch|video|videos|youtube|shorts|youtube shorts|reddit|reddit - dive into anything|reddit - the heart of the internet|giphy|tenor|x|twitter|home \/ x|redgifs|redgifs.*free porn.*)$/i;
+  function guessTitle(el) {
+    let t = '';
+    try {
+      const post = closestDeep(el, 'shreddit-post');
+      const tweet = closestDeep(el, 'article');
+      const tt = tweet && tweet.querySelector('[data-testid="tweetText"]');
+      if (post && post.getAttribute('post-title')) t = post.getAttribute('post-title');
+      else if (tt && tt.innerText.trim()) t = tt.innerText;
+      else { const og = document.querySelector('meta[property="og:title"]'); t = (og && og.content) || document.title || ''; }
+      t = t.replace(/^\(\d+\)\s*/, '').replace(/\s*[|•·]\s*(Facebook|Instagram.*|Meta)\s*$/i, '')
+           .replace(/\s+[-–|]\s+(YouTube|Reddit|RedGifs)\s*$/i, '').replace(/\s+:\s+r\/\w+\s*$/i, '')
+           .replace(/\s*\/\s*X\s*$/, '').replace(/^.{1,60}? on X:\s*/, '').replace(/^["“]|["”]$/g, '')
+           .replace(/https?:\/\/\S+/g, '').replace(/#shorts?\b/gi, '').replace(/\s+/g, ' ').trim();
+      if (!t || GENERIC.test(t)) {
+        const art = closestDeep(el, 'article,[role="article"],shreddit-post');
+        const line = art && (art.innerText || '').split('\n').map(x => x.trim()).filter(x => x.length > 2)[0];
+        t = line ? line + ' – clip' : '';
+      }
+    } catch (_) {}
+    return (t || 'Clip ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })).slice(0, 70);
+  }
+  function thumbOf(el) {
+    try {
+      const w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight;
+      if (!w || !h) return '';
+      const c = document.createElement('canvas');
+      c.height = 164; c.width = Math.max(1, Math.round(w * 164 / h));
+      c.getContext('2d').drawImage(el, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.7);
+    } catch (_) { return ''; }
+  }
+  async function thumbFromBlob(blob) {
+    try {
+      const bmp = await createImageBitmap(blob);
+      const c = document.createElement('canvas');
+      c.height = 164; c.width = Math.max(1, Math.round(bmp.width * 164 / bmp.height));
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      bmp.close && bmp.close();
+      return c.toDataURL('image/jpeg', 0.7);
+    } catch (_) { return ''; }
+  }
+
+  // ================= copy pipeline: capture here, convert inside the extension =================
+  const playingUrls = el => {
+    const urls = [];
+    // (not playlists, and not URLs that ask for just a byte range of the file — those aren't the whole clip)
+    const add = u => { if (u && /^https?:/.test(u) && !/\.m3u8(\?|#|$)/i.test(u) && !/[?&](bytestart|byteend|range)=/i.test(u) && !urls.includes(u)) urls.push(u); };
+    add(el.currentSrc); add(el.src);
+    if (el.querySelectorAll) el.querySelectorAll('source').forEach(x => add(x.src));
+    return urls;
+  };
+  // returns the captured file (a Blob), or { done } when the extension already downloaded and converted it
+  async function captureMedia(el, force, job, opts, meta) {
+    if (force) { job.set('⏺ Recording', 0); const t0 = Date.now(); await ensureLib(); const b = await record(el, job); job.step('record', true, '', t0); job.win = 'record'; return b; }
+    job.set('⚡ Grabbing', 0.02);
+    const why = [];
+    const step = async (name, fn) => {
+      job.check();
+      const t0 = Date.now();
+      try {
+        const r = await fn();
+        const ok = r instanceof Blob || (r && (r.blob || r.done));
+        job.step(name, !!ok, ok ? '' : (r && r.reason) || 'nothing found', t0);
+        if (ok) job.win = name;
+        if (r) return r;
+      } catch (e) {
+        if (isCancel(e) || job.cancelled) throw cancelErr();
+        why.push(name + ': ' + (e && e.message || e)); job.step(name, false, e && e.message || e, t0);
+      }
+      return null;
+    };
+    if (SITE === 'reddit') { await ensureLib(); const b = await step('reddit', () => redditGrab(el, job)); if (b) return b; }
+    const urls = playingUrls(el);
+    let mismatch = false;
+    if (urls.length && opts) {                     // exactly the file the player is playing, fetched by the extension
+      const g = await step('grab', async () => {
+        try { return { done: await viaGrab(urls, Object.assign({}, opts, { expectDur: isFinite(el.duration) ? el.duration : undefined }), meta, job) }; }
+        catch (e) { if (e.mismatch) mismatch = true; throw e; }
+      });
+      if (g && g.done) return g;
+    }
+    await ensureLib(); job.check();
+    if (!mismatch) { const d = await step('file', () => direct(el, job)); if (d) return d; }
+    const seg = await step('player', () => fromSegments(el, job, true));
+    if (seg instanceof Blob) return seg;
+    const dash = await step('dash', () => fromDash(el, job));
+    if (dash && dash.blob) return dash.blob;
+    if (dash && dash.reason && !/no DASH manifest|no DASH support/.test(dash.reason)) why.push('DASH: ' + dash.reason);
+    const pl = await step('playlist', () => fromPlaylist(el, job));
+    if (pl && pl.blob) return pl.blob;
+    if (pl && pl.reason && !/no stream playlist|no playlist support/.test(pl.reason)) why.push(pl.reason);
+    if (seg && seg.need && seg.need.length) {      // last resort: make the player load what it hasn't yet
+      const fill = await step('player-fill', () => fromSegments(el, job));
+      if (fill instanceof Blob) return fill;
+      if (fill && fill.reason) why.push(fill.reason);
+    } else if (seg && seg.reason) why.push(seg.reason);
+    throw new Error('Instant copy unavailable (' + (why.join(' · ') || 'no downloadable source found') + ')');
+  }
+
+  // the extension downloads the file and converts it; we only wait for the stored clip
+  function viaGrab(urls, opts, meta, job) {
+    return new Promise(async (resolve, reject) => {
+      waiters.set(job.id, { resolve, reject });
+      const off = job.onCancel(() => setTimeout(() => { if (waiters.has(job.id)) { waiters.delete(job.id); reject(cancelErr()); } }, 4000));
+      try {
+        job.set('⬇ Downloading', 0.03);
+        const r = await send({ type: 'grab', job: job.id, urls, opts, meta });
+        if (!r || !r.ok) { const e = r && r.cancelled ? cancelErr() : new Error((r && r.reason) || 'download failed'); throw e; }
+        job.log.input = { type: 'downloaded by the extension', size: r.size };
+        job.set('🔧 Converting', 0.5);
+      } catch (e) { waiters.delete(job.id); off(); reject(e); }
+    });
+  }
+  // hand the captured file to the extension's converter and wait for the stored clip
+  // stored: the file is already inside the extension (a kept RedGifs download)
+  function processInExtension(blob, opts, meta, job, stored) {
+    return new Promise(async (resolve, reject) => {
+      waiters.set(job.id, { resolve, reject });
+      const off = job.onCancel(() => setTimeout(() => { if (waiters.has(job.id)) { waiters.delete(job.id); reject(cancelErr()); } }, 4000));
+      try {
+        job.set('📤 Handing over', 0.46);
+        const mime = (blob && blob.type) || 'video/mp4';
+        let direct = !!stored, r = null, t0 = Date.now();
+        if (!direct && blob) {                     // one hand-over as a Blob through the transfer frame
+          if (blob.size > MAX_FILE) throw new Error('this file is ' + Math.round(blob.size / 1048576) + ' MB — the limit is ' + MAX_FILE / 1048576 + ' MB');
+          const br = await bridge();
+          if (br) { try { await br.put('in:' + job.id, blob.type ? blob : blob.slice(0, blob.size, mime)); direct = true; } catch (_) { bridgeOff(); } }
+          job.check();
+        }
+        if (direct) {
+          r = await send({ type: 'process', job: job.id, stored: true, mime, opts, meta });
+          if (r && !r.ok && r.retry && blob) { direct = false; bridgeOff(); }
+        }
+        if (!direct) {                             // older way: in pieces through the background worker
+          if (!blob) throw new Error((r && r.reason) || 'the copied file did not arrive — try again');
+          const up = await upload(blob, job, p => job.set('📤 Handing over', 0.46 + p * 0.04));
+          job.check();
+          r = await send({ type: 'process', job: job.id, up, mime, opts, meta });
+        }
+        job.step('hand-over', !!(r && r.ok), direct ? 'direct' : 'in pieces', t0);
+        if (!r || !r.ok) throw new Error((r && r.reason) || 'the converter did not start');
+        job.set('🔧 Converting', 0.5);
+      } catch (e) { waiters.delete(job.id); off(); reject(e); }
+    });
+  }
+
+  // mode: '' = as usual · 'gif' = make it a GIF whatever it is · 'edit' = keep it a video, then open the GIF maker
+  async function copyTarget(t, force, job, mode = '') {
+    const el = t.el;
+    const meta = { name: guessTitle(el), thumb: t.type === 'rg' ? '' : thumbOf(el), key: await keyOfTarget(t, true).catch(() => '') };
+    const at = t.type === 'video' && isFinite(el.currentTime) ? el.currentTime : NaN;
+    job.label = meta.name.slice(0, 40); job.set('⚡ Starting', 0.01);
+    job.log.target = t.type + (mode ? ' (' + mode + ')' : '');
+    const gifTarget = t.type !== 'video' || isGifSource(el);
+    const opts = { gifFmt: S.gifFmt, gifQ: S.gifQ, tgMode: S.tgMode, gifish: mode !== 'edit' && gifTarget,
+      srcDuration: t.type === 'video' ? el.duration : NaN };
+    if (mode === 'gif') { opts.forceGif = true; if (meta.key && !gifTarget) { meta.keyVideo = meta.key; meta.key += '#gif'; } }
+    if (mode === 'edit') { opts.asVideo = true; if (meta.key && gifTarget) meta.key += '#video'; }
+    const rgId = t.type === 'video' ? rgIdOfPlayer(el) : null;
+    let blob = null, done = null, suffix = '', stored = null;
+    if (t.type === 'img') {
+      blob = await imageBlob(el, job); job.check();
+      opts.isImage = blob.type !== 'video/mp4'; opts.gifish = true;
+    } else if (t.type === 'rg') {                   // a RedGifs link or card: no player to copy from, so ask RedGifs
+      const r = await rgFetch(t.rg, job);
+      opts.gifish = mode !== 'edit';
+      if (r.title && /^Clip \d|– clip$/.test(meta.name)) meta.name = r.title;
+      if (r.poster) meta.thumb = await thumbFromBlob(r.poster);
+      meta.rg = r.id || t.rg.id || '';
+      blob = r.blob; opts.srcDuration = r.duration;
+      if (r.stored) stored = { size: r.size };
+      if (r.quality) suffix = ' · ' + r.quality;
+    } else {
+      if (rgId) {                                   // a RedGifs player: copy exactly what it plays, no extra requests
+        meta.rg = rgId;
+        opts.gifish = mode !== 'edit';
+        const q = rgQualityOf(el); if (q) suffix = ' · ' + q;
+        if (SITE === 'redgifs' || /^Clip \d|– clip$/.test(meta.name)) meta.name = 'RedGifs · ' + rgNameOf(el, rgId);
+      }
+    }
+    meta.src = sourceOf(t, meta.rg);
+    meta.infoSuffix = suffix;
+    opts.hasThumb = !!meta.thumb;
+    if (t.type === 'video' && !force && !mode && await siteNeedsRecording(el)) {
+      force = true; job.log.remembered = 'record';
+      toast('This site usually needs recording — recording it (' + fmtDur(el.duration) + ')', 3500);
+    }
+    if (t.type === 'video') {
+      const got = await captureMedia(el, force, job, opts, meta); job.check();
+      if (got instanceof Blob) blob = got; else done = got.done;
+    }
+    if (blob) job.log.input = { type: blob.type, size: blob.size };
+    else if (stored) job.log.input = { type: 'downloaded by the extension', size: stored.size };
+    if (!done) done = await processInExtension(blob, opts, meta, job, !!stored);
+    job.log.result = { kind: done.kind, size: done.size, info: done.info };
+    if (done.times) job.log.times = done.times;
+    if (mode === 'edit') { openEditor(done.id, at); return; }
+    if (mode === 'gif' && done.kind === 'video')
+      return toast('Saved as a video — it could not be a GIF (' + (done.note || 'unknown reason') + ')', 15000,
+        [{ label: 'Make a GIF from part of it', fn: () => openEditor(done.id, at) }]);
+    const what = /gif/.test(done.mime) ? 'GIF' : done.kind === 'gif' ? 'GIF (as MP4)' : 'Video';
+    await afterCopy(done, what + ' copied ✓ (' + done.info + ') — click a chat box and press Alt+V, or Alt+G to pick', done.note || /failed|unavailable/.test(done.info) ? 9000 : 6000, job);
+  }
+
+  // ---- after a copy: send it to the chat you pasted into last, or put it in the "To send" basket ----
+  const unseen = () => document.hidden || !document.hasFocus();
+  async function lastChat() { try { const r = await send({ type: 'lastChat' }); return r && r.ok ? r : null; } catch (_) { return null; } }
+  async function sendToChat(ids) {
+    const r = await send({ type: 'sendToChat', ids }).catch(e => ({ ok: false, reason: e.message }));
+    if (!r || !r.ok) toast('Could not send: ' + ((r && r.reason) || 'no chat to send to'), 7000);
+    return r;
+  }
+  async function basketAdd(ids) {
+    const r = await send({ type: 'basket', op: 'add', ids }).catch(() => null);
+    toast(r && r.ok ? '📤 In "To send" (' + r.basket.length + ') — in a chat, Alt+G → To send → Enter pastes them all' : 'Could not add it', 5000);
+  }
+  async function afterCopy(done, text, ms, job) {
+    const hidden = unseen();
+    if (job && job.sendAfter) {                    // Alt+Shift+C: copy and send
+      const chat = await lastChat();
+      if (chat) return sendToChat([done.id]);
+      return toast('Copied ✓ — no chat to send to yet: paste once into a chat (Alt+V) and Reel Catcher remembers it', 7000);
+    }
+    const chat = await lastChat(), acts = [];
+    if (chat) acts.push({ label: '→ ' + chat.name, fn: () => sendToChat([done.id]) });
+    acts.push({ label: '＋ To send', fn: () => basketAdd([done.id]) });
+    toast(text, ms, acts);
+    if (hidden) send({ type: 'copyDone', ok: true, id: done.id }).catch(() => {});
+  }
+
+  // the GIF maker opens in a tab next to this one
+  async function openEditor(id, at) {
+    const r = await send({ type: 'openEditor', id, at: isFinite(at) ? at : undefined }).catch(e => ({ ok: false, reason: e.message }));
+    if (!r || !r.ok) toast('Could not open the GIF maker: ' + ((r && r.reason) || 'unknown error'), 6000);
+  }
+  // "Copy as GIF" for a video that is already in the library: convert the stored copy, no new download
+  // quiet: for "paste as GIF" — no "copied" message, a GIF made from this clip before is reused, the result is returned
+  async function gifFromStored(id, job, quiet) {
+    job.set('🎞 Making GIF', 0.02); job.base = 0;
+    job.log.target = 'stored clip (gif)';
+    let done;
+    try { done = await new Promise(async (resolve, reject) => {
+      waiters.set(job.id, { resolve, reject });
+      job.onCancel(() => setTimeout(() => { if (waiters.has(job.id)) { waiters.delete(job.id); reject(cancelErr()); } }, 4000));
+      const r = await send({ type: 'makeGif', job: job.id, id, reuse: !!quiet }).catch(e => ({ ok: false, reason: e.message }));
+      if (r && r.ok && r.existing) { waiters.delete(job.id); resolve({ ok: true, id: r.existing, existing: true, kind: 'gif', size: r.size || 0, info: 'made earlier' }); }
+      else if (!r || !r.ok) { waiters.delete(job.id); reject(new Error((r && r.reason) || 'the GIF maker did not start')); }
+    }); } catch (e) {
+      if (!/too long|larger than/.test(e.message || '')) throw e;
+      job.log.error = e.message;
+      toast('It can\'t be a GIF as a whole (' + e.message + ')', 15000, [{ label: 'Make a GIF from part of it', fn: () => openEditor(id, NaN) }]);
+      return null;
+    }
+    job.log.result = { kind: done.kind, size: done.size, info: done.info };
+    if (!quiet) await afterCopy(done, 'GIF copied ✓ (' + done.info + ') — click a chat box and press Alt+V, or Alt+G to pick', done.note ? 9000 : 6000, job);
+    return done;
+  }
+  // Alt+G picker, Shift+Enter: paste a clip as a GIF (a video is turned into one first; it joins your GIFs list)
+  async function pasteAsGif(c) {
+    if (/gif/.test(c.mime || '') || /^image\//.test(c.mime || '')) return paste('paste', false, c.id);
+    if (jobs.size >= MAX_JOBS) return toast(MAX_JOBS + ' copies are already running on this page — wait or cancel one', 4000);
+    const job = new Job(String(c.name || 'clip').slice(0, 40) + ' → GIF', null);
+    try {
+      const done = await gifFromStored(c.id, job, true);
+      if (!done || !done.id) return;
+      job.end();
+      await send({ type: 'select', id: done.id }).catch(() => {});
+      await paste('paste', false, done.id);
+    } catch (e) {
+      job.log.error = e.message;
+      if (isCancel(e) || job.cancelled) toast('Cancelled ✓', 2500);
+      else toast('Could not make a GIF: ' + e.message, 8000);
+    } finally {
+      job.log.ms = Date.now() - job.t0;
+      send({ type: 'log', entry: job.log }).catch(() => {});
+      job.end();
+    }
+  }
+
+  // when instant copy fails: record automatically (Settings → "If instant copy fails")
+  const fmtDur = d => isFinite(d) ? (d >= 60 ? Math.floor(d / 60) + ' min ' + Math.round(d % 60) + ' s' : Math.round(d) + ' s') : '?';
+  const autoRecord = el => !!el && isFinite(el.duration) && el.duration > 0 &&
+    (S.onFail === 'record' || (S.onFail === 'short' && el.duration <= (+S.recMax || 180)));
+  // the page helper wasn't there when this player started (tab opened before the extension was (re)loaded)
+  const NO_HELPER = /page helper not active|no data for this video yet|nothing loaded yet/;
+  const RETRY_KEY = 'rc-retry';
+  function reloadRetry(mode) {
+    try { sessionStorage.setItem(RETRY_KEY, JSON.stringify({ at: Date.now(), href: location.href, mode: mode || '' })); } catch (_) {}
+    location.reload();
+  }
+  async function resumeRetry() {
+    let r = null;
+    try { r = JSON.parse(sessionStorage.getItem(RETRY_KEY) || 'null'); sessionStorage.removeItem(RETRY_KEY); } catch (_) {}
+    if (!r || Date.now() - r.at > 90000 || r.href !== location.href) return;
+    toast('Reloaded — waiting for the video to play, then copying…', 5000);
+    const t0 = Date.now();
+    while (Date.now() - t0 < 25000) {             // the video in the middle, once it has played a little
+      await sleep(400);
+      const t = centeredVideo();
+      if (t && t.el.readyState >= 3 && t.el.currentTime > 1.5) return start(t, false, { again: true, mode: r.mode });
+      if (t && t.el.paused && t.el.readyState >= 2) t.el.play().catch(() => {});
+    }
+    toast('The video didn\'t start — press play, then copy it', 6000);
+  }
+
+  // ---- per site: which copy method worked last time (so a site where only recording works records at once) ----
+  const WINS = 'siteWins2';                     // (2.6.2: what older versions learned is not reused)
+  async function siteWin() { try { return ((await chrome.storage.local.get({ [WINS]: {} }))[WINS] || {})[HOST] || null; } catch (_) { return null; } }
+  async function siteNeedsRecording(el) {
+    if (S.onFail === 'ask' || !autoRecord(el)) return false;
+    const w = await siteWin();
+    return !!(w && w.m === 'record' && w.n >= 2 && w.n % 5 !== 0);
+  }
+  async function noteWin(m) {
+    if (!m) return;
+    try {
+      const all = (await chrome.storage.local.get({ [WINS]: {} }))[WINS] || {};
+      const old = all[HOST];
+      all[HOST] = { m, n: old && old.m === m ? old.n + 1 : 1, t: Date.now() };
+      const keep = Object.entries(all).sort((a, b) => b[1].t - a[1].t).slice(0, 200);
+      await chrome.storage.local.set({ [WINS]: Object.fromEntries(keep) });
+    } catch (_) {}
+  }
+
+  // ---- the dot on the copy button: 🟢 the player has it all · 🔵 can be downloaded directly · 🟡 part loaded · 🔴 will record
+  const dots = new WeakMap();
+  const DOT = { full: ['🟢', 'Fully loaded — copies instantly'], direct: ['🔵', 'Can be downloaded directly — copies in seconds'],
+    partial: ['🟡', 'Only part is loaded — the rest has to load first (or let it play to the end)'],
+    none: ['🔴', 'Nothing captured from this player — it will be recorded (plays once in real time)'] };
+  function hookStatus(v) {
+    return new Promise(res => {
+      const id = Math.random().toString(36).slice(2);
+      const done = x => { clearTimeout(to); unl(); res(x); };
+      const to = setTimeout(() => done(null), 800);
+      const unl = hookOn(d => { if (d.id === id && d.vcp === 'stat') done(d); });
+      hookSend({ vcp: 'status', id, src: v.currentSrc || v.src, msid: v.getAttribute('data-rc-ms') || '', wh: v.hasAttribute('data-rc-msh'), duration: v.duration });
+    });
+  }
+  async function refreshDot(t) {
+    const el = t && t.el; if (!el || t.type !== 'video') return;
+    const d = dots.get(el); if (d && Date.now() - d.at < 1500) return;
+    dots.set(el, { s: d && d.s, pct: d && d.pct, at: Date.now() });
+    let s, pct = 0;
+    if (rgIdOfPlayer(el) || SITE === 'reddit' || playingUrls(el).length) s = 'direct';
+    else {
+      const r = await hookStatus(el);
+      const w = await siteWin();
+      if (r && r.has && r.cover >= 0.97 && !r.cut) s = 'full';
+      else if (r && r.mpd) s = 'direct';
+      else if (resLog.length) s = 'direct';
+      else if (r && r.has && r.cover > 0.01 && !(w && w.m === 'record' && w.n >= 2)) { s = 'partial'; pct = Math.round(r.cover * 100); }
+      else s = 'none';
+    }
+    dots.set(el, { s, pct, at: Date.now() });
+    if (curT && curT.el === el) setLabel();
+  }
+
+  const runningJob = t => { const j = t && jobOf.get(t.el); return j && j.raw === rawKey(t) ? j : null; };
+  async function start(t, force, opt = {}) {
+    if (dead || !alive()) return goDead();
+    const running = runningJob(t);
+    if (running) { running.cancel(); return; }
+    if (jobs.size >= MAX_JOBS) return toast(MAX_JOBS + ' copies are already running on this page — wait or cancel one', 4000);
+    let mode = opt.mode || '', fromId = null;
+    if (mode && t.type === 'img') {
+      if (mode === 'edit') return toast('This is already a GIF — the GIF maker works on videos', 4000);
+      mode = '';                                   // a GIF picture is copied as a GIF anyway
+    }
+    if (!opt.again && !force) {                    // already in the library? reuse it instead of copying again
+      try {
+        const k = await keyOfTarget(t, true);        // fresh: the post this player shows right now
+        const find = async key => { const r = key ? await send({ type: 'findKey', key }) : null; return r && r.found ? r : null; };
+        const isPic = r => /^image\//.test(r.mime || '');
+        if (mode === 'edit') {                     // the GIF maker needs the video version
+          let r = await find(k + '#video');
+          if (!r) { r = await find(k); if (r && isPic(r)) r = null; }
+          if (r) return openEditor(r.id, t.type === 'video' ? t.el.currentTime : NaN);
+        } else if (mode === 'gif') {
+          let r = await find(k + '#gif');
+          if (!r) { r = await find(k); if (r && !isPic(r) && r.kind !== 'gif') { fromId = r.id; r = null; } }
+          if (r) return toast('✓ Already have it as a GIF: ' + (r.name || 'clip') + ' — selected, press Alt+V to paste', 6000,
+            [{ label: 'Copy again', fn: () => start(t, false, { again: true, mode }) }]);
+        } else {
+          const r = await find(k);
+          if (r && opt.send) return sendToChat([r.id]);
+          if (r) {
+            const chat = await lastChat(), acts = [];
+            if (chat) acts.push({ label: '→ ' + chat.name, fn: () => sendToChat([r.id]) });
+            acts.push({ label: 'Copy again', fn: () => start(t, false, { again: true }) });
+            return toast('✓ Already copied: ' + (r.name || 'clip') + ' — selected, press Alt+V to paste', 6000, acts);
+          }
+        }
+      } catch (e) { if (e.message === DEAD) return; }
+    }
+    const job = new Job(guessTitle(t.el).slice(0, 40), t.el);
+    job.raw = rawKey(t); job.sendAfter = !!opt.send;
+    setLabel();
+    try { await (fromId ? gifFromStored(fromId, job) : copyTarget(t, force, job, mode)); if (t.type === 'video' && !fromId) noteWin(job.win); }
+    catch (err) {
+      const m = String(err && err.message || err);
+      job.log.error = m;
+      if (isCancel(err) || job.cancelled) toast('Cancelled ✓', 2500);
+      else if (m !== DEAD && t.type === 'video' && !force && !mode && autoRecord(t.el)) {
+        job.log.fallback = 'record';
+        toast('Instant copy didn\'t work — recording it instead (' + fmtDur(t.el.duration) + ')', 4000);
+        setTimeout(() => start(t, true, { again: true }), 50);
+      } else if (m !== DEAD) {
+        const acts = [{ label: 'Retry', fn: () => start(t, false, { again: true, mode }) }];
+        if (t.type === 'video' && !force && NO_HELPER.test(m)) acts.unshift({ label: 'Reload & retry', fn: () => reloadRetry(mode) });
+        if (t.type === 'video' && !force) acts.push({ label: 'Record instead', fn: () => start(t, true, { again: true }) });
+        acts.push({ label: 'Copy debug info', fn: () => copyText(reportOf(job.log)) });
+        toast((/^Instant copy/.test(m) ? m : 'Failed: ' + m), 15000, acts);
+        if (unseen()) send({ type: 'copyDone', ok: false, reason: m.slice(0, 160) }).catch(() => {});   // you're looking elsewhere
+      }
+    } finally {
+      job.log.ms = Date.now() - job.t0;
+      if (job.win) job.log.win = job.win;
+      if (!S.noMeta) job.log.page = location.origin + location.pathname;
+      send({ type: 'log', entry: job.log }).catch(() => {});
+      job.end();
+      if (curT && curT.el === t.el) setLabel();
+    }
+  }
+  const reportOf = l => [
+    'Reel Catcher ' + (chrome.runtime.getManifest ? chrome.runtime.getManifest().version : '') + ' · ' + l.at + ' · ' + l.site + ' (' + l.host + ')',
+    'target: ' + (l.target || '?') + (l.input ? ' · captured ' + l.input.type + ' ' + (l.input.size / 1048576).toFixed(1) + ' MB' : ''),
+    ...(l.steps || []).map(s => '  ' + (s.ok ? '✓' : '✗') + ' ' + s.name + ' ' + s.ms + ' ms' + (s.why ? ' — ' + s.why : '')),
+    l.result ? 'result: ' + l.result.kind + ' ' + (l.result.size / 1048576).toFixed(1) + ' MB · ' + l.result.info : 'error: ' + (l.error || '?'),
+    'total ' + l.ms + ' ms'].join('\n');
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); toast('Debug info copied — paste it to whoever is helping you', 3500); }
+    catch (_) { toast('Could not copy (click the page first)', 3000); }
+  }
+
+  // ---- copy the current frame of a video as a picture (on the real clipboard: Ctrl+V works everywhere) ----
+  async function frameBlob(video) {
+    try {
+      const w = video.videoWidth, h = video.videoHeight;
+      if (!w || !h) throw new Error('no picture yet');
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(video, 0, 0, w, h);
+      return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('empty')), 'image/png'));
+    } catch (e) {
+      if (!TOP) throw new Error('open the video\'s own page to copy its frame');
+      // the site doesn't let pages read this video's pixels: use a screenshot of the tab, cropped to the video
+      const r = video.getBoundingClientRect(), v = visRect(r);
+      const was = host ? host.style.display : '';
+      if (host) host.style.display = 'none';
+      await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+      let shot;
+      try { shot = await send({ type: 'captureTab' }); } finally { if (host) host.style.display = was; }
+      if (!shot || !shot.ok) throw new Error('could not take a screenshot of this tab');
+      const bmp = await createImageBitmap(await (await fetch(shot.url)).blob());
+      const k = bmp.width / innerWidth, w = Math.round((v.right - v.left) * k), h = Math.round((v.bottom - v.top) * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(bmp, Math.round(v.left * k), Math.round(v.top * k), w, h, 0, 0, w, h);
+      return await new Promise(res => c.toBlob(res, 'image/png'));
+    }
+  }
+  async function copyFrame(video) {
+    try {
+      const p = frameBlob(video);
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]);
+      toast('🖼 Frame copied — paste it anywhere with Ctrl+V', 3500);
+    } catch (e) {
+      if (/focus|not allowed|activation|denied/i.test(e.message)) toast('Click below to copy the frame', 8000, [{ label: 'Copy frame', fn: () => copyFrame(video) }]);
+      else toast('Could not copy the frame: ' + e.message, 6000);
+    }
+  }
+
+  // ================= pasting =================
+  let wantMime = 'video/mp4';
+  const acceptsFile = i => {
+    const a = (i.accept || '').toLowerCase();
+    if (!a || a.includes('*/*') || a.includes(wantMime)) return true;
+    const t = wantMime.split('/')[0];
+    return a.includes(t + '/*') || a.includes(t + '/') || (wantMime === 'image/gif' && a.includes('.gif')) || (t === 'video' && a.includes('mp4'));
+  };
+  function findInput(target) {
+    let n = target;
+    while (n && n.querySelectorAll) {
+      const list = [...n.querySelectorAll('input[type="file"]')].filter(acceptsFile);
+      if (list.length) return list[0];
+      n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+    }
+    return null;
+  }
+  function sendDrop(target, dt) {
+    const zone = (target.closest && target.closest('[role="dialog"],[role="main"],form,main')) || target;
+    const rect = target.getBoundingClientRect();
+    const opts = { dataTransfer: dt, bubbles: true, cancelable: true, composed: true,
+                   clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+    ['dragenter', 'dragover', 'drop'].forEach(t => zone.dispatchEvent(new DragEvent(t, opts)));
+  }
+  function sendPaste(target, dt) {
+    target.focus && target.focus();
+    const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true });
+    target.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  }
+  const deepActive = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a; };
+  const extOf = mime => /gif/.test(mime) ? 'gif' : /mp4/.test(mime) ? 'mp4' : /webm/.test(mime) ? 'webm' : 'bin';
+  function tgComposer(target) {
+    const c = target && target.closest && target.closest('div[contenteditable]');
+    if (c && (/^editable-(message-text|message-text-modal|story-input-text)$/.test(c.id) || c.classList.contains('input-message-input'))) return c;
+    for (const sel of ['#editable-message-text-modal', '#editable-message-text', '.input-message-input[contenteditable="true"]', '.input-message-input']) {
+      const list = [...document.querySelectorAll(sel)].filter(el => el.isConnected && el.getClientRects().length > 0);
+      if (list.length) return list[list.length - 1];
+    }
+    return null;
+  }
+  // where to paste: the right-clicked spot, the focused box, the box you used last, or the page's only/lowest box
+  function pasteTarget(fromMenu) {
+    if (fromMenu && ctxTarget && ctxTarget.isConnected) return ctxTarget;
+    const a = deepActive();
+    if (isEditable(a)) return a;
+    if (lastEditable && visible(lastEditable)) return lastEditable;
+    const boxes = [...document.querySelectorAll('[contenteditable="true"],[contenteditable=""],textarea')].filter(visible);
+    if (boxes.length) return boxes.sort((x, y) => y.getBoundingClientRect().bottom - x.getBoundingClientRect().bottom)[0];
+    return a || document.body;
+  }
+
+  async function pasteLink(target, id) {
+    const r = await send({ type: 'get', metaOnly: true, id: id || undefined });
+    const c = r && r.clip;
+    if (r && r.big) send({ type: 'drop', big: r.big }).catch(() => {});
+    if (!c) { toast('Nothing copied (or it expired)'); return { ok: false, reason: 'nothing to paste' }; }
+    if (!c.src) { toast('No link was saved for this clip'); return { ok: false, reason: 'no link saved' }; }
+    const dt = new DataTransfer(); dt.setData('text/plain', c.src);
+    if (!sendPaste(target, dt)) {
+      target.focus && target.focus();
+      if (!document.execCommand('insertText', false, c.src) && 'value' in target) target.value += c.src;
+    }
+    toast('🔗 Link pasted');
+    return { ok: true };
+  }
+
+  let fitToastJob = null;
+  // every paste is noted in the Debug report too (where it went, what the page did with it)
+  // ids: several clips at once (one message with all of them — Telegram makes an album) · o.force: paste even if
+  // this clip was sent to this chat before · o.basket: the "To send" basket is being pasted (emptied after)
+  async function paste(mode, fromMenu, id, ids, o = {}) {
+    const L = { at: new Date().toISOString(), site: SITE, host: HOST, target: 'paste (' + mode + (ids && ids.length > 1 ? ' ×' + ids.length : '') + ')', steps: [], t0: Date.now() };
+    let res;
+    try { res = await pasteNow(mode, fromMenu, id, L, ids, o); return res; }
+    catch (e) { res = { ok: false, reason: e.message }; throw e; }
+    finally {
+      L.ms = Date.now() - L.t0; delete L.t0;
+      if (res && res.ok) L.result = { kind: 'pasted', size: L.size || 0, info: res.how || 'ok' }; else L.error = (res && res.reason) || 'failed';
+      if (!S.noMeta) L.page = location.origin + location.pathname;
+      send({ type: 'log', entry: L }).catch(() => {});
+    }
+  }
+  const fileBase = (c, ext) => (c.name || '').replace(/[^\x20-\x7E]/g, '').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 50) || (ext === 'gif' ? 'image' : 'video');
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+  async function pasteNow(mode, fromMenu, id, L, ids, o) {
+    const target = pasteTarget(fromMenu);
+    const st = (name, ok, why, t0) => L.steps.push({ name, ok, ms: t0 ? Date.now() - t0 : 0, why });
+    if (mode === 'link') return pasteLink(target, id || (ids && ids[0]));
+    const wantFit = SITE === 'tg' && S.tgFit !== false;
+    const list = ids && ids.length ? ids.slice(0, 10) : [id || undefined];
+    // 1. the clips (each made Telegram-ready / shrunk to the site's limit if needed)
+    const items = [];
+    for (const one of list) {
+      fitToastJob = 'any';
+      let t0 = Date.now(), r;
+      try { r = await send({ type: 'get', id: one, fit: wantFit ? 'tg' : 'site', here: location.href }); } finally { fitToastJob = null; }
+      st('get', !!(r && r.clip), r && r.clip ? (r.fitted === 'size' ? 'shrunk to fit ' + r.limit + ' MB' : r.fitted ? 'made Telegram-ready' : '') : 'nothing to paste', t0);
+      if (!r || !r.clip) continue;
+      items.push({ r, c: r.clip, mime: r.mime || r.clip.mime });
+    }
+    if (!items.length) { toast(list.length > 1 ? 'Those clips are gone (they may have expired)' : 'Nothing copied (or it expired)'); return { ok: false, reason: 'nothing to paste' }; }
+    // 2. sent to this chat before? (Settings → Sending) — ask first
+    const before = items.filter(x => x.r.sentHere);
+    if (before.length && !o.force) {
+      for (const x of items) if (x.r.big) send({ type: 'drop', big: x.r.big }).catch(() => {});
+      const again = () => paste(mode, fromMenu, id, ids, Object.assign({}, o, { force: true })).catch(e => toast('Paste failed: ' + e.message, 6000));
+      st('already-sent', false, before.length + ' of ' + items.length);
+      toast(items.length === 1 ? '⚠ You already sent this here (' + ago(before[0].r.sentHere) + ')'
+        : '⚠ ' + before.length + ' of these ' + items.length + ' clips were already sent here', 9000, [{ label: 'Paste anyway', fn: again }, { label: 'Cancel', fn: () => {} }]);
+      return { ok: false, reason: 'already sent here — asked first' };
+    }
+    // 3. the files
+    const dt = new DataTransfer();
+    let note = '', total = 0;
+    for (const x of items) {
+      const t0 = Date.now();
+      const got = await takeBlob(x.r, x.mime), blob = got.blob;
+      st('transfer', true, (blob.size / 1048576).toFixed(1) + ' MB ' + x.mime + ' · ' + got.how, t0); total += blob.size;
+      const ext = extOf(x.mime);
+      dt.items.add(new File([blob], fileBase(x.c, ext) + '.' + ext, { type: x.mime }));
+      if (items.length === 1) {
+        if (x.r.fitted === 'size') note = ' (shrunk to ' + (blob.size / 1048576).toFixed(1) + ' MB — this site takes up to ' + x.r.limit + ' MB)';
+        else if (x.r.fitted) note = ' (resized to ' + (blob.size / 1048576).toFixed(1) + ' MB so Telegram shows it as a GIF)';
+        else if (x.r.fitError) note = wantFit ? ' — could not make it Telegram-ready (' + x.r.fitError + '); it may arrive as a file' : ' — could not shrink it (' + x.r.fitError + '); the site may refuse it';
+      } else if (x.r.fitError) note = ' — some could not be shrunk for this site';
+    }
+    L.size = total;
+    wantMime = items[0].mime;
+    const c = items[0].c;
+    const label = items.length > 1 ? items.length + ' clips' : c.name || (extOf(items[0].mime) === 'gif' ? 'GIF' : 'video');
+    const after = async (msg, how) => {           // "after pasting" rules, sent-here notes, the basket
+      let extra = '';
+      try {
+        const p = await send({ type: 'pasted', ids: items.map(x => x.c.id), basket: !!o.basket, here: location.href });
+        if (p && p.removed) extra = ' · removed from the list (undo in the popup)';
+        else if (p && p.leavesIn) extra = ' · ' + (items.length > 1 ? 'they leave' : 'it leaves') + ' the list in ' + (p.leavesIn >= 60 ? p.leavesIn / 60 + ' h' : p.leavesIn + ' min');
+        if (o.basket) extra += ' · "To send" emptied';
+      } catch (_) {}
+      toast(msg + extra, note || extra ? 7000 : 3500);
+      return { ok: true, how };
+    };
+    if (mode === 'drop') { sendDrop(target, dt); return after('Drop sent', 'drop'); }
+    if (SITE === 'tg') {
+      const box = tgComposer(target);
+      const desc = el => el ? el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') : 'none';
+      if (!box) {
+        st('tg-composer', false, 'no message box found');
+        toast('Open a chat and click its message box first', 7000);
+        return { ok: false, reason: 'no Telegram message box' };
+      }
+      // Telegram takes a pasted file only when its message box really has focus; both versions answer at once
+      let took = sendPaste(box, dt);
+      st('tg-paste', took, desc(box) + (deepActive() === box ? '' : ' (focus elsewhere: ' + desc(deepActive()) + ')'));
+      if (!took) {                                  // focus it properly (caret inside) and try once more
+        box.focus();
+        try { const sel = getSelection(); sel.selectAllChildren(box); sel.collapseToEnd(); } catch (_) {}
+        await new Promise(res => requestAnimationFrame(() => setTimeout(res, 40)));
+        took = sendPaste(box, dt);
+        st('tg-paste-retry', took, deepActive() === box ? 'focused' : 'focus elsewhere: ' + desc(deepActive()));
+      }
+      if (took) return after('Pasted: ' + label + note + ' — review it and press Send', 'telegram paste');
+      toast('Telegram did not take the paste — open a chat you can send media to, click its message box and try again. If it keeps happening, use “Debug report” in the Reel Catcher popup', 9000);
+      return { ok: false, reason: 'Telegram did not take it' };
+    }
+    if (SITE === 'ig') { sendPaste(target, dt); return after('Pasted: ' + label, 'instagram paste'); }
+    const inp = findInput(target);
+    if (inp) {
+      inp.files = dt.files;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+      return after('Attached: ' + label + ' — review it and press send', 'file input');
+    }
+    if (sendPaste(target, dt)) return after('Pasted: ' + label, 'paste');
+    sendDrop(target, dt);
+    toast('No attach button found; tried paste + drop', 5000, c.src && items.length === 1 ? [{ label: 'Paste link instead', fn: () => pasteLink(target, c.id) }] : []);
+    return { ok: false, reason: 'the page did not take the file' };
+  }
+
+  // ================= Alt+G: pick a clip right here (like a GIF keyboard) =================
+  const picker = { open: false };
+  function openPicker() {
+    ui();
+    if (!picker.el) {
+      const el = document.createElement('div'); el.className = 'pick';
+      const top = document.createElement('div'); top.className = 'top';
+      const inp = document.createElement('input'); inp.placeholder = 'Search clips…'; inp.spellcheck = false;
+      const tabs = document.createElement('div'); tabs.className = 'tabs';
+      const mkTab = (k, txt) => { const b = document.createElement('button'); b.className = 'tab'; b.dataset.k = k; b.textContent = txt; tabs.appendChild(b); return b; };
+      mkTab('recent', 'Recent'); mkTab('fav', '★ Favs'); mkTab('basket', '📤').classList.add('bk');
+      top.append(inp, tabs);
+      const grid = document.createElement('div'); grid.className = 'grid';
+      const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = '↑↓←→ · Enter paste · Shift+Enter as GIF · Alt+Enter link · Ctrl+Space / Ctrl+click: several · Tab · Esc';
+      el.append(top, grid, hint);
+      shadow.appendChild(el);
+      Object.assign(picker, { el, inp, grid, tabs, tab: 'recent', sel: 0, items: [] });
+      tabs.addEventListener('mousedown', e => e.preventDefault());
+      tabs.addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { picker.tab = b.dataset.k; picker.sel = 0; renderPicker(); } });
+      grid.addEventListener('mousedown', e => e.preventDefault());
+      grid.addEventListener('click', e => {
+        const t = e.target.closest('.tile'); if (!t) return;
+        if (e.ctrlKey || e.metaKey) return markAt(+t.dataset.i);
+        pickAt(+t.dataset.i, e.shiftKey ? 'gif' : e.altKey ? 'link' : 'paste');
+      });
+      grid.addEventListener('mouseover', e => { const t = e.target.closest('.tile'); if (t && picker.hover !== +t.dataset.i) { picker.hover = +t.dataset.i; animTile(picker.hover); } });
+      grid.addEventListener('mouseleave', () => { picker.hover = undefined; animTile(picker.sel); });
+      inp.addEventListener('input', () => { picker.sel = 0; renderPicker(); });
+      el.addEventListener('focusout', () => setTimeout(() => { if (picker.open && !shadow.activeElement) closePicker(false); }, 0));
+    }
+    picker.target = pasteTarget(false);
+    picker.open = true; picker.marked = new Set();
+    picker.inp.value = '';
+    picker.el.classList.toggle('priv', !!S.privacy);
+    picker.el.style.display = 'flex';
+    const r = picker.target && picker.target !== document.body ? picker.target.getBoundingClientRect() : null;
+    const vw = document.documentElement.clientWidth || innerWidth;       // without the scrollbar
+    const w = Math.min(440, vw * 0.94), h = Math.min(420, innerHeight * 0.7);
+    const left = r ? clamp(r.left, 8, vw - w - 8) : (vw - w) / 2;
+    const top = r ? (r.top - h - 10 > 8 ? r.top - h - 10 : clamp(r.bottom + 10, 8, innerHeight - h - 8)) : innerHeight - h - 24;
+    picker.el.style.left = left + 'px'; picker.el.style.top = top + 'px';
+    picker.inp.focus();
+    send({ type: 'list', here: location.href }).then(l => {
+      const all = ((l && l.clips) || []).concat((l && l.favs) || []), byId = new Map(all.map(c => [c.id, c]));
+      picker.data = { recent: (l && l.clips) || [], fav: (l && l.favs) || [], basket: ((l && l.basket) || []).map(id => byId.get(id)).filter(Boolean) };
+      if (picker.tab === 'basket' && !picker.data.basket.length) picker.tab = 'recent';
+      if (!picker.data.recent.length && picker.data.fav.length) picker.tab = 'fav';
+      renderPicker();
+      loadStrips(picker.data.recent.concat(picker.data.fav));
+    }).catch(() => {});
+  }
+  // ---- moving previews: a strip of frames per clip (made by the extension), played on the chosen / pointed-at tile.
+  // Drawn from an ImageBitmap on a canvas, so a site's picture rules (CSP) can't block it.
+  const strips = new Map();                        // clip id -> { bmp, n }
+  let anim = null;
+  async function loadStrips(list) {
+    const ids = list.filter(c => c.strip && !strips.has(c.id)).map(c => c.id);
+    if (!ids.length) return;
+    let r = null;
+    try { r = await send({ type: 'strips', ids }); } catch (_) {}
+    for (const [id, x] of Object.entries((r && r.strips) || {})) {
+      try {
+        const bin = atob(x.strip.split(',')[1]), u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        strips.set(id, { bmp: await createImageBitmap(new Blob([u8], { type: 'image/jpeg' })), n: x.n || 8 });
+      } catch (_) {}
+    }
+    if (picker.open) { stills(); animTile(picker.hover !== undefined ? picker.hover : picker.sel); }
+  }
+  // tiles with no cover picture show the first frame of their preview
+  function stills() {
+    [...picker.grid.children].forEach((tile, i) => {
+      const c = picker.items[i], s = c && strips.get(c.id);
+      if (!s || !tile.classList.contains('tile') || tile.style.backgroundImage || tile.querySelector('canvas.still')) return;
+      const cv = document.createElement('canvas'); cv.className = 'still';
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = Math.max(1, Math.round(tile.clientWidth * dpr)); cv.height = Math.max(1, Math.round(tile.clientHeight * dpr));
+      const fw = s.bmp.width / s.n, fh = s.bmp.height, k = Math.max(cv.width / fw, cv.height / fh), sw = cv.width / k, sh = cv.height / k;
+      cv.getContext('2d').drawImage(s.bmp, (fw - sw) / 2, (fh - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
+      tile.prepend(cv);
+    });
+  }
+  function stopAnim() { if (anim) { clearInterval(anim.t); if (anim.cv) anim.cv.remove(); anim = null; } }
+  function animTile(i) {
+    const c = picker.items[i], tile = picker.grid && picker.grid.children[i];
+    if (anim && anim.tile === tile && tile && tile.isConnected) return;
+    stopAnim();
+    const s = c && strips.get(c.id);
+    if (!s || !tile || !tile.classList.contains('tile')) return;
+    const cv = document.createElement('canvas'); cv.className = 'anim';
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.max(1, Math.round(tile.clientWidth * dpr)); cv.height = Math.max(1, Math.round(tile.clientHeight * dpr));
+    tile.prepend(cv);
+    const ctx = cv.getContext('2d'), fw = s.bmp.width / s.n, fh = s.bmp.height;
+    const k = Math.max(cv.width / fw, cv.height / fh), sw = cv.width / k, sh = cv.height / k;
+    let f = 0;
+    const draw = () => { ctx.drawImage(s.bmp, f * fw + (fw - sw) / 2, (fh - sh) / 2, sw, sh, 0, 0, cv.width, cv.height); f = (f + 1) % s.n; };
+    draw();
+    anim = { tile, cv, t: setInterval(draw, 260) };
+  }
+  function closePicker(restore = true) {
+    if (!picker.open) return;
+    stopAnim();
+    picker.open = false; picker.el.style.display = 'none';
+    if (restore && picker.target && picker.target.focus && picker.target !== document.body) picker.target.focus();
+  }
+  function renderPicker() {
+    const q = picker.inp.value.trim().toLowerCase();
+    picker.tabs.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.k === picker.tab));
+    const nb = picker.data ? picker.data.basket.length : 0, bk = picker.tabs.querySelector('.bk');
+    bk.classList.toggle('has', nb > 0); bk.textContent = '📤 ' + nb; bk.title = 'To send: Enter pastes all ' + nb + ' together';
+    const all = (picker.data && picker.data[picker.tab]) || [];
+    picker.items = all.filter(c => !q || (c.name + ' ' + (c.tags || '') + ' ' + (c.site || '')).toLowerCase().includes(q));
+    picker.sel = clamp(picker.sel, 0, Math.max(0, picker.items.length - 1));
+    stopAnim(); picker.hover = undefined;
+    picker.grid.textContent = '';
+    if (!picker.items.length) {
+      const e = document.createElement('div'); e.className = 'empty';
+      e.textContent = !picker.data ? 'Loading…' : q ? 'Nothing matches “' + q + '”' : picker.tab === 'fav' ? 'No favourites yet — star clips in the popup'
+        : picker.tab === 'basket' ? 'Nothing to send — after a copy press “＋ To send”' : 'Nothing copied yet';
+      picker.grid.appendChild(e); return;
+    }
+    picker.items.forEach((c, i) => {
+      const t = document.createElement('div'); t.className = 'tile' + (i === picker.sel ? ' sel' : ''); t.dataset.i = i;
+      if (/^data:image\/[a-z]+;base64,/.test(c.thumb)) t.style.backgroundImage = 'url("' + c.thumb + '")';
+      t.title = c.name;
+      const k = document.createElement('span'); k.className = 'k'; k.textContent = /gif/.test(c.mime) ? 'GIF' : c.kind === 'gif' ? 'LOOP' : 'VIDEO';
+      const n = document.createElement('div'); n.className = 'n'; n.textContent = c.name;
+      t.append(k, n);
+      if (picker.marked.has(c.id)) { t.classList.add('mk'); const m = document.createElement('span'); m.className = 'm'; m.textContent = '✓'; t.appendChild(m); }
+      if (c.sentHere) { const h = document.createElement('span'); h.className = 'sh'; h.textContent = '✓ sent here'; h.title = 'You already sent this to this chat'; t.appendChild(h); }
+      if (c.dur > 0) { const d = document.createElement('span'); d.className = 'd'; const s2 = Math.max(1, Math.round(c.dur)); d.textContent = Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'); t.appendChild(d); }
+      picker.grid.appendChild(t);
+    });
+    const s = picker.grid.children[picker.sel]; if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
+    stills(); animTile(picker.sel);
+  }
+  // how: 'paste' (Enter) · 'gif' (Shift+Enter: as a GIF) · 'link' (Alt+Enter: the original post's link)
+  function markAt(i) {
+    const c = picker.items[i]; if (!c) return;
+    if (picker.marked.has(c.id)) picker.marked.delete(c.id); else picker.marked.add(c.id);
+    picker.sel = i; renderPicker();
+  }
+  function pickAt(i, how = 'paste') {
+    const c = picker.items[i];
+    if (!c) return;
+    const target = picker.target;
+    const basket = picker.tab === 'basket' && how === 'paste', marked = how === 'paste' && !basket ? [...picker.marked] : [];
+    closePicker(true);
+    send({ type: 'select', id: c.id }).catch(() => {});
+    const go = how === 'gif' ? pasteAsGif(c)
+      : basket ? paste('paste', false, null, picker.items.map(x => x.id), { basket: true })      // "To send": all of them, together
+      : marked.length ? paste('paste', false, null, marked.includes(c.id) ? marked : marked.concat(c.id))
+      : paste(how === 'link' ? 'link' : 'paste', false, c.id);
+    Promise.resolve(go).catch(e => toast('Paste failed: ' + e.message, 6000));
+    if (target && target.focus) target.focus();
+  }
+  // while the picker is open the page doesn't see your keys (chat apps would grab them for their own box)
+  window.addEventListener('keydown', e => {
+    if (!picker.open) {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyG' && !dead) { e.preventDefault(); e.stopImmediatePropagation(); openPicker(); }
+      return;
+    }
+    e.stopImmediatePropagation();
+    const cols = Math.max(1, Math.round(picker.grid.clientWidth / 104));
+    const mv = d => { e.preventDefault(); picker.sel = clamp(picker.sel + d, 0, picker.items.length - 1); renderPicker(); };
+    if (e.key === 'Escape') { e.preventDefault(); closePicker(true); }
+    else if (e.key === 'Enter') { e.preventDefault(); pickAt(picker.sel, e.shiftKey ? 'gif' : e.altKey ? 'link' : 'paste'); }
+    else if (e.key === 'Tab') {
+      e.preventDefault();
+      const order = ['recent', 'fav'].concat(picker.data && picker.data.basket.length ? ['basket'] : []);
+      picker.tab = order[(order.indexOf(picker.tab) + (e.shiftKey ? order.length - 1 : 1)) % order.length]; picker.sel = 0; renderPicker();
+    }
+    else if (e.key === ' ' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); markAt(picker.sel); }
+    else if (e.key === 'ArrowRight') mv(1);
+    else if (e.key === 'ArrowLeft') mv(-1);
+    else if (e.key === 'ArrowDown') mv(cols);
+    else if (e.key === 'ArrowUp') mv(-cols);
+  }, true);
+  ['keyup', 'keypress', 'input', 'beforeinput', 'compositionstart', 'compositionend'].forEach(t =>
+    window.addEventListener(t, e => { if (picker.open && host && e.composedPath().includes(host)) e.stopImmediatePropagation(); }, true));
+  document.addEventListener('mousedown', e => { if (picker.open && !e.composedPath().includes(host)) closePicker(false); }, true);
+
+  // ================= messages from the extension =================
+  const claimPaste = token => send({ type: 'claimPaste', token }).then(r => !!(r && r.first), () => false);
+  function copyHover(opt = {}) {
+    if (dead) return;
+    let t = Date.now() - lastMove < 5000 ? targetAt(mx, my).t : null;
+    if (!t && TOP) t = centeredVideo();
+    if (t) start(t, false, opt); else if (TOP) toast('No video found — point at one, then press ' + (opt.send ? 'Alt+Shift+C' : 'Alt+C'));
+  }
+  // Alt+Shift+C: copy the video you point at and send it to the chat you pasted into last (handled here: the browser
+  // gives an extension only four suggested shortcuts)
+  window.addEventListener('keydown', e => {
+    if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyC' && !e.repeat && !dead && !picker.open) {
+      e.preventDefault(); e.stopImmediatePropagation(); copyHover({ send: true });
+    }
+  }, true);
+  // shortcuts the browser did not assign (Opera GX and some Edge setups skip them): the page handles the keys itself
+  let kbMissing = {};
+  try {
+    chrome.storage.local.get({ kbMissing: {} }).then(v => { kbMissing = v.kbMissing || {}; }).catch(() => {});
+    chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.kbMissing) kbMissing = ch.kbMissing.newValue || {}; });
+  } catch (_) {}
+  window.addEventListener('keydown', e => {
+    if (!e.altKey || e.ctrlKey || e.metaKey || dead || e.repeat) return;
+    let act = null;
+    if (e.code === 'KeyV' && !e.shiftKey && kbMissing['paste-video']) act = () => paste('paste', false);
+    else if (e.code === 'KeyV' && e.shiftKey && kbMissing['drop-video']) act = () => paste('drop', false);
+    else if (e.code === 'KeyC' && !e.shiftKey && kbMissing['copy-hovered']) act = () => copyHover();
+    else if (e.code === 'Delete' && e.shiftKey && kbMissing['wipe-all']) act = () => send({ type: 'wipeNow' }).then(() => toast('Everything wiped'), () => {});
+    if (!act) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    Promise.resolve().then(act).catch(err => toast('Failed: ' + err.message, 6000));
+  }, true);
+  const ownsFocus = () => document.hasFocus() && !(document.activeElement && /^(IFRAME|FRAME|OBJECT|EMBED)$/.test(document.activeElement.tagName));
+  const onMsg = (msg, _s, reply) => {
+    if (msg.type === 'paste') {
+      if (msg.fromPopup) {
+        paste(msg.mode, false, msg.id, msg.ids, { basket: !!msg.basket, force: !!msg.force }).then(reply, e => reply({ ok: false, reason: e.message }));
+        return true;
+      }
+      const go = () => paste(msg.mode, msg.fromMenu).catch(e => toast('Paste failed: ' + e.message, 6000));
+      if (msg.fromMenu) go();
+      else if (msg.token) {                       // a key press: the frame you're typing in pastes; if focus slipped
+        if (ownsFocus()) claimPaste(msg.token).then(f => f && go());   // away (Alt released onto the browser menu),
+        else if (TOP) setTimeout(() => claimPaste(msg.token).then(f => f && go()), 350);   // the main page does it
+      } else if (ownsFocus()) go();
+    } else if (msg.type === 'jobProgress') {
+      const j = jobs.get(msg.job);
+      if (j) { const b = j.base === undefined ? 0.5 : j.base; j.set(msg.text, msg.abs ? msg.p : b + (msg.p || 0) * (0.98 - b)); }
+      else if (/^fit-/.test(msg.job) && fitToastJob) showToast((msg.text || 'Making it Telegram-ready (GIF ≤ 10 MB)') + '… ' + Math.round((msg.p || 0) * 100) + '%', 30000);
+      else if (/^up-/.test(msg.job) && fitToastJob) showToast('Finishing the H.264 version for chat apps… ' + Math.round((msg.p || 0) * 100) + '%', 30000);
+    } else if (msg.type === 'jobDone') {
+      const w = waiters.get(msg.job);
+      if (!w) return;
+      waiters.delete(msg.job);
+      if (msg.ok) w.resolve(msg);
+      else w.reject(msg.cancelled ? cancelErr() : Object.assign(new Error(msg.reason || 'conversion failed'), { mismatch: !!msg.mismatch }));
+    } else if (msg.type === 'toast') {
+      if (TOP) { showToast(msg.text, msg.ms); reply({ ok: true }); }
+    } else if (msg.type === 'copyHover') {          // Alt+C: what's under the mouse, else the video in the middle
+      copyHover({ send: !!msg.send });
+    } else if (msg.type === 'copyAt') {
+      let { t } = targetAt(ctxX, ctxY);
+      if (!t && ctxTarget) {
+        if (ctxTarget.tagName === 'VIDEO') t = { el: ctxTarget, type: 'video' };
+        else if (ctxTarget.tagName === 'IMG') t = { el: ctxTarget, type: 'img' };
+      }
+      if (t) start(t, false, { mode: msg.mode || '' }); else toast(msg.mode ? 'No video found there' : 'No video or GIF found there');
+    } else if (msg.type === 'copyFrameAt') {
+      const { t } = targetAt(ctxX, ctxY);
+      const v = t && t.type === 'video' ? t.el : (ctxTarget && ctxTarget.tagName === 'VIDEO' ? ctxTarget : null);
+      if (v) copyFrame(v); else toast('No video found there');
+    } else if (msg.type === 'grabLink') {
+      const id = rgIdFrom(msg.url);
+      if (!id && !/^https?:\/\/t\.co\//i.test(msg.url)) return toast('That link is not a RedGifs post');
+      const el = (ctxTarget && ctxTarget.isConnected && ctxTarget) || document.body;
+      start({ el, type: 'rg', rg: { id, url: msg.url } }, false);
+    } else if (msg.type === 'jobs') {
+      if (jobs.size) reply({ n: jobs.size, list: [...jobs.values()].map(j => j.text + ' — ' + j.label) });
+    } else if (msg.type === 'cancelAll') {
+      jobs.forEach(j => j.cancel()); reply({ ok: true });
+    } else if (msg.type === '__picker') {
+      if (!picker.open) openPicker();
+    }
+  };
+  chrome.runtime.onMessage.addListener(onMsg);
+  // take over from the starter script: what it was asked meanwhile is done now, and the button shows at once
+  if (B) {
+    try { if (B.stop) B.stop(); } catch (_) {}
+    for (const p of B.pending.splice(0)) { try { onMsg(p.msg, null, p.reply || (() => {})); } catch (_) {} }
+    if (mx >= 0 && Date.now() - lastMove < 1500) hitTest();
+  }
+  if (TOP) resumeRetry();
+})();

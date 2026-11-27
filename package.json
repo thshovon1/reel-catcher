@@ -1,0 +1,26 @@
+{
+  "name": "reel-catcher",
+  "version": "2.12.3",
+  "private": true,
+  "description": "Copy a video or GIF from any site and paste it straight into a chat — a Chrome / Edge / Brave / Opera extension (Manifest V3).",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check:bundles": "node scripts/build.mjs --check",
+    "check:version": "node scripts/check-version.mjs",
+    "test": "node --expose-gc --test build-src/tests/run.test.js",
+    "fixtures": "sh build-src/tests/e2e/make-fixtures.sh",
+    "test:e2e": "node build-src/tests/e2e/run-all.js",
+    "package": "node scripts/package.mjs",
+    "release-notes": "node scripts/release-notes.mjs",
+    "changelog": "node scripts/release-notes.mjs --all > CHANGELOG.md"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "mediabunny": "1.62.0",
+    "playwright": "1.63.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
