@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="170" viewBox="0 0 900 170" role="img" aria-label="Point at a video, press Copy, paste in a chat — animated">
+  <defs>
+    <linearGradient id="p" x1="0" x2="1"><stop offset="0" stop-color="#e1306c"/><stop offset="1" stop-color="#fd8a1e"/></linearGradient>
+    <linearGradient id="q" x1="0" x2="1"><stop offset="0" stop-color="#fd8a1e"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+    <linearGradient id="r" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
+    <style>
+      .card{fill:#16161a;stroke-width:2.5}
+      .lbl{font:700 22px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#fff;text-anchor:middle}
+      .sub{font:500 14px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#a1a1aa;text-anchor:middle}
+      .ico{font:36px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;text-anchor:middle}
+      .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 3s ease-in-out infinite}
+      .d2{animation-delay:1s}.d3{animation-delay:2s}
+      @keyframes pulse{0%,100%{transform:scale(1)}15%{transform:scale(1.06)}30%{transform:scale(1)}}
+      .dash{stroke-dasharray:6 8;animation:flow 1s linear infinite}
+      @keyframes flow{to{stroke-dashoffset:-14}}
+    </style>
+  </defs>
+  <path d="M250 85 H330" stroke="#fd8a1e" stroke-width="3" fill="none" class="dash"/>
+  <path d="M570 85 H650" stroke="#22d3ee" stroke-width="3" fill="none" class="dash"/>
+  <circle r="6" fill="#fff"><animateMotion path="M250 85 H330" dur="3s" begin="0.4s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.3;1" calcMode="linear"/></circle>
+  <circle r="6" fill="#fff"><animateMotion path="M570 85 H650" dur="3s" begin="1.4s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.3;1" calcMode="linear"/></circle>
+  <g class="pulse"><rect class="card" x="10" y="15" width="240" height="140" rx="22" stroke="url(#p)"/>
+    <text class="ico" x="130" y="68">🎬</text><text class="lbl" x="130" y="106">Point at a video</text><text class="sub" x="130" y="130">any feed · any player</text></g>
+  <g class="pulse d2"><rect class="card" x="330" y="15" width="240" height="140" rx="22" stroke="url(#q)"/>
+    <text class="ico" x="450" y="68">📋</text><text class="lbl" x="450" y="106">Copy · Alt+C</text><text class="sub" x="450" y="130">instant, from what loaded</text></g>
+  <g class="pulse d3"><rect class="card" x="650" y="15" width="240" height="140" rx="22" stroke="url(#r)"/>
+    <text class="ico" x="770" y="68">💬</text><text class="lbl" x="770" y="106">Paste · Alt+V</text><text class="sub" x="770" y="130">a real file in the chat</text></g>
+</svg>

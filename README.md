@@ -2,9 +2,9 @@
 
 <img src="assets/banner.png" alt="Reel Catcher — copy any video or GIF, paste it straight into any chat" width="100%">
 
-<br>
+<img src="assets/fx/tagline.svg" width="90%" alt="Copy any reel, video or GIF · Paste it straight into any chat · No downloads. No links. Done.">
 
-[![Version](https://img.shields.io/badge/version-2.12.3-e1306c?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.12.4-e1306c?style=for-the-badge)](CHANGELOG.md)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-fd8a1e?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/manifest.json)
 [![Browsers](https://img.shields.io/badge/Chrome%20%C2%B7%20Edge%20%C2%B7%20Brave%20%C2%B7%20Opera-ready-22d3ee?style=for-the-badge)](#-install)
 [![License: MIT](https://img.shields.io/badge/license-MIT-7c3aed?style=for-the-badge)](LICENSE)
@@ -13,6 +13,9 @@
 [![Tests](https://img.shields.io/badge/tests-155%20end--to--end%20%2B%2030%20unit-15803d?style=flat-square)](docs/TESTING.md)
 [![Privacy](https://img.shields.io/badge/privacy-100%25%20local%20%C2%B7%20no%20tracking-0ea5e9?style=flat-square)](PRIVACY.md)
 [![No build step](https://img.shields.io/badge/extension-plain%20JavaScript-f7df1e?style=flat-square&logo=javascript&logoColor=black)](docs/ARCHITECTURE.md)
+[![Stars](https://img.shields.io/github/stars/thshovon1/reel-catcher?style=flat-square&logo=github&color=fbbf24)](https://github.com/thshovon1/reel-catcher/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/thshovon1/reel-catcher?style=flat-square&color=a855f7)](https://github.com/thshovon1/reel-catcher/commits)
+[![Made by thshovon1](https://img.shields.io/badge/made%20with%20%F0%9F%92%9C%20by-thshovon1-e1306c?style=flat-square&logo=github)](https://github.com/thshovon1)
 
 ### Copy a reel, a video or a GIF from (almost) any site — and paste it into Telegram, Discord, WhatsApp Web or any chat as a real file. No downloads folder, no re-uploading, no links that break.
 
@@ -21,6 +24,12 @@
 <br>
 
 <img src="assets/screens/hero.png" alt="Copying a video on a feed with the Copy button, and the Reel Catcher popup with the copied clips" width="100%">
+
+<br><br>
+
+<img src="assets/fx/flow.svg" width="100%" alt="Point at a video → Copy (Alt+C) → Paste (Alt+V): a real file in the chat">
+
+<sub>✦ ⭐ <b>If Reel Catcher saves you a few clicks, a star makes the author's day!</b> ⭐ ✦</sub>
 
 </div>
 
@@ -37,7 +46,7 @@ Sharing a clip usually means: download it (if the site lets you), find the file,
 - 🧹 **Cleans up after itself:** clips auto-delete after the time you choose. Favourites stay. Private-window clips vanish with the window.
 - 🔒 **Yours only:** no server, no account, no analytics. Everything stays in your browser.
 
----
+<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
 
 ## ✨ Features
 
@@ -49,9 +58,9 @@ Sharing a clip usually means: download it (if the site lets you), find the file,
   A coloured dot says how it will go: 🟢 instant · 🔵 direct download · 🟡 part loaded · 🔴 will be recorded.
 - <kbd>Alt</kbd>+<kbd>C</kbd> copies the video you point at — or the one in the middle of the screen.
 - <kbd>Shift</kbd>+click copies **as a GIF** · 🖼 copies the **frame as a picture** · **✂ GIF** opens the GIF maker on that moment.
-- Works on most sites that play video in the page — feeds like **Instagram, Facebook, X, Reddit, RedGifs**, and any site using
+- Works on most sites that play video in the page — feeds like **Instagram, Facebook, X, Reddit**, and any site using
   plain video files, **HLS** or **DASH** streams. Players inside page workers too.
-- Right-click menu: copy this video / as GIF / this frame / a RedGifs link.
+- Right-click menu: copy this video / as GIF / this frame.
 
 ### 💬 Paste, send, and share several at once
 
@@ -97,7 +106,7 @@ Sharing a clip usually means: download it (if the site lets you), find the file,
 - **Blur** thumbnails and names · keep **no names / thumbnails / links** · **delete when the browser closes** · **Wipe now** (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Delete</kbd>).
 - A full **settings page** with search, **save / load settings to a file**, and reset · **Diagnostics** and a **Debug report** for when a site misbehaves.
 
----
+<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
 
 ## 📦 Install
 
@@ -125,7 +134,7 @@ Sharing a clip usually means: download it (if the site lets you), find the file,
 ### From the source
 
 ```bash
-git clone https://github.com/<you>/reel-catcher.git
+git clone https://github.com/thshovon1/reel-catcher.git
 ```
 Then do steps 3–7 above, choosing the **`extension`** folder.
 
@@ -139,7 +148,7 @@ Your clips and settings stay. After an update the popup offers **What's new**.
 - **Allow in Incognito** (Details → *Allow in Incognito*) to use it in private windows — private clips are kept apart and deleted with the window.
 - **Keyboard shortcuts** can be changed at `chrome://extensions/shortcuts` (Settings → Keyboard shortcuts shows them all).
 
----
+<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
 
 ## ⌨️ Keyboard shortcuts
 
@@ -156,7 +165,7 @@ Your clips and settings stay. After an update the popup offers **What's new**.
 
 On the Copy button: <kbd>Shift</kbd>+click = as GIF · <kbd>Ctrl</kbd>+click = record in real time · drag it to move it.
 
----
+<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
 
 ## 🧭 How it works
 
@@ -187,18 +196,18 @@ flowchart LR
 Conversions (MP4, GIF, effects) run in a hidden extension page — never on the website. The details, with diagrams, are in
 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
----
+<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
 
 ## 🔒 Privacy
 
 **No server, no account, no analytics, no tracking.** Clips live in the extension's own storage on your computer and
-leave when you (or the timer) say so. Network requests are only the ones a copy needs (the video itself, RedGifs' API for
-RedGifs links) — plus an optional version check that is off unless you give it an address.
+leave when you (or the timer) say so. Network requests are only the ones a copy needs (the video itself, or a site's public
+API when a link needs one) — plus an optional version check that is off unless you give it an address.
 Every permission is explained in **[PRIVACY.md](PRIVACY.md)**.
 
 > Please respect creators and each site's terms — copy and share only what you're allowed to.
 
----
+<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
 
 ## 🛠️ Development
 
@@ -264,7 +273,7 @@ More in **[docs/TESTING.md](docs/TESTING.md)**.
 
 Contributions are welcome — see **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
----
+<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
 
 ## ❓ FAQ
 
@@ -303,17 +312,32 @@ Popup → **Debug report** copies the last attempts (site, method, timings, erro
 [Open an issue](../../issues/new/choose) and paste it in.
 </details>
 
----
+<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
 
 ## 🙏 Credits & license
 
 Built on **[Mediabunny](https://github.com/Vanilagy/mediabunny)** (MPL-2.0) for reading, muxing and encoding video, and
 **[gifenc](https://github.com/mattdesl/gifenc)** (MIT) for GIF encoding — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Reel Catcher is released under the **[MIT License](LICENSE)**.
+Reel Catcher is created and maintained by **[thshovon1](https://github.com/thshovon1)** and released under the **[MIT License](LICENSE)**.
+
+<div align="center">
+
+### ✨ Author
+
+<a href="https://github.com/thshovon1"><img src="https://github.com/thshovon1.png?size=120" width="96" alt="thshovon1" style="border-radius:50%"></a>
+
+**[@thshovon1](https://github.com/thshovon1)**
+
+[![GitHub](https://img.shields.io/badge/GitHub-thshovon1-181717?style=for-the-badge&logo=github)](https://github.com/thshovon1)
+[![Star this repo](https://img.shields.io/badge/%E2%AD%90-Star%20this%20repo-fbbf24?style=for-the-badge)](https://github.com/thshovon1/reel-catcher)
+
+</div>
 
 <div align="center">
 <br>
 <img src="extension/icons/icon48.png" width="32" alt=""><br>
 <sub>Made for people who send each other way too many reels. 💜🧡</sub>
+<br><br>
+<a href="https://github.com/thshovon1"><img src="assets/fx/footer.svg" width="100%" alt="Made with love by thshovon1"></a>
 </div>

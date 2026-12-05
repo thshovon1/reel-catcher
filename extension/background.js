@@ -220,7 +220,9 @@ const hostsOf = text => [...new Set(String(text || '').split(/[\s,]+/).map(h => 
   .replace(/^[a-z]+:\/\//, '').replace(/[/:?#].*$/, '').replace(/^\*\./, '').replace(/^www\./, ''))
   .filter(h => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)))];
 let hookLock = Promise.resolve();
-const HOOK_FILES = S => ['merge.js', 'hook.js'].concat(S.workerHook !== false ? ['hookw.js'] : []);
+// capture inside page workers is opt-in (2.12.4): it wraps every worker a site starts, and some sites (Facebook's chat:
+// processing / uploading pictures) break or slow down when a worker is not started exactly the way they expect
+const HOOK_FILES = S => ['merge.js', 'hook.js'].concat(S.workerCap === true ? ['hookw.js'] : []);
 function ensureHook() {
   const p = hookLock.then(async () => {
     const S = await settings(), ex = [];
@@ -1140,7 +1142,7 @@ function onMessage(msg, sender, send) {
       case 'settingsChanged': return send(await serial(async () => {
         if ('ttlMin' in msg) await retime(msg.ttlMin);
         if ('slots' in msg) { await enforce('video', 0); await enforce('gif', 0); }
-        if ('hookOff' in msg || 'workerHook' in msg) await ensureHook();
+        if ('hookOff' in msg || 'workerCap' in msg) await ensureHook();
         if ('updateUrl' in msg) checkUpdate(true).catch(() => {});
         if ('actionOpens' in msg) await applyActionOpens();
         refresh();

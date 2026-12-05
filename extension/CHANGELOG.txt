@@ -1,3 +1,27 @@
+Reel Catcher 2.12.4 — sending pictures in Facebook chat was slow
+
+Fixed
+  • The worker helper (hookw.js) replaced every background worker a site started with its own copy. Facebook's chat
+    prepares and uploads pictures in workers started from a temporary blob address that it deletes right away; the
+    replacement loaded that address a moment later, found it gone, and the site's worker never started — so sending
+    pictures hung until Facebook recovered. Module workers (a newer kind) also failed or lost their first messages.
+      – "Capture inside page workers" is now OFF by default (Settings → Copying, marked advanced). It only helps with
+        a few rare video players — not Instagram, Facebook, X or Reddit — and changing how every site starts its
+        workers is too risky to have on for everyone. (New setting name, so it is off after updating even if the old
+        switch was on; a settings file saved by an older version leaves it off.)
+      – When switched on: deleting a blob address that a replacement worker still has to load waits up to 30 s, and
+        module workers are never touched.
+  • Hovering a video on Facebook / Instagram could freeze the page for ~0.1 s (in a chat, the post link was searched
+    for in the whole message list — and since 2.12.0 that runs again whenever a player's stream changes). It now looks
+    only in the small block around the video.
+
+Checked
+  • In Chromium with the default page helper, a page behaves exactly as without the extension: workers started in
+    every usual way (incl. a blob address revoked at once, module workers, nested), uploads with progress, XHR/fetch
+    response types, pictures, parsers. A 40 000-element chat page shows no long tasks while the mouse moves. The
+    packed extension, loaded into Chromium: the helper registered without hookw.js, Facebook's worker pattern works.
+  • Unit tests: all pass.
+
 Reel Catcher 2.12.3 — Instagram: reels that could only be recorded
 
 Fixed

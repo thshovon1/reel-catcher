@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="24" viewBox="0 0 900 24" role="img" aria-label="">
+  <defs>
+    <linearGradient id="d" x1="0" y1="0" x2="900" y2="0" gradientUnits="userSpaceOnUse" spreadMethod="reflect">
+      <stop offset="0" stop-color="#e1306c"/><stop offset=".33" stop-color="#fd8a1e"/>
+      <stop offset=".66" stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/>
+      <animateTransform attributeName="gradientTransform" type="translate" values="0 0;900 0" dur="5s" repeatCount="indefinite"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <path id="st" d="M0-7 C1-1.5 1.5-1 7 0 C1.5 1 1 1.5 0 7 C-1 1.5 -1.5 1 -7 0 C-1.5-1 -1-1.5 0-7Z"/>
+    <style>
+      .s{fill:url(#d);transform-box:fill-box;transform-origin:center;animation:tw 2s ease-in-out infinite}
+      @keyframes tw{0%,100%{transform:scale(.3);opacity:.3}50%{transform:scale(1) rotate(45deg);opacity:1}}
+    </style>
+  </defs>
+  <rect x="30" y="11" width="840" height="2.5" rx="1.25" fill="url(#d)"/>
+  <circle cy="12" r="9" fill="url(#glow)"><animate attributeName="cx" values="30;870;30" dur="6s" repeatCount="indefinite"/></circle>
+  <use href="#st" class="s" x="12" y="12"/>
+  <use href="#st" class="s" x="450" y="12" style="animation-delay:.7s"/>
+  <use href="#st" class="s" x="888" y="12" style="animation-delay:1.3s"/>
+</svg>
