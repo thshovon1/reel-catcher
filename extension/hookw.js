@@ -101,6 +101,20 @@
   let blobOk = true;
   try { document.addEventListener('securitypolicyviolation', e => { if (/^blob/.test(e.blockedURI || '') || e.violatedDirective && /worker/.test(e.violatedDirective)) blobOk = false; }, true); } catch (_) {}
   const OW = window.Worker, oPost = OW.prototype.postMessage, oCreate = URL.createObjectURL.bind(URL), oRevoke = URL.revokeObjectURL.bind(URL);
+  // A page may start a worker from a blob address and revoke that address right away (allowed: the browser has already
+  // read it). Our replacement worker reads it a moment later, so that revoke would kill the page's worker (Facebook's
+  // chat could not send pictures). Revoking a blob address one of our workers still has to load waits a little.
+  const loading = new Map();                     // blob address -> time it was handed to one of our workers
+  const oRevokeDesc = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+  try {
+    Object.defineProperty(URL, 'revokeObjectURL', Object.assign({}, oRevokeDesc, { value: function revokeObjectURL(u) {
+      try {
+        const at = loading.get(String(u));
+        if (at !== undefined) { loading.delete(String(u)); setTimeout(() => { try { oRevoke(u); } catch (_) {} }, Math.max(0, 30000 - (Date.now() - at))); return; }
+      } catch (_) {}
+      return oRevoke(u);
+    } }));
+  } catch (_) {}
   function RcWorker(url, opts) {
     if (!new.target) return OW.apply(this, arguments);   // (throws, as the original does)
     const plain = () => Reflect.construct(OW, [url, opts], new.target);
@@ -110,11 +124,14 @@
     // only workers the page itself could start: same site, or made from its own blob/data
     if (!(src.origin === location.origin || src.protocol === 'blob:')) return plain();
     if (src.protocol === 'data:') return plain();
-    const module = opts && opts.type === 'module';
+    // module workers are left alone: their code would load after the page's first messages, which are then lost
+    if (opts && opts.type === 'module') return plain();
+    const module = false;
     const S = JSON.stringify(src.href);
     const code = 'const __rcCore=(' + ext.coreSrc + ')(self);(' + workerPart.toString() + ')(' + S + ',__rcCore);' +
       (module ? 'await import(' + S + ');' : 'importScripts(' + S + ');');
     let w, bu;
+    if (src.protocol === 'blob:') { loading.set(src.href, Date.now()); setTimeout(() => loading.delete(src.href), 30000); }
     try {
       bu = oCreate(new Blob([code], { type: 'text/javascript' }));
       w = Reflect.construct(OW, [bu, opts], new.target);

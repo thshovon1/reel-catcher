@@ -493,12 +493,20 @@
     return v;
   }
   function findPost(el) {
-    const card = cardOf(el);
-    if (card) {
-      const links = [...card.querySelectorAll('a[href]')];
-      const withTime = links.find(a => a.querySelector('time') && POST_LINK.test(a.href));     // the post's date link
-      const a = withTime || links.find(a => POST_LINK.test(a.href));
-      if (a) { const m = a.href.match(POST_LINK); return m[1] || m[2]; }
+    // nearest block around the player that holds a post link — stopping before a block with another video, or a
+    // big one (a chat's whole message list): searching thousands of links froze the page while hovering (2.12.4)
+    let n = el.parentElement;
+    for (let i = 0; n && n !== document.body && i < 12; i++, n = n.parentElement) {
+      if (n.getElementsByTagName('video').length > 1) break;
+      const links = n.getElementsByTagName('a');
+      if (links.length > 80) break;
+      let any = null;
+      for (const a of links) {
+        if (!POST_LINK.test(a.href)) continue;
+        if (a.getElementsByTagName('time').length) { any = a; break; }       // the post's date link
+        if (!any) any = a;
+      }
+      if (any) { const m = any.href.match(POST_LINK); return m[1] || m[2]; }
     }
     // a reel / post page of its own (the address names it), and this is the clip in the middle of the screen
     const m = location.pathname.match(/^\/(?:p|reels?|tv)\/([A-Za-z0-9_-]{5,})/) || (location.pathname + location.search).match(POST_LINK);
