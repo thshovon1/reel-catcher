@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="150" viewBox="0 0 900 150" role="img" aria-label="Made with love by thshovon1">
+  <defs>
+    <linearGradient id="w" x1="0" x2="1"><stop offset="0" stop-color="#e1306c"/><stop offset=".5" stop-color="#fd8a1e"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
+    <path id="st" d="M0-8 C1.2-1.6 1.6-1.2 8 0 C1.6 1.2 1.2 1.6 0 8 C-1.2 1.6 -1.6 1.2 -8 0 C-1.6-1.2 -1.2-1.6 0-8Z"/>
+    <style>
+      .t{font:800 30px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#fff;text-anchor:middle}
+      .u{font:600 16px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#fff;opacity:.9;text-anchor:middle}
+      .s{fill:#fff;transform-box:fill-box;transform-origin:center;animation:tw 2.2s ease-in-out infinite}
+      @keyframes tw{0%,100%{transform:scale(.2);opacity:.2}50%{transform:scale(1) rotate(90deg);opacity:1}}
+    </style>
+  </defs>
+  <path fill="url(#w)" opacity=".55">
+    <animate attributeName="d" dur="7s" repeatCount="indefinite" values="
+      M0 40 C150 10 300 70 450 40 C600 10 750 70 900 40 V150 H0Z;
+      M0 50 C150 80 300 20 450 50 C600 80 750 20 900 50 V150 H0Z;
+      M0 40 C150 10 300 70 450 40 C600 10 750 70 900 40 V150 H0Z"/>
+  </path>
+  <path fill="url(#w)">
+    <animate attributeName="d" dur="5s" repeatCount="indefinite" values="
+      M0 60 C200 40 350 90 450 65 C600 35 750 85 900 60 V150 H0Z;
+      M0 70 C200 95 350 45 450 70 C600 95 750 45 900 70 V150 H0Z;
+      M0 60 C200 40 350 90 450 65 C600 35 750 85 900 60 V150 H0Z"/>
+  </path>
+  <text class="t" x="450" y="112">Made with 💜🧡 by thshovon1</text>
+  <text class="u" x="450" y="138">github.com/thshovon1</text>
+  <use href="#st" class="s" x="200" y="100"/>
+  <use href="#st" class="s" x="700" y="100" style="animation-delay:.8s"/>
+  <use href="#st" class="s" x="120" y="130" style="animation-delay:1.4s"/>
+  <use href="#st" class="s" x="780" y="130" style="animation-delay:.4s"/>
+</svg>

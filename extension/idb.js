@@ -79,7 +79,7 @@
     oneShot: false, afterPaste: '', privacy: false, noMeta: false, rgLinkQ: 'sd',
     fitRules: 'discord.com 10',                    // "site  MB" per line: clips are shrunk to this when pasted there
     hookOff: 'meet.google.com\nzoom.us\nteams.microsoft.com\nteams.live.com\nnetflix.com\nprimevideo.com\ndisneyplus.com\nopen.spotify.com',
-    onFail: 'short', recMax: 180, preferSpeed: false, workerHook: true,
+    onFail: 'short', recMax: 180, preferSpeed: false, workerCap: false,
     warnResend: true, notifyDone: true, actionOpens: 'popup',   // 2.10: the toolbar button opens the popup or the side panel              // 2.9: "already sent here" warning · notice when a background copy ends
     updateUrl: '' };
 })(typeof self !== 'undefined' ? self : this);

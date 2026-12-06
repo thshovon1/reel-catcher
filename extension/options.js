@@ -29,7 +29,7 @@
     onFail: { el: 'onFail', fix: oneOf(['ask', 'short', 'record']) },
     recMax: { el: 'recMax', fix: numOf([30, 60, 120, 180, 300]) },
     preferSpeed: { el: 'preferSpeed', fix: bool },
-    workerHook: { el: 'workerHook', fix: bool, bg: true },
+    workerCap: { el: 'workerHook', fix: bool, bg: true },            // (2.12.4: new name, off by default — was workerHook)
     gifFmt: { el: 'gifFmt', fix: oneOf(['gif', 'mp4']) },
     gifQ: { el: 'gifQ', fix: oneOf(['std', 'high', 'max']) },
     tgMode: { el: 'tgMode', fix: bool },
@@ -50,7 +50,7 @@
   // older versions kept two of these as switches
   const shown = k => k === 'afterPaste' ? (['keep', 'now', '10', '60'].includes(S.afterPaste) ? S.afterPaste : (S.oneShot ? 'now' : 'keep'))
     : k === 'btnShow' ? (['hover', 'alt', 'never'].includes(S.btnShow) ? S.btnShow : (S.btnHide ? 'never' : 'hover'))
-    : k === 'tgFit' ? S.tgFit !== false : k === 'workerHook' ? S.workerHook !== false
+    : k === 'tgFit' ? S.tgFit !== false : k === 'workerCap' ? S.workerCap === true
     : k === 'warnResend' ? S.warnResend !== false : k === 'notifyDone' ? S.notifyDone !== false : S[k];
 
   function paint() {
@@ -96,7 +96,7 @@
         return snack(f.bad.length ? 'Not understood (write it like "discord.com 10"): ' + f.bad.join(' · ') : 'Size limits saved');
       }
       await saveAll({ [k]: v }, true);
-      snack(k === 'hookOff' || k === 'workerHook' ? 'Saved — reload open tabs of those sites' : k === 'updateUrl' && !v ? 'Version checks are off' : 'Saved');
+      snack(k === 'hookOff' || k === 'workerCap' ? 'Saved — reload open tabs of those sites' : k === 'updateUrl' && !v ? 'Version checks are off' : 'Saved');
       if (k === 'updateUrl' && v) $('updNow').click();
     });
   }
@@ -146,7 +146,7 @@
   // ---- backup / reset ----
   $('exp').onclick = () => {
     const values = {};
-    for (const k of Object.keys(SCHEMA)) values[k] = ['afterPaste', 'btnShow', 'tgFit', 'workerHook', 'warnResend', 'notifyDone'].includes(k) ? shown(k) : S[k];
+    for (const k of Object.keys(SCHEMA)) values[k] = ['afterPaste', 'btnShow', 'tgFit', 'workerCap', 'warnResend', 'notifyDone'].includes(k) ? shown(k) : S[k];
     const day = new Date().toISOString().slice(0, 10);
     const blob = new Blob([JSON.stringify({ app: 'reel-catcher', settings: 1, version: chrome.runtime.getManifest().version, saved: day, values }, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'reel-catcher-settings-' + day + '.json'; a.click();
