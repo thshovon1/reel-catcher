@@ -54,6 +54,7 @@
 <details class="exp" id="expired" hidden><summary id="expSum">Recently expired</summary><div id="expList"></div></details>
 </main>
 <footer>
+  <button id="destination" class="destination" title="Smart Paste settings" hidden><span></span><b></b></button>
   <button id="pasteSelected" class="go" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3M8 3h8v4H8zm1 9h6m-6 4h4"/></svg><span id="pasteName"></span><kbd>Enter ↵</kbd></button>
   <div class="running" id="running" hidden><span id="runText">Copying…</span><button class="danger" id="cancelAll">✕ Cancel all</button></div>
   <div class="row"><span id="meter">0 clips · 0 MB</span>
@@ -64,6 +65,7 @@
 <section popover id="settings">
   <h2>Quick settings</h2>
     <div class="grid">
+      <label for="appearance">Appearance</label><select id="appearance"><option value="system">Match system</option><option value="midnight">Obsidian</option><option value="night">Midnight</option><option value="graphite">Graphite</option><option value="aurora">Aurora</option><option value="frost">Porcelain</option><option value="oled">OLED Black</option><option value="original">Original</option></select>
       <label for="ttl">Auto-delete after</label>
       <select id="ttl">
         <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option>
@@ -97,6 +99,7 @@
     Paste selected clip<kbd>Alt + V</kbd>
     Copy to last chat<kbd>Alt + Shift + C</kbd>
     Open clip picker<kbd>Alt + G</kbd>
+    Focus preview<kbd>Space</kbd>
     Navigate clips<kbd>↑ ↓</kbd>
     Paste<kbd>Enter</kbd>
     Edit GIF<kbd>G</kbd>
@@ -105,10 +108,27 @@
   </div>
   <p>Drag thumbnails into a chat or folder. Ctrl-click to select multiple clips. Shift-click to add a range.</p>
 </section>
-<div id="viewer" hidden><div class="vbox"><div class="vtop"><span id="vName"></span><button id="vPaste" class="ib go">Paste</button><button id="vX" class="ib" title="Close (Esc)">✕</button></div><div id="vMedia"></div></div></div>
+<dialog id="viewer" aria-labelledby="vName">
+  <div class="vtop">
+    <button id="vX" aria-label="Back to clips" title="Back to clips (Esc)" autofocus></button>
+    <strong>Focus</strong><span id="vIndex"></span>
+    <button id="vPrev" aria-label="Previous clip" title="Previous clip (Left arrow)"></button>
+    <button id="vNext" aria-label="Next clip" title="Next clip (Right arrow)"></button>
+  </div>
+  <div id="vMedia"></div>
+  <div class="vtop"><div class="vDetails"><h2 id="vName"></h2><small id="vMeta"></small></div>
+    <button id="vStudio" title="Edit in Reel Studio">Studio</button>
+    <button id="vFav" aria-label="Save clip" class="fav"></button>
+  </div>
+  <div id="vStrip" aria-label="Nearby clips" role="group"></div>
+  <div id="vStatus" role="status"></div>
+  <button id="vDestination" class="destination" title="Smart Paste settings" hidden><span></span><b></b></button>
+  <button id="vPaste" class="go"></button>
+</dialog>
 <div id="snack" role="status"><span id="snackText"></span><button id="snackBtn">Undo</button></div>
 <script src="idb.js"></script>
 <script src="zipstore.js"></script>
 <script src="filenames.js"></script>
+<script src="focus.js"></script>
 <script src="popup.js"></script>
 </body></html>

@@ -3,6 +3,20 @@
 Every version of Reel Catcher, newest first. The source is [`extension/CHANGELOG.txt`](extension/CHANGELOG.txt) —
 the extension shows it on its **What's new** page. Regenerate this file with `npm run changelog`.
 
+## [4.0.0] — Adaptive interface · Alpha 1
+
+### Library and Gallery
+
+- Choose a layout beside Search. Change themes in Quick settings, including the new Midnight palette.
+
+### Focus
+
+- Open a thumbnail, browse nearby clips and paste directly from the preview. Escape returns to your results.
+
+### Smart Paste
+
+- Check the active site's configured size limit above Paste.
+
 ## [3.1.1] — Performance
 
 ### Browsing and exports
