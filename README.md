@@ -4,13 +4,13 @@
 
 <br><br>
 
-[![Download](https://img.shields.io/badge/Download-latest_release-7752ed?style=for-the-badge&logo=github&logoColor=white)](../../releases/latest)
+[![Download](https://img.shields.io/badge/Download-latest_release-7752ed?style=for-the-badge&logo=github&logoColor=white)](https://github.com/thshovon1/reel-catcher/releases/latest)
 [![Version 4.0.0](https://img.shields.io/badge/version-4.0.0-ff6fae?style=for-the-badge)](CHANGELOG.md)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-38c6d9?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/manifest.json)
 [![MIT License](https://img.shields.io/badge/license-MIT-ffb56b?style=for-the-badge)](LICENSE)
 
-[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
-[![Downloads](https://img.shields.io/github/downloads/thshovon1/reel-catcher/total?style=flat-square&color=7752ed)](../../releases)
+[![CI](https://github.com/thshovon1/reel-catcher/actions/workflows/ci.yml/badge.svg)](https://github.com/thshovon1/reel-catcher/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/thshovon1/reel-catcher/total?style=flat-square&color=7752ed)](https://github.com/thshovon1/reel-catcher/releases)
 [![Stars](https://img.shields.io/github/stars/thshovon1/reel-catcher?style=flat-square&color=ffb56b)](https://github.com/thshovon1/reel-catcher/stargazers)
 [![Last commit](https://img.shields.io/github/last-commit/thshovon1/reel-catcher?style=flat-square&color=38c6d9)](https://github.com/thshovon1/reel-catcher/commits)
 
@@ -85,7 +85,7 @@ OLED Black, Graphite, Aurora, Midnight, Original, Obsidian and Porcelain. **Matc
 
 Reel Catcher isn't in a web store yet, so you load it yourself. It takes about a minute.
 
-1. Download **`reel-catcher-4.0.0.zip`** from the [latest release](../../releases/latest) and unzip it into a folder you'll keep.
+1. Download **`reel-catcher-4.0.0.zip`** from the [latest release](https://github.com/thshovon1/reel-catcher/releases/latest) and unzip it into a folder you'll keep.
 2. Open your browser's extensions page: `chrome://extensions`, `edge://extensions`, `brave://extensions`, `opera://extensions` or `vivaldi://extensions`.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and choose the folder that contains `manifest.json`.
@@ -188,7 +188,7 @@ npm run package         # dist/reel-catcher-<version>.zip and its SHA-256
 | [`tests/`](tests) | Regression checks, interface tests and real encoder tests |
 | [`docs/`](docs) | [Architecture](docs/ARCHITECTURE.md) and [testing](docs/TESTING.md) |
 
-The automated tests run in Chromium on Linux with made-up pages. Live websites, other browsers and Windows video encoders aren't covered, and sites change often. If one stops working, a [bug report](../../issues/new/choose) helps a lot. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send a change.
+The automated tests run in Chromium on Linux with made-up pages. Live websites, other browsers and Windows video encoders aren't covered, and sites change often. If one stops working, a [bug report](https://github.com/thshovon1/reel-catcher/issues/new/choose) helps a lot. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send a change.
 
 ## ❓ FAQ
 
@@ -219,7 +219,7 @@ Some browsers don't assign them. Set them at `chrome://extensions/shortcuts`. Th
 <details>
 <summary><b>Something else went wrong</b></summary>
 
-Open **Library tools → Debug report** in the popup. It copies your last attempts with the method, timing and errors. Paste it into a [new issue](../../issues/new/choose).
+Open **Library tools → Debug report** in the popup. It copies your last attempts with the method, timing and errors. Paste it into a [new issue](https://github.com/thshovon1/reel-catcher/issues/new/choose).
 </details>
 
 ## 🙏 Credits
