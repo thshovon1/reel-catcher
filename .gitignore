@@ -2,3 +2,4 @@ node_modules/
 dist/
 evidence/
 __pycache__/
+build-src/tests/e2e/fixtures/
