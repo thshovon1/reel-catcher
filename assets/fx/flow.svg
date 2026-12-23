@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="170" viewBox="0 0 900 170" role="img" aria-label="Point at a video, press Copy, paste in a chat — animated">
   <defs>
-    <linearGradient id="p" x1="0" x2="1"><stop offset="0" stop-color="#e1306c"/><stop offset="1" stop-color="#fd8a1e"/></linearGradient>
-    <linearGradient id="q" x1="0" x2="1"><stop offset="0" stop-color="#fd8a1e"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
-    <linearGradient id="r" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
+    <linearGradient id="p" x1="0" x2="1"><stop offset="0" stop-color="#7752ed"/><stop offset="1" stop-color="#ff6fae"/></linearGradient>
+    <linearGradient id="q" x1="0" x2="1"><stop offset="0" stop-color="#ff6fae"/><stop offset="1" stop-color="#ffb56b"/></linearGradient>
+    <linearGradient id="r" x1="0" x2="1"><stop offset="0" stop-color="#ffb56b"/><stop offset="1" stop-color="#38c6d9"/></linearGradient>
     <style>
       .card{fill:#16161a;stroke-width:2.5}
       .lbl{font:700 22px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#fff;text-anchor:middle}
@@ -15,8 +15,8 @@
       @keyframes flow{to{stroke-dashoffset:-14}}
     </style>
   </defs>
-  <path d="M250 85 H330" stroke="#fd8a1e" stroke-width="3" fill="none" class="dash"/>
-  <path d="M570 85 H650" stroke="#22d3ee" stroke-width="3" fill="none" class="dash"/>
+  <path d="M250 85 H330" stroke="#ff6fae" stroke-width="3" fill="none" class="dash"/>
+  <path d="M570 85 H650" stroke="#ffb56b" stroke-width="3" fill="none" class="dash"/>
   <circle r="6" fill="#fff"><animateMotion path="M250 85 H330" dur="3s" begin="0.4s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.3;1" calcMode="linear"/></circle>
   <circle r="6" fill="#fff"><animateMotion path="M570 85 H650" dur="3s" begin="1.4s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.3;1" calcMode="linear"/></circle>
   <g class="pulse"><rect class="card" x="10" y="15" width="240" height="140" rx="22" stroke="url(#p)"/>
