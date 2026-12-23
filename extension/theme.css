@@ -12,7 +12,8 @@
   accent-color:var(--accent);
   font-family:system-ui,"Segoe UI",sans-serif;
 }
-/* Keep the original storage key for existing Obsidian users. */
+/* Storage keys predate the theme names: "midnight" is shown as Obsidian and "night" as Midnight.
+   Keep the keys so saved settings and exported settings files still apply. */
 :root[data-theme=midnight]{--bg:#191a21;--fg:#f6f5fc;--card:#22232d;--muted:#acafc1;--line:#373844;--accent:#bba6ff;--ink:#22193b}
 :root[data-theme=night]{--bg:#090e17;--fg:#f1f6ff;--card:#121b28;--muted:#a1b4c9;--line:#26364c;--accent:#88caff;--accent2:#719fff;--ink:#081933}
 :root[data-theme=graphite]{--bg:#141414;--fg:#fafafa;--card:#212121;--muted:#b3b3b3;--line:#383838;--accent:#eeeeee;--accent2:#bbb}

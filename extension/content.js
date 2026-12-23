@@ -20,13 +20,18 @@
 
   // ---- talking to the extension; after an extension update this page keeps the old script, so say so ----
   const DEAD = 'Reel Catcher was updated — refresh this tab to keep using it';
+  const RESTARTED = 'Reel Catcher restarted in the background. Try again';
   let dead = false;
   function goDead() { if (dead) return; dead = true; try { hideBtn(true); showToast(DEAD, 9000); } catch (_) {} }
   const alive = () => { try { return !dead && !!(chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
   async function send(m) {
     if (!alive()) { goDead(); throw new Error(DEAD); }
     try { return await chrome.runtime.sendMessage(m); }
-    catch (e) { if (/context invalidated|Extension context|message port closed before/i.test(e && e.message) && !alive()) { goDead(); throw new Error(DEAD); } throw e; }
+    catch (e) {
+      if (/context invalidated|Extension context|message port closed before/i.test(e && e.message) && !alive()) { goDead(); throw new Error(DEAD); }
+      if (/message channel closed|message port closed/i.test(e && e.message)) throw new Error(RESTARTED);
+      throw e;
+    }
   }
 
   // ---- talking to the page helper (hook.js): over the private port key.js took, else (older setups) the page's window
@@ -1773,22 +1778,24 @@
   }
 
   // ================= pasting =================
-  let wantMime = 'video/mp4';
-  const acceptsFile = i => {
-    const a = (i.accept || '').toLowerCase();
-    if (!a || a.includes('*/*') || a.includes(wantMime)) return true;
-    const t = wantMime.split('/')[0];
-    return a.includes(t + '/*') || a.includes(t + '/') || (wantMime === 'image/gif' && a.includes('.gif')) || (t === 'video' && a.includes('mp4'));
-  };
-  function findInput(target, scope) {
-    let n = target;
-    while (n && n.querySelectorAll) {
-      const list = [...n.querySelectorAll('input[type="file"]')].filter(acceptsFile);
-      if (list.length) return scope && list.length > 1 ? null : list[0];
-      if (n === scope) break;
-      n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+  // A shared page region can contain unrelated uploaders. Only assign files
+  // directly when the editor owns one unambiguous input through its form.
+  function findInput(target, scope, files) {
+    if (!scope || !isEditable(target) || target.closest('form') !== scope ||
+        (target.form && target.form !== scope)) return null;
+    const inputs = [...scope.querySelectorAll('input[type="file"]')];
+    if (inputs.length !== 1) return null;
+    const input = inputs[0];
+    if (input.disabled || (input.form || input.closest('form')) !== scope ||
+        (files.length > 1 && !input.multiple)) return null;
+    const accept = (input.accept || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+    for (const file of files) {
+      const mime = file.type.toLowerCase().split(';')[0].trim();
+      const family = mime.split('/')[0] + '/*';
+      const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+      if (accept.length && !accept.some(x => x === '*/*' || x === mime || x === family || x === ext)) return null;
     }
-    return null;
+    return input;
   }
   function sendDrop(target, dt) {
     const zone = (target.closest && target.closest('[role="dialog"],[role="main"],form,main')) || target;
@@ -1942,7 +1949,6 @@
     }
     run.check(); check();
     L.size = total;
-    wantMime = items[0].mime;
     const c = items[0].c;
     const label = items.length > 1 ? items.length + ' clips' : (!S.privacy && !PRIV && c.name) || (extOf(items[0].mime) === 'gif' ? 'GIF' : 'video');
     const after = async (msg, how) => {           // "after pasting" rules, sent-here notes, the basket
@@ -1972,6 +1978,7 @@
         box.focus();
         try { const sel = getSelection(); sel.selectAllChildren(box); sel.collapseToEnd(); } catch (_) {}
         await new Promise(res => requestAnimationFrame(() => setTimeout(res, 40)));
+        run.check(); check();
         took = sendPaste(box, dt);
         st('tg-paste-retry', took, deepActive() === box ? 'focused' : 'focus elsewhere: ' + desc(deepActive()));
       }
@@ -1980,10 +1987,8 @@
       return { ok: false, reason: 'Telegram did not take it' };
     }
     if (SITE === 'ig') { sendPaste(target, dt); return after('Pasted: ' + label, 'instagram paste'); }
-    // Never search Facebook's entire page for a file input. It may belong to a
-    // different chat, profile picture form, or a post composer.
-    const inp = SITE === 'fb' ? scope && findInput(target, scope) : findInput(target);
-    if (inp && (items.length === 1 || inp.multiple)) {
+    const inp = findInput(target, scope, dt.files);
+    if (inp) {
       inp.files = dt.files;
       inp.dispatchEvent(new Event('input', { bubbles: true }));
       inp.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1991,8 +1996,7 @@
     }
     if (sendPaste(target, dt)) return after('Pasted: ' + label, 'paste');
     if (SITE === 'fb') throw new Error('Click the message box and try again, or use Alt+Shift+V for drop mode.');
-    sendDrop(target, dt);
-    toast('No attach button found; tried paste + drop', 5000, c.src && items.length === 1 ? [{ label: 'Paste link instead', fn: () => pasteLink(target, c.id) }] : []);
+    toast('Paste was not accepted. Try Alt+Shift+V to drop the file.', 5000, c.src && items.length === 1 ? [{ label: 'Paste link instead', fn: () => pasteLink(target, c.id) }] : []);
     return { ok: false, reason: 'the page did not take the file' };
   }
 

@@ -1,6 +1,6 @@
-# Reel Catcher 4.0.0 Alpha 1
+# Reel Catcher 4.0.0
 
-This first 4.0 build focuses on the adaptive popup and panel. Keep the 3.1.1 folder for rollback. For an isolated trial, disable 3.1.1 and load this version in a new folder or separate browser profile. A new folder has a separate library. Back up favourites using Clip packs before an in-place upgrade.
+Use the adaptive popup or side panel to capture, browse and paste clips. Direct file attachment requires a single matching upload field in the editor’s form. Other editors receive a paste event. If the site ignores it, check the destination before using Alt+Shift+V for an explicit drop.
 
 - Use the grid/list icon beside Search to switch between Gallery and Library. The toolbar popup and side panel remember their own view.
 - Click a thumbnail or press Space to open Focus. Use the arrows or nearby thumbnails to move through the filtered list. Escape returns to the same position. Browsing in Focus keeps your prior selection until you paste.
@@ -13,7 +13,7 @@ This first 4.0 build focuses on the adaptive popup and panel. Keep the 3.1.1 fol
 
 1. Back up favourites with Clip packs and export settings before changing an existing installation. Keep a copy of the old extension folder.
 2. Extract this archive. For an existing unpacked installation, replace the contents of the same extension folder, then press Reload on its extensions page. Do not uninstall first. A different folder can create a separate installation with an empty library.
-3. For a separate trial, disable the previous copy, open opera://extensions or chrome://extensions, enable Developer mode and choose Load unpacked. Select the folder containing manifest.json. Side panel and media codec support depend on your browser.
+3. For a separate trial, disable the previous copy, open opera://extensions, edge://extensions or chrome://extensions, enable Developer mode and choose Load unpacked. Select the folder containing manifest.json. Side panel and media codec support depend on your browser.
 4. Refresh previously open pages. Review shortcut assignments if a browser shortcut conflicts. To roll back, restore the saved folder and reload it.
 
 ## Hybrid interface
@@ -31,11 +31,11 @@ Choose Obsidian or Porcelain in Appearance, or follow the system theme. Your exi
 - In Downloads, select clips and enter a collection name. Each clip can belong to one collection. Clear the name to remove membership. Collections do not prevent expiry. Use Favourites for permanent storage.
 - Use Settings for themes, privacy, shortcuts and site exceptions. Worker capture stays off by default. The extension retains all-sites access for its on-page features. No new manifest permissions were added.
 
-## Beta limitations
+## Compatibility
 
-Browser rendering, real WebCodecs conversion, site uploads and folder permissions need live validation. Avoid switching conversations during preparation. A site that reuses both the URL and the composer can conceal a conversation change. For sensitive clips, use an individual chat tab, verify the recipient, and avoid the last-chat shortcut. Test with a non-sensitive clip first. Encrypted streams are unsupported. The existing capture ceiling is 200 MiB.
+Browser codecs and site upload support vary. If AAC encoding is unavailable, the fitted MP4 may keep the original audio codec. Check playback before sharing. Avoid switching conversations during preparation. A site that reuses both the URL and the composer can conceal a conversation change. For sensitive clips, use an individual chat tab, verify the recipient, and avoid the last-chat shortcut. Test with a non-sensitive clip first. Encrypted streams are unsupported. The existing capture ceiling is 200 MiB.
 
-## What to try in 3.1
+## More features
 
 - Choose Capture on a web page to find up to 50 distinct visible players in the main document. Select sources, then download one file or a ZIP. Keep the tab open. Retry handles failed items during this session. A page reload ends the queue. Adaptive streams use Auto. For embedded players, try the controls over the video.
 - Turn on the floating dock in Settings to preview, paste or prepare clips for dragging. The destination decides whether it accepts dropped files.

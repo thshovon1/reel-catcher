@@ -112,7 +112,7 @@
       return row;
     });
     panel.list.replaceChildren(...rows);
-    panel.message.textContent = entries.length ? entries.length+' players' : 'No eligible players. Play a video and rescan.';
+    panel.message.textContent = entries.length ? entries.length+(entries.length === 1 ? ' player' : ' players') : 'No eligible players. Play a video and rescan.';
     update();
   }
   function mount() {

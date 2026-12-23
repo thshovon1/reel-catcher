@@ -49,7 +49,7 @@ function siteLimit(sender, S) {
     if (!m) continue;
     const h = hostsOf(m[1])[0], mb = parseFloat(m[2].replace(',', '.'));
     if (!h || !(mb >= 1) || !(host === h || host.endsWith('.' + h))) continue;
-    if (h.length > bestLen) { bestLen = h.length; best = Math.min(mb, MAX_FILE / MB); }
+    if (h.length > bestLen) { bestLen = h.length; best = Math.min(mb, MAX_FILE / 1e6); }  // rules are decimal MB, like uploadBytes
   }
   if (S.smartPaste !== false && /(^|\.)(facebook|messenger)\.com$/.test(host)) {
     const target = Number(S.smartMB);

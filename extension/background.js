@@ -246,7 +246,7 @@ async function storeResult(j, r) {
   const blob = await ClipDB.workGet(r.outKey);
   await ClipDB.workDel([r.outKey]);
   if (!blob) return { ok: false, reason: 'converted file went missing' };
-  if (blob.size > MAX_FILE) return { ok: false, reason: 'file too large (limit ' + MAX_FILE / MB + ' MB)' };
+  if (blob.size > MAX_FILE) return { ok: false, reason: 'file too large (limit ' + Math.floor(MAX_FILE / 1e6) + ' MB)' };
   return serial(async () => {
     if (dead.has(r.job)) return { ok: false, cancelled: true, reason: 'Cancelled' };
     if (j.meta?.incog && !(await anyPrivateWindow())) return { ok: false, reason: 'private window closed' };
@@ -532,7 +532,7 @@ function onMessage(msg, sender, send) {
         if (msg.stored) {                        // already in the work store (transfer frame, or a kept RedGifs download)
           const b = await ClipDB.workGet(inKey).catch(() => null);
           if (!b || !b.size) return send({ ok: false, retry: true, reason: 'the copied file did not arrive — try again' });
-          if (b.size > MAX_FILE) { await ClipDB.workDel([inKey]); return send({ ok: false, reason: 'file too large (limit ' + MAX_FILE / MB + ' MB)' }); }
+          if (b.size > MAX_FILE) { await ClipDB.workDel([inKey]); return send({ ok: false, reason: 'file too large (limit ' + Math.floor(MAX_FILE / 1e6) + ' MB)' }); }
         } else {
           await ClipDB.workPut(inKey, takeUpload(msg, sender));
         }
@@ -801,6 +801,7 @@ function onMessage(msg, sender, send) {
         const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
         if (!tab || !/^https?:/.test(tab.url || '')) return send({ ok: false, reason: 'open a chat page first' });
         const r = await chrome.tabs.sendMessage(tab.id, { type: 'paste', mode: msg.mode || 'paste', fromPopup: true, id: msg.id, ids: msg.ids, basket: !!msg.basket }, { frameId: 0 }).catch(() => null);
+        if (!r && !(await chrome.tabs.get(tab.id).catch(() => null))) return send({ ok: false, reason: 'the tab was closed before the paste finished' });
         return send(r || { ok: false, reason: 'this page can\'t be pasted into (refresh it if you just updated Reel Catcher)' });
       }
       case 'log': {                              // debug report: the last 20 copy attempts (+ running totals for diag.html)

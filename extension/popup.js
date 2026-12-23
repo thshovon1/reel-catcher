@@ -150,9 +150,13 @@ function openMenu(card,c) {
 
 // Keep a small set of recently filtered cards so backspacing in search can
 // restore their controls and thumbnails without parsing the templates again.
-const cards = new Map();
-let rendered = [];
+// Lists of up to 1,000 cards attach in one go. Longer ones attach the first
+// screenful (and the keyboard target) at once and the rest in slices, so a large
+// library opens and clears a search without freezing the popup.
+const cards = new Map(), SYNC_ALL = 1000, FIRST = 120, SLICE = 500;
+let rendered = [], attached = 0, growTimer = 0;
 function drawCards(q) {
+  clearTimeout(growTimer);
   const list = $('list');
   const reorder = rendered !== shown;
   if (reorder) {
@@ -164,6 +168,7 @@ function drawCards(q) {
       if (!current.has(id) || --budget < 0) cards.delete(id);
     }
     rendered = shown;
+    attached = 0;
   }
   if (!shown.length) {
     stopHover();
@@ -176,8 +181,17 @@ function drawCards(q) {
     return;
   }
   list.querySelector('.empty')?.remove();
-  const batch = !list.children.length || shown.length > list.children.length + 80 ? document.createDocumentFragment() : null;
-  shown.forEach((c,i) => {
+  // Growing a lot: detach the few cards left and append everything in order.
+  if (reorder && list.children.length && shown.length > list.children.length + 80) for (const el of [...list.children]) el.remove();
+  attachCards(0, shown.length <= SYNC_ALL ? shown.length : Math.min(shown.length, Math.max(attached, FIRST, kb + 1)));
+  if (hov && !hov.isConnected) stopHover();
+}
+// Update cards [from, to) of the shown list; the ones not yet attached are placed in order.
+function attachCards(from, to) {
+  const list = $('list');
+  const tail = list.children.length === attached ? document.createDocumentFragment() : null;
+  for (let i = from; i < to; i++) {
+    const c = shown[i];
     let card = cards.get(c.id);
     if (!card || (card.clip !== c && Object.keys(c).some(k => k !== 'selected' && card.clip[k] !== c[k]))) {
       const fresh = cardNode(c);
@@ -197,18 +211,19 @@ function drawCards(q) {
       card.classList.toggle('picked', !!(flags & 4));
       card.pill.hidden = !(flags & 1);
     }
-    if (reorder) {
+    if (i >= attached) {
       const remaining = left(c);
       if (card.timer.dataset.label !== remaining) {
         card.timer.innerHTML = remaining;
         card.timer.dataset.label = remaining;
       }
-      if (batch) batch.appendChild(card);
+      if (tail) tail.appendChild(card);
       else if (list.children[i] !== card) list.insertBefore(card,list.children[i] || null);
     }
-  });
-  if (batch) list.appendChild(batch);
-  if (hov && !hov.isConnected) stopHover();
+  }
+  if (tail) list.appendChild(tail);
+  attached = Math.max(attached, to);
+  if (attached < shown.length) growTimer = setTimeout(() => attachCards(attached, Math.min(shown.length, attached + SLICE)), 0);
 }
 
 const current = new Map();
@@ -367,7 +382,8 @@ function snack(text, ids) {
 $('snackBtn').onclick = async () => { if (undoIds) { await send({ type: 'undo', ids: undoIds }); undoIds = null; $('snack').style.display = 'none'; load(); } };
 
 async function pasteHere(id, mode) {
-  const r = await send({ type: 'pasteActive', id, mode });
+  const r = await send({ type: 'pasteActive', id, mode }).catch(e => ({ ok: false,
+    reason: /message channel closed|message port closed/i.test(e.message) ? 'Reel Catcher restarted in the background. Try again' : e.message }));
   if (r && r.ok) closeUi();
   else if (viewing) $('vStatus').textContent = r?.reason || 'This page does not accept paste.';
   else snack('Could not paste: ' + ((r && r.reason) || 'this page does not accept it'));
