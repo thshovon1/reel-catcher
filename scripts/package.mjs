@@ -1,13 +1,16 @@
-// Zips extension/ into dist/reel-catcher-<version>.zip — the file to load in the browser or upload to a web store.
+// Zips extension/ into dist/reel-catcher-<version>.zip — the file to load in the browser or upload to a web store —
+// and writes its SHA-256 next to it. In the Release workflow the name comes from the tag (reel-catcher-3.0.0-beta.zip).
 // Plain Node (zlib), nothing to install.
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ext = path.join(root, 'extension');
 const { version } = JSON.parse(readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
+const label = /^v\d[\w.-]*$/.test(process.env.TAG || '') ? process.env.TAG.slice(1) : version;
 const files = [];
 (function walk(dir) {
   for (const n of readdirSync(dir).sort()) {
@@ -41,6 +44,7 @@ const cd = Buffer.concat(central), end = Buffer.alloc(22);
 end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
 end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
 mkdirSync(path.join(root, 'dist'), { recursive: true });
-const out = path.join(root, 'dist', `reel-catcher-${version}.zip`);
-writeFileSync(out, Buffer.concat([...parts, cd, end]));
-console.log(`✓ dist/reel-catcher-${version}.zip — ${files.length} files, ${(statSync(out).size / 1048576).toFixed(2)} MB`);
+const out = path.join(root, 'dist', `reel-catcher-${label}.zip`), zip = Buffer.concat([...parts, cd, end]);
+writeFileSync(out, zip);
+writeFileSync(out + '.sha256', createHash('sha256').update(zip).digest('hex') + `  reel-catcher-${label}.zip\n`);
+console.log(`✓ dist/reel-catcher-${label}.zip — ${files.length} files, ${(statSync(out).size / 1048576).toFixed(2)} MB`);
