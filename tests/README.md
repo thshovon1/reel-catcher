@@ -1,16 +1,9 @@
-# Reel Catcher 3.0 beta regression checks
+# Reel Catcher 3.1 beta regression checks
 
 Run the following with Node 22+, Python 3, FFmpeg with libx264, and ffprobe.
 
 ```bash
-cd app
-node ../tests/exports.cjs
-node ../tests/pastetest.cjs
-node ../tests/popup.cjs
-node ../tests/security_check.cjs
-node ../tests/settings-test.cjs
-node ../tests/studio-test.cjs
-cd ..
+bash tests/check.sh
 python tests/test_fit.py extension
 ```
 
@@ -18,6 +11,8 @@ The Node checks use controlled storage, browser or DOM substitutes. The worker t
 
 ```bash
 python tests/test_fit.py extension --browser /path/to/chromium
+python tests/browser_ui.py
+python tests/montage_ui.py
 ```
 
 ## Manual acceptance checks still needed

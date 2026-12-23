@@ -82,7 +82,7 @@
 
   // ================= our on-page UI (created on first use, inside its own shadow root) =================
   let uiGuard = null;
-  let host = null, shadow, btn, fbtn, gbtn, jobsBox, toastEl, toastMsg, toastActs;
+  let host = null, shadow, btn, fbtn, gbtn, tools, jobsBox, toastEl, toastMsg, toastActs;
   const CSS = `
     :host{all:initial}
     *{box-sizing:border-box;font:600 12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -170,6 +170,14 @@
       icon.append(camera); fbtn.append(icon); fbtn.setAttribute('aria-label', 'Copy frame');
       fbtn.title = 'Copy this frame as a picture (paste anywhere with Ctrl+V)';
       gbtn = mk('button', 'gbtn', 'GIF'); gbtn.title = 'Make a GIF from part of this video (opens the GIF maker)';
+      const quick = mk('button', 'gbtn', '↓ Save');
+      quick.title = 'Download video at your preferred quality';
+      quick.onclick = e => { if (e.isTrusted && curT) globalThis.RCCapture.quick(curT.el); };
+      const more = mk('button', 'gbtn', '•••');
+      more.title = 'Choose source quality or download several videos';
+      more.onclick = e => { if (e.isTrusted && curT) globalThis.RCCapture.open(curT.el); };
+      tools = [quick, fbtn, gbtn, more];
+      tools.forEach(keepFocus);
       jobsBox = mk('div', 'jobs');
       toastEl = mk('div', 'toast'); toastEl.setAttribute('role', 'status');
       toastMsg = document.createElement('div'); toastActs = document.createElement('div'); toastActs.className = 'acts';
@@ -234,6 +242,8 @@
     set(text, pct) {
       this.text = text;
       if (pct !== undefined) this.pct = pct;
+      this.progress?.(text, this.pct);
+      if (TOP) globalThis.RCDock?.progress(this.id, this.pct);
       if (Date.now() - (this.tickAt || 0) > 700) { this.tickAt = Date.now(); send({ type: 'jobTick', job: this.id, p: this.pct, label: this.label }).catch(() => {}); }
       this.lab.textContent = '';
       const b = document.createElement('b'); b.textContent = text;
@@ -254,6 +264,7 @@
     end() {
       if (this.ended) return;
       this.ended = true;
+      if (TOP) globalThis.RCDock?.progress(this.id, null);
       send({ type: 'jobTick', job: this.id, end: true }).catch(() => {});
       jobs.delete(this.id); if (this.el && jobOf.get(this.el) === this) jobOf.delete(this.el);
       this.pill.remove(); renderAllBtn();
@@ -279,7 +290,7 @@
   function place() {
     if (!cur || !cur.isConnected || !btn) return false;
     const r = cur.getBoundingClientRect();
-    const fw = curT && curT.type === 'video' ? (fbtn.offsetWidth || 34) + 4 + (gbtn.offsetWidth || 52) + 4 : 0;
+    const fw = curT?.type === 'video' ? tools.reduce((n, el) => n + (el.offsetWidth ? el.offsetWidth + 4 : 0), 0) : 0;
     const bw = (btn.offsetWidth || 112) + fw, bh = btn.offsetHeight || 27, m = 8;
     let x, y;
     if (inView(r)) {
@@ -306,29 +317,31 @@
     lastPos = pos;
     btn.style.left = x + 'px'; btn.style.top = y + 'px';
     if (fw) {
-      const fx = x + (btn.offsetWidth || 112) + 4;
-      fbtn.style.left = fx + 'px'; fbtn.style.top = y + 'px';
-      gbtn.style.left = (fx + (fbtn.offsetWidth || 34) + 4) + 'px'; gbtn.style.top = y + 'px';
+      let left = x + btn.offsetWidth + 4;
+      for (const el of tools) {
+        if (!el.offsetWidth) continue;
+        el.style.left = left + 'px'; el.style.top = y + 'px';
+        left += el.offsetWidth + 4;
+      }
     }
     return true;
   }
   const within = r => mx >= r.left - 6 && mx <= r.right + 6 && my >= r.top - 6 && my <= r.bottom + 6;
   function hideBtn(force) {
     if (!btn || (dragging && !force)) return;
-    btn.style.display = 'none'; fbtn.style.display = 'none'; gbtn.style.display = 'none'; lastPos = '';
+    btn.style.display = 'none'; tools.forEach(el => el.style.display = 'none'); lastPos = '';
   }
   function loop() {
     raf = 0;
     if (!btn || btn.style.display === 'none') return;
     if (!dragging && (!place() || !(within(cur.getBoundingClientRect()) || within(btn.getBoundingClientRect()) ||
-      (fbtn.style.display !== 'none' && (within(fbtn.getBoundingClientRect()) || within(gbtn.getBoundingClientRect())))))) return hideBtn();
+      tools.some(el => el.offsetWidth && within(el.getBoundingClientRect()))))) return hideBtn();
     raf = requestAnimationFrame(loop);
   }
   const startLoop = () => { if (!raf) raf = requestAnimationFrame(loop); };
 
   function wireButton() {
     let down = null;
-    keepFocus(fbtn); keepFocus(gbtn);
     btn.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });   // don't steal the chat box's focus
     btn.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
@@ -338,7 +351,7 @@
     btn.addEventListener('pointermove', e => {
       if (!down) return;
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
-      if (!dragging && Math.hypot(dx, dy) > 5) { dragging = true; btn.classList.add('drag'); fbtn.style.display = 'none'; gbtn.style.display = 'none'; try { btn.setPointerCapture(down.id); } catch (_) {} }
+      if (!dragging && Math.hypot(dx, dy) > 5) { dragging = true; btn.classList.add('drag'); tools.forEach(el => el.style.display = 'none'); try { btn.setPointerCapture(down.id); } catch (_) {} }
       if (dragging) { btn.style.left = (down.bx + dx) + 'px'; btn.style.top = (down.by + dy) + 'px'; lastPos = ''; }
     });
     btn.addEventListener('pointerup', e => {
@@ -597,7 +610,11 @@
       ui(); setLabel();
       if (Date.now() - warmT > 60000) { warmT = Date.now(); send({ type: 'warm' }).catch(() => {}); }
       if (btn.style.display !== 'block') { btn.style.display = 'block'; lastPos = ''; }
-      fbtn.style.display = gbtn.style.display = t.type === 'video' ? 'block' : 'none';
+      const compact = innerWidth < 360;
+      tools.forEach(el => {
+        const show = t.type === 'video' && !(compact && (el === fbtn || el === gbtn));
+        el.style.display = show ? 'block' : 'none';
+      });
       if (place()) startLoop(); else hideBtn();
     });
   }
@@ -744,7 +761,7 @@
     return brP;
   }
   // the bytes of a clip the extension answered with: straight from the library, else in pieces
-  async function takeBlob(r, mime) {
+  async function takeBlob(r, mime, job) {
     if (r.ref) {
       const br = await bridge();
       if (br) {
@@ -757,7 +774,7 @@
         } catch (_) { bridgeOff(); }
       }
     }
-    return { blob: new Blob([await pullBig(r.big, r.size, pendingPaste)], { type: mime }), how: 'pieces' };
+    return { blob: new Blob([await pullBig(r.big, r.size, job)], { type: mime }), how: 'pieces' };
   }
 
   async function bgBytes(url, range, job) {
@@ -768,15 +785,41 @@
       return await pullBig(r.big, r.size, job);
     } catch (e) { if (isCancel(e) || e.message === DEAD) throw e; return null; }
   }
-  async function fetchBytes(url, range, job) {
+  // Read direct exports incrementally to enforce the memory ceiling even if there
+  // is no Content-Length. Progress redraws are throttled independently of reads.
+  async function readExport(response, job) {
+    const size = Number(response.headers.get('content-length'));
+    const stream = response.body.getReader(), parts = [];
+    let received = 0, next = 0;
+    for (;;) {
+      const {done,value} = await stream.read();
+      if (done) break;
+      received += value.byteLength;
+      if (received > MAX_FILE || size > MAX_FILE) {
+        await stream.cancel().catch(() => {});
+        throw new RangeError('Video exceeds the 200 MiB capture limit.');
+      }
+      parts.push(value);
+      if (Date.now() >= next) {
+        next = Date.now() + 180;
+        job.set('Reading ' + (received / 1e6).toFixed(1) + ' MB', size > 0 ? Math.min(.96,received / size) : .05);
+      }
+    }
+    const result = new Uint8Array(received);
+    let offset = 0;
+    for (const part of parts) { result.set(part, offset); offset += part.length; }
+    return result;
+  }
+  async function fetchBytes(url, range, job, exporting = false) {
     if (job) job.check();
     try {
       const r = await fetch(url, { signal: job && job.signal, headers: range ? { Range: 'bytes=' + range.off + '-' + (range.off + range.len - 1) } : {} });
       if (r.ok || r.status === 206) {
+        if (exporting && r.body) return await readExport(r,job);
         const u8 = new Uint8Array(await r.arrayBuffer());
         return range && r.status === 200 && u8.length > range.len ? u8.subarray(range.off, range.off + range.len) : u8;
       }
-    } catch (e) { if (job && job.cancelled) throw cancelErr(); }
+    } catch (e) { if (job && job.cancelled) throw cancelErr(); if (e instanceof RangeError) throw e; }
     return bgBytes(url, range, job);
   }
   hookOn(async d => {
@@ -803,13 +846,9 @@
   };
 
   // ================= capture methods =================
-  async function direct(video, job) {
-    const urls = [];
-    const add = u => { if (u && /^https?:/.test(u) && !urls.includes(u)) urls.push(u); };
-    add(video.currentSrc); add(video.src);
-    video.querySelectorAll && video.querySelectorAll('source').forEach(x => add(x.src));
+  async function direct(video, job, urls = playingUrls(video)) {
     for (const u of urls.slice(0, 3)) {
-      const b = await fetchBytes(u, null, job);
+      const b = await fetchBytes(u, null, job, !!job.progress);
       if (!looksLikeVideo(b)) continue;
       const blob = new Blob([b], { type: b[0] === 0x1A ? 'video/webm' : 'video/mp4' });
       if (await lengthOk(blob, video)) return blob;
@@ -1260,7 +1299,7 @@
   const playingUrls = el => {
     const urls = [];
     // (not playlists, and not URLs that ask for just a byte range of the file — those aren't the whole clip)
-    const add = u => { if (u && /^https?:/.test(u) && !/\.m3u8(\?|#|$)/i.test(u) && !/[?&](bytestart|byteend|range)=/i.test(u) && !urls.includes(u)) urls.push(u); };
+    const add = u => { if (u && /^https?:/.test(u) && !/\.(?:m3u8|mpd)(\?|#|$)/i.test(u) && !/[?&](bytestart|byteend|range)=/i.test(u) && !urls.includes(u)) urls.push(u); };
     add(el.currentSrc); add(el.src);
     if (el.querySelectorAll) el.querySelectorAll('source').forEach(x => add(x.src));
     return urls;
@@ -1842,7 +1881,7 @@
     for (const x of items) {
       const t0 = Date.now();
       run.check();
-      const got = await takeBlob(x.r, x.mime), blob = got.blob;
+      const got = await takeBlob(x.r, x.mime, run), blob = got.blob;
       x.r.big = null;
       if (!blob.size || (x.r.limit && blob.size > Math.floor(x.r.limit * 1_000_000))) {
         throw new Error('Could not verify the final file size. The original is unchanged.');
@@ -1851,7 +1890,7 @@
       const ext = extOf(x.mime);
       dt.items.add(new File([blob], fileBase(x.c, ext) + '.' + ext, { type: x.mime }));
       if (items.length === 1) {
-        if (x.r.fitted === 'size') note = ' · ' + (blob.size / 1e6).toFixed(2) + ' MB';
+        if (x.r.fitted === 'size') note = ' · ' + (x.r.comparison || (blob.size / 1e6).toFixed(2) + ' MB');
         else if (x.r.fitted) note = ' · optimized for Telegram';
       }
     }
@@ -2140,6 +2179,9 @@
   }, true);
   const ownsFocus = () => document.hasFocus() && !(document.activeElement && /^(IFRAME|FRAME|OBJECT|EMBED)$/.test(document.activeElement.tagName));
   const onMsg = (msg, _s, reply) => {
+    if (msg.type === 'openCapture') {
+      globalThis.RCCapture.open(); reply({ok:true}); return;
+    }
     if (msg.type === 'paste') {
       if (msg.fromPopup) {
         paste(msg.mode, false, msg.id, msg.ids, { basket: !!msg.basket, force: !!msg.force }).then(reply, e => reply({ ok: false, reason: e.message }));
@@ -2156,7 +2198,7 @@
       if (j) { const b = j.base === undefined ? 0.5 : j.base; j.set(msg.text, msg.abs ? msg.p : b + (msg.p || 0) * (0.98 - b)); }
       else if (pendingPaste && !pendingPaste.cancelled && (msg.token === pendingPaste.id || /^up-/.test(msg.job))) {
         const progress = clamp(msg.p || 0, 0, 1);
-        const action = /^up-/.test(msg.job) ? 'Converting to H.264' : 'Optimizing';
+        const action = msg.text || (/^up-/.test(msg.job) ? 'Converting to H.264' : 'Optimizing');
         pendingPaste.set(action + ' · ' + Math.round(progress * 100) + '%', progress);
       }
     } else if (msg.type === 'jobDone') {
@@ -2188,11 +2230,38 @@
     } else if (msg.type === 'jobs') {
       if (jobs.size) reply({ n: jobs.size, list: [...jobs.values()].map(j => j.text + ' — ' + j.label) });
     } else if (msg.type === 'cancelAll') {
-      jobs.forEach(j => j.cancel()); reply({ ok: true });
+      globalThis.RCCapture?.cancel(); jobs.forEach(j => j.cancel()); reply({ ok: true });
     } else if (msg.type === '__picker') {
       if (!picker.open) openPicker();
     }
   };
+  // Direct exports use the same validated player pipeline, without creating a
+  // temporary library clip, evicting existing clips, or falling back to recording.
+  async function exportVideo(el, url, signal, progress) {
+    if (jobs.size >= MAX_JOBS || jobOf.has(el)) throw new Error('Player busy. Retry when the current job finishes.');
+    signal.throwIfAborted();
+    const job = new Job(PRIV || S.privacy ? 'Video' : guessTitle(el).slice(0, 40), el);
+    job.progress = progress;
+    job.raw = rawKey({el, type:'video'});
+    const cancel = () => job.cancel();
+    signal.addEventListener('abort', cancel, {once:true});
+    try {
+      await ensureLib();
+      job.check();
+      const blob = url ? await direct(el, job, [url]) : await captureMedia(el, false, job);
+      job.check();
+      if (!blob?.size) throw new Error('Source unavailable. Try another quality or Auto.');
+      if (blob.size > MAX_FILE) throw new Error('Video exceeds the 200 MiB capture limit.');
+      return blob;
+    } finally {
+      signal.removeEventListener('abort', cancel);
+      job.end();
+      if (curT?.el === el) setLabel();
+    }
+  }
+  globalThis.RCCapture?.init({ ui, playingUrls, guessTitle, thumbOf, exportVideo, toast,
+    privateMode: () => PRIV || S.privacy, remember: () => !PRIV && !S.noMeta });
+  if (TOP) globalThis.RCDock?.init({send, takeBlob, paste, ui});
   chrome.runtime.onMessage.addListener(onMsg);
   // take over from the starter script: what it was asked meanwhile is done now, and the button shows at once
   if (B) {

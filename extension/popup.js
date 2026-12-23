@@ -582,6 +582,21 @@ async function loadSettings() {
 }
 // ---- this site: capture on/off ----
 const cleanHost = h => String(h || '').trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[/:?#].*$/, '').replace(/^\*\./, '').replace(/^www\./, '');
+$('capture').onclick = async () => {
+  const button = $('capture');
+  button.disabled = true;
+  try {
+    const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
+    if (!/^https?:/.test(tab?.url || '')) return snack('Open a web page with a video first.');
+    const host = cleanHost(new URL(tab.url).hostname);
+    if (offList().some(h => host === h || host.endsWith('.'+h))) return snack('Capture is off for this site. Enable it in quick settings.');
+    const result = await chrome.tabs.sendMessage(tab.id, {type:'openCapture',fromPopup:true}, {frameId:0});
+    if (result?.ok) closeUi();
+    else snack(result?.reason || 'Reload this page to try again.');
+  } catch {
+    snack('Capture is unavailable here. Try refreshing the video page.');
+  } finally { button.disabled = false; }
+};
 const offList = () => [...new Set(String(S.hookOff || '').split(/[\s,]+/).map(cleanHost).filter(h => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)))];
 let siteHost = '';
 async function siteSwitch() {

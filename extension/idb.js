@@ -14,6 +14,7 @@
   function open() {
     if (dbP) return dbP;
     dbP = new Promise((res, rej) => {
+      let abandoned = false;
       const r = indexedDB.open(NAME, VER);
       r.onupgradeneeded = () => {
         const d = r.result, t = r.transaction;
@@ -37,12 +38,13 @@
       };
       r.onsuccess = () => {
         const d = r.result;
+        if (abandoned) { d.close(); return; }
         d.onversionchange = () => { d.close(); dbP = null; };
         d.onclose = () => { dbP = null; };
         res(d);
       };
-      r.onerror = () => { dbP = null; rej(r.error); };
-      r.onblocked = () => { dbP = null; rej(new Error('storage is busy — close other Reel Catcher windows')); };
+      r.onerror = () => { if (abandoned) return; dbP = null; rej(r.error); };
+      r.onblocked = () => { abandoned = true; dbP = null; rej(new Error('storage is busy — close other Reel Catcher windows')); };
     });
     return dbP;
   }
@@ -61,8 +63,10 @@
   }
 
   root.ClipDB = {
+    fitKey: /^fit:(?:tg|b[0-9]{1,9}-(?:balanced|detail|compact)-[01]):[\w-]{2,60}$/,
     allMeta: () => tx('meta', 'readonly', m => m.getAll()).then(a => a || []),
     getMeta: id => tx('meta', 'readonly', m => m.get(id)),
+    putMany: clips => tx('meta', 'readwrite', m => { for (const c of clips) m.put(c, c.id); }),
     putMeta: meta => tx('meta', 'readwrite', m => m.put(meta, meta.id)),
     getData: id => tx('data', 'readonly', d => d.get(id)),
     put: (meta, blob) => tx(['meta', 'data'], 'readwrite', (m, d) => { d.put(blob, meta.id); m.put(meta, meta.id); return null; }),
@@ -81,7 +85,8 @@
   root.VCP_DEFAULTS = { ttlMin: 120, slots: 5, wipeOnClose: false, gifFmt: 'gif', gifQ: 'std',
     btnPos: 'tl', btnCustom: null, btnHide: false, btnShow: '', tgMode: false, tgFit: true,
     oneShot: false, afterPaste: '', privacy: false, noMeta: false, rgLinkQ: 'sd',
-    smartPaste: true, smartMB: 24.99, smartPrep: false, theme: 'system', accent: '',
+    smartPaste: true, smartMB: 24.99, smartPrep: false, smartQuality: 'balanced', smartRepair: true,
+    dockEnabled: false, theme: 'system', accent: '',
     fitRules: 'discord.com 10',                    // "site  MB" per line: clips are shrunk to this when pasted there
     hookOff: 'meet.google.com\nzoom.us\nteams.microsoft.com\nteams.live.com\nnetflix.com\nprimevideo.com\ndisneyplus.com\nopen.spotify.com',
     onFail: 'short', recMax: 180, preferSpeed: false, workerCap: false,

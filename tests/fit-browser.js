@@ -14,7 +14,7 @@ async () => {
         resolve(data);
       }
     };
-    worker.postMessage({ op: "fitSize", job, id, maxBytes: 24990000, mb: 24.99, outKey: job });
+    worker.postMessage({ op: "fitSize", repair: true, job, id, maxBytes: 24990000, mb: 24.99, outKey: job });
   });
   const result = await run("fit");
   if (!result.ok) throw new Error(result.reason);

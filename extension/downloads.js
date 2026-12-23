@@ -2,6 +2,8 @@
 const $ = id => document.getElementById(id);
 const selected = new Set();
 const size = bytes => (bytes/1e6).toFixed(2)+' MB';
+let matches;
+const audioMode = () => $('profile').value === 'audio';
 let clips = [], visible = [], privacy = true, task, refreshId = 0;
 const selection = () => clips.filter(c => selected.has(c.id));
 
@@ -12,14 +14,23 @@ function update() {
   $('all').indeterminate = n > 0 && n < visible.length;
   $('total').textContent = visible.length+' visible';
   $('count').textContent = list.length ? list.length+' selected · '+size(list.reduce((a,c) => a+c.size,0)) : 'No selection';
-  $('preview').textContent = privacy ? 'Preview hidden for privacy' : list.length ? clipFilename(list[0],null,$('pattern').value) : '';
+  $('scan').disabled = !!task || clips.length < 2;
+  $('audioHint').hidden = !audioMode();
+  $('preview').textContent = privacy ? 'Preview hidden for privacy' : list.length ? clipFilename(list[0],audioMode() ? {type:'audio/wav'} : null,$('pattern').value) : '';
   $('save').textContent = list.length > 1 ? 'Download ZIP' : 'Download';
   $('move').disabled = $('save').disabled = $('folder').disabled = !list.length || !!task;
 }
 function render() {
   const q = $('q').value.trim().toLowerCase(), filter = $('filter').value;
-  visible = clips.filter(c => (!filter || (filter === 'fav' ? c.fav : filter === 'large' ? c.size > 25000000 : c.collection === filter.slice(1))) &&
-    (!q || [c.name,c.collection,c.tags,c.site,c.fmt].join(' ').toLowerCase().includes(q)));
+  const groups = matches?.[filter];
+  visible = clips.filter(c => {
+    if (groups && !groups.has(c.id)) return false;
+    if (filter === 'fav' && !c.fav) return false;
+    if (filter === 'large' && c.size <= 25000000) return false;
+    if (filter.startsWith('#') && c.collection !== filter.slice(1)) return false;
+    return !q || [c.name,c.collection,c.tags,c.site,c.fmt].join(' ').toLowerCase().includes(q);
+  });
+  if (groups) visible.sort((a,b) => groups.get(a.id) - groups.get(b.id));
   const nodes = visible.map(c => {
     const row = document.createElement('label'), check = document.createElement('input');
     const info = document.createElement('div'), name = document.createElement('strong');
@@ -30,7 +41,19 @@ function render() {
     name.textContent = privacy ? 'Private clip' : c.name || 'Untitled';
     meta.textContent = [privacy ? '' : c.site,privacy ? '' : c.collection,c.mime,c.h && c.h+'p',c.fav && 'Favourite'].filter(Boolean).join(' · ');
     bytes.textContent = size(c.size);
-    info.append(name,meta); row.append(check,info,bytes);
+    info.append(name,meta);
+    if (matches) {
+      const labels = [];
+      if (matches.exact.has(c.id)) labels.push('Identical group ' + matches.exact.get(c.id));
+      if (matches.related.has(c.id)) labels.push('Similar preview ' + matches.related.get(c.id));
+      if (labels.length) {
+        const badge = document.createElement('small');
+        badge.className = 'match';
+        badge.textContent = labels.join(' · ');
+        info.append(badge);
+      }
+    }
+    row.append(check,info,bytes);
     return row;
   });
   $('clips').replaceChildren(...(nodes.length ? nodes : ['No matching clips.']));
@@ -46,20 +69,59 @@ async function refresh() {
   privacy = prefs.privacy;
   clips = data.clips.concat(data.favs).sort((a,b) => b.created-a.created);
   const previous = $('filter').value;
-  $('filter').length = 3;
+  $('filter').length = 5;
+  if (matches && !sameLibrary(matches.source)) {
+    matches = null;
+    $('exact').disabled = $('related').disabled = true;
+    $('scanInfo').textContent = 'Library changed. Scan again to update matches.';
+  }
   $('collections').replaceChildren();
   if (!privacy) {
     for (const name of [...new Set(clips.map(c => c.collection).filter(Boolean))].sort()) {
       $('filter').add(new Option(name,'#'+name));
       $('collections').append(new Option(name,name));
     }
-    $('filter').value = previous;
-    if ($('filter').selectedIndex < 0) $('filter').selectedIndex = 0;
   }
+  $('filter').value = previous;
+  if ($('filter').selectedIndex < 0 || $('filter').selectedOptions[0].disabled) $('filter').selectedIndex = 0;
   const ids = new Set(clips.map(c => c.id));
   for (const key of selected) if (!ids.has(key)) selected.delete(key);
   render();
 }
+function sameLibrary(source) {
+  return source.length === clips.length && source.every((c,i) =>
+    c.id === clips[i].id && c.size === clips[i].size && c.thumb === clips[i].thumb);
+}
+$('scan').onclick = async () => {
+  if (task) return;
+  task = new AbortController();
+  const source = clips;
+  const report = n => { $('scanInfo').textContent = 'Comparing ' + n + ' / ' + source.length; };
+  report(0);
+  $('cancel').hidden = false;
+  $('all').disabled = true;
+  render();
+  try {
+    const result = await ClipTools.scan(source, task.signal, report, c => ClipDB.getData(c.id));
+    if (!sameLibrary(source)) throw new Error('Library changed. Please scan again.');
+    matches = {...result, source};
+    $('exact').disabled = !result.groups;
+    $('related').disabled = !result.pairs;
+    $('scanInfo').textContent = result.groups + ' exact groups · ' + result.pairs + ' possible groups from ' +
+      result.compared + ' previews. Use the filter to review matches.' +
+      (result.unavailable ? ' Unavailable clips: ' + result.unavailable : '');
+    $('filter').value = result.groups ? 'exact' : result.pairs ? 'related' : '';
+    $('q').value = '';
+  } catch (e) {
+    $('scanInfo').textContent = e.name === 'AbortError' ? 'Scan cancelled.' : e.message;
+  } finally {
+    task = null;
+    $('cancel').hidden = true;
+    $('all').disabled = false;
+    render();
+  }
+};
+$('profile').onchange = update;
 $('all').onchange = () => {
   for (const c of visible) if ($('all').checked) selected.add(c.id); else selected.delete(c.id);
   render();
@@ -82,6 +144,10 @@ $('move').onclick = async () => {
 };
 // Use the same verified, cached output as Smart Paste. Keep originals in the library.
 function exportReader(limit,signal) {
+  if (audioMode()) return clip => {
+    $('status').textContent = 'Extracting audio locally…';
+    return ClipTools.audio(clip,signal);
+  };
   if (!limit) return undefined;
   const token = crypto.randomUUID();
   signal.addEventListener('abort', () => chrome.runtime.sendMessage({type:'cancelFit',token}).catch(()=>{}), {once:true});
@@ -91,6 +157,11 @@ function exportReader(limit,signal) {
     const result = await chrome.runtime.sendMessage({type:'get',fit:'export',id:clip.id,limit,token});
     signal.throwIfAborted();
     if (!result?.ref) throw new Error(result?.fitError || 'Could not prepare file.');
+    if (result.comparison) {
+      const note = document.createElement('li');
+      note.textContent = 'File ' + index + ' · ' + result.comparison;
+      $('comparisons').append(note);
+    }
     const {store,key} = result.ref;
     const blob = await (store === 'work' ? ClipDB.workGet(key) : ClipDB.getData(key));
     if (!blob?.size || blob.size > Math.floor(limit*1e6)) throw new Error('File failed size verification.');
@@ -130,6 +201,7 @@ async function start(folder) {
     $('status').textContent = Math.floor(fraction*100)+'% · '+size(speed)+'/s';
   };
   let total = 0;
+  $('comparisons').replaceChildren();
   $('status').textContent = 'Preparing files…';
   $('progress').value = 0;
   $('cancel').hidden = $('progress').hidden = false;

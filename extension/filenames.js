@@ -1,4 +1,5 @@
-const CLIP_EXTENSIONS = new Map([['video/webm','webm'],['video/mp4','mp4'],['video/quicktime','mov'],
+(() => {
+const CLIP_EXTENSIONS = new Map([['audio/wav','wav'],['video/webm','webm'],['video/mp4','mp4'],['video/quicktime','mov'],
     ['image/gif','gif'],['image/jpeg','jpg'],['image/png','png'],['image/webp','webp']]);
 // Keep individual saves, folder exports and ZIP entries consistent.
 const DEFAULT_PATTERN = '{title}';
@@ -11,7 +12,7 @@ function clipFilename(c, blob, template = DEFAULT_PATTERN, used = new Set()) {
   const pattern = String(template || DEFAULT_PATTERN).slice(0,120).replace(/\.?\{ext\}$/i,'');
   let base = pattern.replace(/\{(title|site|quality|date|ext)\}/g, (_,key) => values[key])
     .normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ')
-    .replace(/\s+/g,' ').trim().replace(/\.(mp4|webm|gif|png|jpg|webp|mov)$/i,'');
+    .replace(/\s+/g,' ').trim().replace(/\.(mp4|webm|gif|png|jpg|webp|wav|mov)$/i,'');
   base = [...base].slice(0,60).join('').replace(/^[. ]+|[. ]+$/g,'') || 'Clip';
   if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(base)) base = '_'+base;
   let name = base+'.'+ext;
@@ -36,3 +37,5 @@ async function clipFiles(clips, pattern, signal, used = new Set(), read = c => C
   }
   return files;
 }
+Object.assign(globalThis,{clipFilename,DEFAULT_PATTERN,saveBlob,clipFiles});
+})();

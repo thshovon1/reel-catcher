@@ -1,4 +1,4 @@
-# Reel Catcher 3.0.1 Hybrid beta
+# Reel Catcher 3.1.0 Hybrid beta
 
 ## Install or upgrade
 
@@ -26,4 +26,11 @@ Choose Obsidian or Porcelain in Appearance, or follow the system theme. Your exi
 
 Browser rendering, real WebCodecs conversion, site uploads and folder permissions need live validation. Avoid switching conversations during preparation. A site that reuses both the URL and the composer can conceal a conversation change. For sensitive clips, use an individual chat tab, verify the recipient, and avoid the last-chat shortcut. Test with a non-sensitive clip first. Encrypted streams are unsupported. The existing capture ceiling is 200 MiB.
 
-This release exports captured items. Automatic page-wide batch discovery, a resumable network download queue, a source quality picker, a full codec diagnostic suite and AI tools are outside this build.
+## What to try in 3.1
+
+- Choose Capture on a web page to find up to 50 distinct visible players in the main document. Select sources, then download one file or a ZIP. Keep the tab open. Retry handles failed items during this session. A page reload ends the queue. Adaptive streams use Auto. For embedded players, try the controls over the video.
+- Turn on the floating dock in Settings to preview, paste or prepare clips for dragging. The destination decides whether it accepts dropped files.
+- Smart Paste checks capped videos for compatibility. Choose a quality profile in Settings. Browser codec support determines which repairs are possible. Compatible clips under the cap can pass through unchanged.
+- In Downloads, review exact matches and visually similar thumbnails separately. Similarity uses differences in pixel brightness and can give false matches. Nothing is deleted automatically by the scan. WAV export is for short decodable audio tracks.
+- In Studio, Frame PNG saves the current original frame. Use Montage for ordered ranges, local video files, colour, fixed masks, titles, watermark and music. Render in a visible tab and review the resulting file. A fixed mask cannot follow a moving object.
+- No AI models or inference services are used. Conversions and similarity checks run in the browser.

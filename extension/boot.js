@@ -56,6 +56,8 @@
   const onMsg = (msg, _s, reply) => {
     if (B.loaded || !msg || !msg.type) return;
     const t = msg.type;
+    if (t === 'openCapture' && !TOP) return;
+    if (B.fails >= 3) { if(msg.fromPopup) reply({ok:false,reason:'Reload this page to try again.'}); return; }
     if (t === 'jobs' || t === 'cancelAll' || t === 'jobProgress' || t === 'jobDone') return;   // nothing runs here yet
     const aimed = msg.fromMenu || msg.fromPopup || t === 'copyAt' || t === 'copyFrameAt' || t === 'grabLink' || t === 'toast';
     if (!TOP && !aimed) return;                    // key presses go to every frame: an untouched embed stays asleep

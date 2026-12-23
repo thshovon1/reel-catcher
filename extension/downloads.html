@@ -4,10 +4,12 @@
 <script src="theme.js"></script></head><body>
 <main>
 <header><img src="icons/icon48.png" alt=""><h1>Downloads</h1><a href="options.html">Settings</a></header>
-<p>Export captured clips at original quality or with a size limit. Keep this tab open until preparation finishes.</p>
+<p>Export original clips, smaller copies or audio tracks. Keep this tab open until preparation finishes.</p>
 <div class="layout"><section>
 <div class="filters"><input type="search" id="q" placeholder="Search clips, tags or sites" aria-label="Search clips">
-<select id="filter" aria-label="Filter clips"><option value="">All clips</option><option value="fav">Favourites</option><option value="large">Over 25 MB</option></select></div>
+<select id="filter" aria-label="Filter clips"><option value="">All clips</option><option value="fav">Favourites</option><option value="large">Over 25 MB</option><option value="exact" id="exact" disabled>Exact duplicates</option><option value="related" id="related" disabled>Similar previews</option></select></div>
+<div class="scan-bar"><button class="plain" id="scan">Find duplicates</button>
+<span id="scanInfo" role="status">Compare files and previews locally. No clips are removed.</span></div>
 <label class="row"><input type="checkbox" id="all"> Select visible <span id="total"></span></label>
 <div id="clips"></div>
 <hr><label for="collection">Move selected clips to a collection</label>
@@ -15,8 +17,9 @@
 <datalist id="collections"></datalist><button class="plain" id="move">Move selected</button>
 <p>Collections group clips without changing their expiry. Favourite clips to keep them.</p></section>
 <section class="summary"><h2>Export settings</h2>
-<label for="profile">Maximum per file</label>
-<select id="profile"><option value="0">Original quality</option><option value="24.99">Messenger · 24.99 MB</option><option value="15">15 MB</option><option value="10">10 MB</option></select>
+<label for="profile">Output</label>
+<select id="profile"><option value="0">Original quality</option><option value="audio">Audio only · WAV</option><option value="24.99">Messenger · 24.99 MB</option><option value="15">15 MB</option><option value="10">10 MB</option></select>
+<p id="audioHint" hidden>Mono or stereo WAV, 48 kHz. Select videos with supported audio up to 10 minutes and 150 MB each.</p>
 <label for="pattern">Filename template</label>
 <input id="pattern" maxlength="120" spellcheck="false" placeholder="{title}">
 <p>Use {title}, {site}, {date} or {quality}. The file extension is automatic.</p>
@@ -26,7 +29,8 @@
 <button id="save">Download</button>
 <button class="plain" id="folder">Save to folder</button>
 <progress id="progress" max="1" hidden></progress>
+<ol id="comparisons" aria-label="Prepared files"></ol>
 <p id="status" role="status"></p>
 <button id="cancel" class="plain" hidden>Cancel</button>
 </section></div></main>
-<script src="idb.js"></script><script src="zipstore.js"></script><script src="filenames.js"></script><script src="downloads.js"></script></body></html>
+<script src="idb.js"></script><script src="zipstore.js"></script><script src="filenames.js"></script><script src="clip-tools.js"></script><script src="downloads.js"></script></body></html>

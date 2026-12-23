@@ -30,7 +30,7 @@ def make_video(folder):
 
 def check_browser(app, folder, browser):
     from playwright.sync_api import sync_playwright
-    for file in ("proc.js", "idb.js"):
+    for file in ("proc.js", "idb.js", "fit-engine.js"):
         shutil.copyfile(app / file, folder / file)
     (folder / "index.html").write_text('<script src="idb.js"></script>')
     handler = partial(SimpleHTTPRequestHandler, directory=str(folder))

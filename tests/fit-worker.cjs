@@ -12,7 +12,7 @@ const probe = file => JSON.parse(exec('ffprobe', [
 
 let result, output, attempts, mode;
 global.self = global;
-global.importScripts = () => {};
+global.importScripts = file => { if (file === "fit-engine.js") require(join(process.argv[2], file)); };
 global.ClipDB = {
   getData: async id => id === 'test' ? input : null,
   workPut: async (key, value) => {
@@ -56,7 +56,7 @@ async function run(test, maxBytes = 24_990_000) {
   attempts = [];
   result = output = null;
   await self.onmessage({ data: {
-    op: 'fitSize', job: 'A', id: 'test', outKey: 'output', maxBytes, mb: maxBytes / 1e6,
+    op: 'fitSize', repair: true, job: 'A', id: 'test', outKey: 'output', maxBytes, mb: maxBytes / 1e6,
   } });
   console.log({ test, attempts, result });
   if (test === 'success') {
@@ -71,6 +71,8 @@ async function run(test, maxBytes = 24_990_000) {
 
 (async () => {
   assert(input.size > 25_000_000);
+  await self.onmessage({ data: { op: 'fitSize', repair: true, id: 'test', job: 'probe', maxBytes: input.size } });
+  assert(result.unchanged, JSON.stringify(result));
   await run('success');
   await run('large');
   assert.equal(attempts.length, 3);
