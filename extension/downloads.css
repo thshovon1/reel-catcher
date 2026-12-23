@@ -1,8 +1,8 @@
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px;align-items:start}
-section{padding:20px;background:var(--card);border:1px solid var(--line);border-radius:18px}
+section{padding:20px;background:var(--glass);border:1px solid var(--line);border-radius:18px}
 .filters,.row{display:flex;align-items:center;gap:12px}
 .filters{margin-bottom:14px}
-.row{padding:13px 0;cursor:pointer}
+.row{padding:14px 6px;cursor:pointer;border-radius:9px;transition:background .16s}.row:hover{background:var(--raised)}.row:has(:checked){background:var(--soft)}
 .row+ .row,#clips{border-top:1px solid var(--line)}
 .row span:last-child{margin-left:auto;white-space:nowrap;color:var(--muted)}
 .row div{overflow:hidden}

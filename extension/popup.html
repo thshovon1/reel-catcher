@@ -10,7 +10,7 @@
 <header>
   <img src="icons/icon48.png" width="27" height="27" alt="">
   <h1>Reel Catcher</h1>
-  <button id="downloads" title="Open download manager"><span>Downloads</span></button>
+  <button id="downloads" title="Open download manager"></button>
   <button id="toPanel" title="Open side panel"></button>
   <button id="settingsBtn" title="Quick settings" popovertarget="settings"></button>
   <button id="toolsBtn" title="Library tools" popovertarget="tools"></button>
@@ -21,7 +21,7 @@
 <div class="kbwarn" id="kbwarn" hidden><span id="kbText"></span><button id="kbBtn">Set shortcuts</button></div>
 <div class="search">
   <label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
-  <input type="search" id="q" placeholder="Search all clips, sites and tags" aria-label="Search library" spellcheck="false"><kbd>Ctrl K</kbd></label>
+  <input type="search" id="q" placeholder="Search clips" aria-label="Search library" spellcheck="false"><kbd>Ctrl K</kbd></label>
   <button id="selBtn" title="Select multiple clips (Ctrl + click)"></button>
   <button id="viewBtn" title="Switch view"></button>
 </div>
@@ -53,7 +53,7 @@
 <details class="exp" id="expired" hidden><summary id="expSum">Recently expired</summary><div id="expList"></div></details>
 </main>
 <footer>
-  <button id="pasteSelected" class="go" hidden></button>
+  <button id="pasteSelected" class="go" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3M8 3h8v4H8zm1 9h6m-6 4h4"/></svg><span id="pasteName"></span><kbd>Enter ↵</kbd></button>
   <div class="running" id="running" hidden><span id="runText">Copying…</span><button class="danger" id="cancelAll">✕ Cancel all</button></div>
   <div class="row"><span id="meter">0 clips · 0 MB</span>
     <button popovertarget="help">Shortcuts</button>
