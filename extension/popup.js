@@ -6,7 +6,6 @@ document.documentElement.classList.toggle('panel', PANEL);
 const send = m => chrome.runtime.sendMessage(m);
 const DEF = self.VCP_DEFAULTS;
 const I = {
-  play: '<svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg>',
   star: '<svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.5 6.5 20.4l1-6.3L3 9.7l6.2-.9z"/></svg>',
   pin: '<svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>',
@@ -21,8 +20,7 @@ const I = {
   dots: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
   film: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'
 };
-const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
-const dur = min => min >= 1440 ? (min / 1440) + (min === 1440 ? ' day' : ' days') : min >= 60 ? (min / 60) + (min === 60 ? ' hour' : ' hours') : min + ' min';
+const mb = n => (n / 1e6).toFixed(n < 1e8 ? 2 : 0) + ' MB';
 const minsLeft = c => c.expires ? Math.max(0, Math.round((c.expires - Date.now()) / 60000)) : null;
 const left = c => {
   if (c.fav) return '★ favourite';
@@ -36,22 +34,170 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&
 const fmtLen = d => { if (!(d > 0)) return ''; const t = Math.max(1, Math.round(d)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 const resLabel = c => { const q = Math.min(c.w || 0, c.h || 0); return !q ? '' : q >= 2100 ? '4K' : q + 'p'; };
 const okThumb = t => /^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/.test(t || '');
-let editing = false, tab = null, S = Object.assign({}, DEF), data = null, shown = [], kb = -1;
+let editing = false, tab = 'all', S = Object.assign({}, DEF), data = null, shown = [], kb = -1;
 let siteF = '', selMode = false, lastPick = -1;     // site filter chip · select mode (several clips at once)
 let chat = null;                                    // the chat you pasted into last ({ name }) — "→ Telegram"
-const moreOpen = new Set();
+
 let basket = new Set();                             // ids in "To send"                         // cards whose "⋯" buttons are showing
 const picked = new Set();
 
 // is this popup in a private (Incognito) window? clips copied there are shown only there
 const privP = chrome.windows.getCurrent().then(w => !!(w && w.incognito), () => false);
-let lastSig = '';
+const icons = {
+  toPanel:'M3 4h18v16H3z M15 4v16',
+  settingsBtn:'M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zm6 10h4v4h-4z',
+  selBtn:'M3 4h13M3 4v16h17V9M8 11l4 4 9-10',
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  list:'M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11',
+  box:'M3 4h18v4H3zM5 8v12h14V8m-9 4h4',
+  close:'M6 6l12 12M18 6L6 18',
+  paste:'M8 5H5v16h14V5h-3M8 3h8v4H8zm1 9h6m-6 4h4'
+};
+for (const [key, path] of Object.entries(icons)) I[key] = `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+for (const [id, icon] of Object.entries({
+  toPanel:I.toPanel, toolsBtn:I.dots, settingsBtn:I.settingsBtn, selBtn:I.selBtn,
+  bKeep:I.pin, bFav:I.star, bBasket:I.tray, bZip:I.save+' ZIP', bPack:I.box, bDel:I.del, bX:I.close, vX:I.close
+})) $(id).innerHTML = icon;
+
+$('downloads').insertAdjacentHTML('afterbegin', I.save);
+const layoutKey = PANEL ? 'panelTiles' : 'popupTiles';
+function setLayout(tiles) {
+  document.body.classList.toggle('tiles', tiles);
+  $('viewBtn').title = tiles ? 'List view' : 'Grid view';
+  $('viewBtn').innerHTML = tiles ? I.list : I.grid;
+}
+setLayout(localStorage.getItem(layoutKey) === '1');
+$('viewBtn').onclick = () => {
+  const tiles = !document.body.classList.contains('tiles');
+  setLayout(tiles);
+  localStorage.setItem(layoutKey, tiles ? '1' : '0');
+};
+$('downloads').onclick = () => { chrome.tabs.create({ url:chrome.runtime.getURL('downloads.html') }); closeUi(); };
+$('pasteSelected').onclick = () => pasteHere($('pasteSelected').dataset.id, 'paste');
+$('tools').addEventListener('click', e => { if (e.target.closest('button')) $('tools').hidePopover(); });
+
+function cardNode(c) {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.dataset.id = c.id;
+  const thumb = okThumb(c.thumb);
+  const format = /gif/.test(c.mime) ? 'GIF' : c.kind === 'gif' ? 'MP4 loop' : 'Video';
+  const info = [c.site, resLabel(c), format].filter(Boolean).join(' · ');
+  card.innerHTML = `
+    <div class="thumb" draggable="true" title="Preview or drag into a chat, folder or app">
+      <span class="chk"></span>${thumb ? '' : I.film}
+      ${fmtLen(c.dur) ? `<span class="len">${fmtLen(c.dur)}</span>` : ''}
+      ${c.incog ? '<span class="pv">Private</span>' : ''}
+    </div>
+    <div class="body">
+      <div class="top">
+        <input class="name" value="${esc(c.name)}" maxlength="80" spellcheck="false" title="Click to rename">
+        <span class="pill" hidden>Selected</span>
+      </div>
+      <div class="meta" title="${esc(c.fmt || info)}">
+        <b>${mb(c.size)}</b> · ${esc(info)} · <span class="timer"></span>
+        ${c.converting ? ' · <span class="conv">Converting…</span>' : ''}
+        ${c.sentN ? ` · <span title="Last pasted into ${esc(c.sentTo)}">Pasted ${esc(c.sentN)}×</span>` : ''}
+      </div>
+      ${c.fav ? `<input class="tags" maxlength="120" value="${esc(c.tags)}" placeholder="Add tags…" spellcheck="false">` : ''}
+      <div class="actions">
+        <button class="ib go paste" title="Paste into the current tab (Enter)">${I.paste}Paste</button>
+        ${/^image\//.test(c.mime || '') ? '' : `<button class="ib mkgif" title="Edit clip (G)">${I.cut}</button>`}
+        <button class="ib fav ${c.fav ? 'on' : ''}" title="${c.fav ? 'Remove from favourites' : 'Add to favourites'} (F)">${I.star}</button>
+        <button class="ib save" title="Download original">${I.save}</button>
+        <button class="ib dots" title="More actions" aria-haspopup="true">${I.dots}</button>
+      </div>
+    </div>`;
+  if (thumb) card.querySelector('.thumb').style.backgroundImage = `url("${c.thumb}")`;
+  return card;
+}
+
+// One transient menu, built only for the active clip. The native popover handles light dismissal.
+function openMenu(card,c) {
+  const menu = document.createElement('div');
+  menu.className = 'menu'; menu.popover = 'auto';
+  function add(action,icon,text) {
+    const button = document.createElement('button');
+    button.className = 'ib ' + action;
+    button.innerHTML = icon;
+    button.append(text);
+    menu.append(button);
+  }
+  if (chat) add('send',I.send,'Send to ' + chat.name);
+  add('bk',I.tray,basket.has(c.id) ? 'Remove from queue' : 'Queue for pasting');
+  if (!c.fav) {
+    add(c.expires ? 'pin' : 'pin on',I.pin,c.expires ? 'Keep indefinitely' : 'Resume auto-delete');
+    if (c.expires && minsLeft(c) < 60) add('ext',I.clock,'Keep one more hour');
+    add('mv',I.swap,'Move to ' + (c.kind === 'gif' ? 'Videos' : 'GIFs'));
+  }
+  if (/^https?:\/\//i.test(c.src)) {
+    add('open',I.open,'Open original post');
+    add('plink',I.link,'Paste post link');
+  }
+  add('del',I.del,'Delete clip');
+  card.append(menu);
+  menu.addEventListener('toggle', () => { if (!menu.matches(':popover-open')) menu.remove(); });
+  menu.showPopover();
+  const box = card.querySelector('.dots').getBoundingClientRect();
+  menu.style.margin = '0';
+  menu.style.inset = `${Math.max(8, Math.min(box.bottom,innerHeight-menu.offsetHeight-8))}px auto auto ${Math.max(8,box.right-menu.offsetWidth)}px`;
+  menu.firstChild.focus({preventScroll:true});
+}
+
+function drawCards(q) {
+  const list = $('list');
+  if (!shown.length) {
+    stopHover();
+    const type = {all:'clips',gif:'GIFs',video:'videos',fav:'favourites'}[tab];
+    const tip = q ? 'Try a different keyword or choose Recent for all clips.' : tab === 'fav'
+      ? 'Star a clip to keep it here without an expiry date.'
+      : 'Hover over a video and press <kbd>Alt + C</kbd> to copy it. Paste into a chat with <kbd>Alt + V</kbd>.';
+    list.innerHTML = `<div class="empty">${q ? I.list : tab === 'fav' ? I.star : I.box}
+      <b>${q ? 'No matching clips' : 'No '+type+' yet'}</b><p>${tip}</p></div>`;
+    return;
+  }
+  list.querySelector('.empty')?.remove();
+  const existing = new Map(Array.from(list.children, node => [node.dataset.id,node]));
+  shown.forEach((c,i) => {
+    let card = existing.get(c.id);
+    existing.delete(c.id);
+    // Reuse players and inputs on selection, time updates and unrelated library changes.
+    if (!card || Object.keys(c).some(k => k !== 'selected' && card.clip[k] !== c[k])) {
+      const fresh = cardNode(c);
+      card?.replaceWith(fresh);
+      card = fresh;
+    }
+    card.clip = c;
+    card.dataset.i = i;
+    card.classList.toggle('sel', !!c.selected && !selMode);
+    card.classList.toggle('kb', i === kb);
+    card.classList.toggle('picked', picked.has(c.id));
+    card.querySelector('.pill').hidden = !c.selected || selMode;
+    const timer = card.querySelector('.timer'), remaining = left(c);
+    if (timer.dataset.label !== remaining) {
+      timer.innerHTML = remaining;
+      timer.dataset.label = remaining;
+    }
+    if (list.children[i] !== card) list.insertBefore(card,list.children[i] || null);
+  });
+  existing.forEach(node => node.remove());
+  if (hov && !hov.isConnected) stopHover();
+}
+
+let loadId = 0;
 async function load() {
-  const d = await send({ type: 'list', incog: await privP });
-  const sig = JSON.stringify(d) + '|' + Math.floor(Date.now() / 60000);
-  data = d;
-  if (sig === lastSig) return;                    // nothing changed: leave the list (and its pictures) alone
-  if (!editing) lastSig = sig;
+  const request = ++loadId;
+  const result = await send({ type:'list', incog:await privP });
+  if (request !== loadId || !result?.stats) return;
+  data = result;
+  const current = new Map(data.clips.concat(data.favs).map(c => [c.id,c]));
+  for (const [id,url] of urls) {
+    const c = current.get(id);
+    if (!c || c.size !== blobs.get(id)?.size) {
+      URL.revokeObjectURL(url); urls.delete(id); blobs.delete(id);
+    }
+  }
+  if (viewing && !current.has(viewing.id)) closeViewer();
   render();
 }
 // how much room the disk still has for clips
@@ -65,15 +211,30 @@ let diskText = '';
   } catch (_) {}
 })();
 function render() {
-  if (editing || !data) return;
+  if (!data) return;
+  document.body.classList.toggle('priv', !!S.privacy);
+  if (editing) return;
   const all = data.clips || [], favs = data.favs || [], max = data.max || S.slots;
   basket = new Set(data.basket || []);
-  if (!tab) { const sel = all.concat(favs).find(c => c.selected); tab = sel ? (sel.fav ? 'fav' : sel.kind) : 'video'; }
-  const nV = all.filter(c => c.kind !== 'gif').length, nG = all.filter(c => c.kind === 'gif').length;
-  $('tabVideo').textContent = 'Videos · ' + nV; $('tabGif').textContent = 'GIFs · ' + nG; $('tabFav').textContent = '★ Favs · ' + favs.length;
-  ['Video', 'Gif', 'Fav'].forEach(k => $('tab' + k).classList.toggle('on', tab === k.toLowerCase()));
+  const library = all.concat(favs);
+  const videos = all.filter(c => c.kind !== 'gif'), gifs = all.filter(c => c.kind === 'gif');
+  const groups = { all:library, video:videos, gif:gifs, fav:favs };
+  const labels = { all:'Recent', video:'Videos', gif:'GIFs', fav:'Favourites' };
+  for (const button of document.querySelectorAll('.tab')) {
+    const k = button.dataset.k;
+    button.innerHTML = labels[k]+' <i>'+groups[k].length+'</i>';
+    button.classList.toggle('on',k === tab);
+    button.setAttribute('aria-pressed',String(k === tab));
+  }
+  const selected = library.find(c => c.selected);
+  $('pasteSelected').hidden = !PANEL || !selected || selMode;
+  if (PANEL && selected) {
+    $('pasteSelected').dataset.id = selected.id;
+    $('pasteSelected').textContent = S.privacy ? 'Paste selected clip' : 'Paste · ' + selected.name;
+  }
   const q = $('q').value.trim().toLowerCase();
-  const base = tab === 'fav' ? favs : all.filter(c => (c.kind === 'gif' ? 'gif' : 'video') === tab);
+  const base = groups[tab];
+  if (tab === 'all') base.sort((a,b) => b.created-a.created);
   // site chips: only when this list holds clips from more than one site
   const siteName = c => c.site || 'Other', bySite = new Map();
   for (const c of base) bySite.set(siteName(c), (bySite.get(siteName(c)) || 0) + 1);
@@ -85,11 +246,10 @@ function render() {
       sorted.map(([n, k]) => `<button class="chip ${siteF === n ? 'on' : ''}" data-s="${esc(n)}">${esc(n)}<i>${k}</i></button>`).join('');
   }
   shown = base.filter(c => (!siteF || siteName(c) === siteF) &&
-    (!q || (c.name + ' ' + (c.tags || '') + ' ' + (c.fmt || '') + ' ' + (c.site || '')).toLowerCase().includes(q)));
-  for (const id of [...picked]) if (!all.concat(favs).some(c => c.id === id)) picked.delete(id);
-  $('count').textContent = tab === 'fav' ? favs.length + ' ★' : base.length + ' / ' + max;
+    (!q || (c.name + ' ' + (c.collection || '') + ' ' + (c.tags || '') + ' ' + (c.fmt || '') + ' ' + (c.site || '')).toLowerCase().includes(q)));
+  for (const id of picked) if (!library.some(c => c.id === id)) picked.delete(id);
+  $('count').textContent = tab === 'gif' || tab === 'video' ? base.length+' / '+max : '';
   $('meter').textContent = data.stats.count + ' clip' + (data.stats.count === 1 ? '' : 's') + ' · ' + mb(data.stats.bytes) + diskText;
-  document.body.classList.toggle('priv', !!S.privacy);
   document.body.classList.toggle('selmode', selMode);
   $('selBtn').classList.toggle('on', selMode);
   $('bulk').hidden = !selMode;
@@ -97,49 +257,15 @@ function render() {
     const n = shown.filter(c => picked.has(c.id)).length;
     $('bulkN').textContent = n + ' selected';
     const allFav = n && shown.filter(c => picked.has(c.id)).every(c => c.fav);
-    $('bFav').textContent = allFav ? '☆' : '★'; $('bFav').title = allFav ? 'Remove from favourites' : 'Favourite (never expire)';
+    $('bFav').classList.toggle('on', !!allFav); $('bFav').title = allFav ? 'Remove from favourites' : 'Favourite (never expire)';
     ['bFav', 'bKeep', 'bBasket', 'bZip', 'bPack', 'bDel'].forEach(k => { $(k).disabled = !n; });
   }
   if (kb >= shown.length) kb = shown.length - 1;
-  if (!shown.length) {
-    $('list').innerHTML = '<div class="empty"><b>' + (q ? 'Nothing matches “' + esc(q) + '”' : tab === 'fav' ? 'No favourites yet' : 'No ' + (tab === 'gif' ? 'GIFs' : 'videos') + ' yet') + '</b>' +
-      (q ? 'Try another word.' : tab === 'fav' ? 'Press ☆ on a clip to keep it here for good — favourites never expire and don\'t use slots.'
-        : 'Hover over any ' + (tab === 'gif' ? 'GIF, RedGifs post or silent loop' : 'reel or video') + ' and click “Copy”. Up to ' + max + ' are kept here.') + '</div>';
-  } else {
-    $('list').innerHTML = shown.map((c, i) => {
-      const soon = minsLeft(c) !== null && minsLeft(c) < 60;
-      return `
-      <div class="card ${c.selected ? 'sel' : ''} ${i === kb ? 'kb' : ''} ${picked.has(c.id) ? 'picked' : ''} ${moreOpen.has(c.id) ? 'showmore' : ''}" data-id="${esc(c.id)}" data-i="${i}">
-        <div class="thumb" draggable="true" title="${selMode ? 'Drag: all selected clips' : 'Click to watch · drag it into a chat, a folder or an app'}" style="${okThumb(c.thumb) ? `background-image:url('${c.thumb}')` : ''}"><span class="chk"></span>${okThumb(c.thumb) ? '' : I.film}${fmtLen(c.dur) ? `<span class="len">${fmtLen(c.dur)}</span>` : ''}${c.incog ? '<span class="pv" title="Copied in a private window — deleted when the last private window closes">🕶</span>' : ''}</div>
-        <div class="body">
-          <div class="top">
-            <input class="name" value="${esc(c.name)}" maxlength="80" spellcheck="false" title="Click to rename">
-            ${c.selected ? '<span class="pill">Will paste</span>' : ''}
-          </div>
-          <div class="meta" title="${esc(c.fmt)}"><b>${mb(c.size)}</b>${resLabel(c) ? ' · ' + resLabel(c) : ''} · ${esc(/gif/.test(c.mime) ? 'GIF' : c.kind === 'gif' ? 'MP4 loop' : 'video')}${c.converting ? ' · <span class="conv" title="Being converted to H.264 so every chat app plays it — pasting waits for it">converting…</span>' : ''} · ${left(c)}${c.sentN ? ` · <span class="sent" title="Pasted ${c.sentN}× — last into ${esc(c.sentTo)}">sent ${c.sentN}×</span>` : ''}</div>
-          ${tab === 'fav' ? `<input class="tags" value="${esc(c.tags)}" placeholder="tags (for search)…" spellcheck="false">` : ''}
-          <div class="actions">
-            <button class="ib go paste" title="Paste into the page you're on (Enter)">${I.play}<span class="lbl">Paste</span></button>
-            ${chat ? `<button class="ib send" title="Send to ${esc(chat.name)} — the chat you pasted into last">${I.send}</button>` : ''}
-            ${/^image\//.test(c.mime || '') ? '' : `<button class="ib mkgif" title="Make a GIF from this — all of it or a part (G)">${I.cut}<span class="lbl">GIF</span></button>`}
-            <button class="ib fav ${c.fav ? 'on' : ''}" title="${c.fav ? 'Remove from favourites' : 'Favourite: never expires, no slot used (F)'}">${I.star}</button>
-            ${c.fav ? '' : `<button class="ib pin ${c.expires ? '' : 'on'}" title="${c.expires ? "Keep (don't auto-delete)" : 'Kept — click to let it auto-delete again'}">${I.pin}</button>`}
-            ${soon ? `<button class="ib ext" title="Keep it 1 hour longer">${I.clock}+1h</button>` : ''}
-            <button class="ib bk ${basket.has(c.id) ? 'on' : ''}" title="${basket.has(c.id) ? 'Take it out of “To send”' : 'Put it in “To send” — paste several together later'}">${I.tray}</button>
-            <button class="ib save" title="Save to your computer">${I.save}</button>
-            ${c.src ? `<button class="ib open more" title="Open the original post">${I.open}</button><button class="ib plink more" title="Paste the original post's link instead of the file">${I.link}</button>` : ''}
-            ${c.fav ? '' : `<button class="ib mv more" title="Move to ${c.kind === 'gif' ? 'Videos' : 'GIFs'}">${I.swap}</button>`}
-            ${c.src || !c.fav ? `<button class="ib dots" title="More: ${c.src ? 'open the original post, paste its link, ' : ''}move to the other list">${I.dots}</button>` : ''}
-            <button class="ib del" title="Delete (Del) — you can undo">${I.del}</button>
-          </div>
-        </div>
-      </div>`;
-    }).join('');
-  }
+  drawCards(q);
   // the "To send" basket
   const bk = (data.basket || []);
   $('basketBar').hidden = !bk.length || selMode;
-  $('basketN').textContent = '📤 To send: ' + bk.length;
+  $('basketN').textContent = 'To send: ' + bk.length;
   $('bkSend').hidden = !chat;
   if (chat) {                                       // a long chat name is cut short ("…"), the full one is in the tooltip
     const s = document.createElement('span'); s.textContent = '→ ' + chat.name;
@@ -179,7 +305,7 @@ async function toggleFav(c) { await send({ type: 'fav', id: c.id, on: !c.fav });
 function setSel(on) { selMode = on; if (!on) { picked.clear(); lastPick = -1; } stopHover(); render(); }
 function togglePick(i, range) {
   const c = shown[i]; if (!c) return;
-  if (range && lastPick >= 0) { const [a, b] = [Math.min(lastPick, i), Math.max(lastPick, i)]; for (let k = a; k <= b; k++) picked.add(shown[k].id); }
+  if (range && lastPick >= 0 && lastPick < shown.length) { const [a, b] = [Math.min(lastPick, i), Math.max(lastPick, i)]; for (let k = a; k <= b; k++) picked.add(shown[k].id); }
   else if (picked.has(c.id)) picked.delete(c.id); else picked.add(c.id);
   lastPick = i; kb = i; render();
 }
@@ -201,7 +327,7 @@ $('bFav').onclick = async () => {
 $('bKeep').onclick = async () => {
   const list = pickedNow().filter(c => !c.fav); if (!list.length) return snack('Favourites are kept already');
   await send({ type: 'keep', ids: list.map(c => c.id), on: true }); setSel(false);
-  snack('📌 ' + list.length + ' kept — they won\'t auto-delete'); load();
+  snack('' + list.length + ' kept — they won\'t auto-delete'); load();
 };
 $('bPack').onclick = () => {
   const ids = pickedNow().map(c => c.id); if (!ids.length) return;
@@ -211,21 +337,9 @@ $('bZip').onclick = async () => {
   const list = pickedNow(); if (!list.length) return;
   $('bZip').disabled = true; snack('Packing ' + list.length + ' clip' + (list.length > 1 ? 's' : '') + '…');
   try {
-    const files = [], used = new Set();
-    for (const c of list) {
-      const blob = await ClipDB.getData(c.id); if (!blob) continue;
-      const ext = /gif/.test(blob.type || c.mime) ? 'gif' : /webm/.test(blob.type || c.mime) ? 'webm' : 'mp4';
-      const base = (c.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').trim().slice(0, 60) || 'clip';
-      let n = base, k = 2;
-      while (used.has((n + '.' + ext).toLowerCase())) n = base + ' (' + k++ + ')';
-      used.add((n + '.' + ext).toLowerCase());
-      files.push({ name: n + '.' + ext, blob });
-    }
-    if (!files.length) throw new Error('their files are gone');
+    const files = await clipFiles(list,S.downloadPattern);
     const zip = await ZipStore.write(files);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(zip); a.download = 'reel-catcher-clips-' + new Date().toISOString().slice(0, 10) + '.zip'; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 120000);
+    saveBlob(zip,'reel-catcher-clips-' + new Date().toISOString().slice(0,10) + '.zip');
     snack('⬇ Saved ' + files.length + ' clip' + (files.length > 1 ? 's' : '') + ' as one .zip (' + mb(zip.size) + ')');
     setSel(false);
   } catch (e) { snack('Could not save: ' + e.message); }
@@ -234,7 +348,7 @@ $('bZip').onclick = async () => {
 $('bBasket').onclick = async () => {
   const ids = pickedNow().map(c => c.id); if (!ids.length) return;
   const r = await send({ type: 'basket', op: 'add', ids, incog: await privP }); setSel(false);
-  snack('📤 ' + ids.length + ' in “To send” (' + ((r && r.basket) || []).length + ' in all) — paste them together in a chat'); load();
+  snack('' + ids.length + ' in “To send” (' + ((r && r.basket) || []).length + ' in all) — paste them together in a chat'); load();
 };
 // ---- send / the basket ----
 async function sendTo(ids) {
@@ -247,7 +361,7 @@ $('bkPaste').onclick = async () => {
 };
 $('bkSend').onclick = () => sendTo((data && data.basket) || []);
 $('bkClear').onclick = async () => { await send({ type: 'basket', op: 'clear', incog: await privP }); load(); };
-privP.then(p => send({ type: 'lastChat', incog: p })).then(r => { chat = r && r.ok ? r : null; lastSig = ''; load(); }).catch(() => {});
+privP.then(p => send({ type: 'lastChat', incog: p })).then(r => { chat = r && r.ok ? r : null; render(); }).catch(() => {});
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { siteF = b.dataset.s; kb = -1; render(); } });
 
 // ---------------- drag clips out: into a chat in a tab, a folder, the desktop or an app ----------------
@@ -259,8 +373,6 @@ async function warm(id) {
   if (b) { blobs.set(id, b); if (!urls.has(id)) urls.set(id, URL.createObjectURL(b)); }
   return b;
 }
-const fileName = (c, b) => ((c.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').trim().slice(0, 60) || 'clip') +
-  '.' + (/gif/.test(b.type || c.mime) ? 'gif' : /webm/.test(b.type || c.mime) ? 'webm' : 'mp4');
 $('list').addEventListener('pointerover', e => { const card = e.target.closest('.card'); if (card) warm(card.dataset.id); });
 $('list').addEventListener('dragstart', e => {
   const th = e.target.closest('.thumb'); if (!th) return;
@@ -268,13 +380,14 @@ $('list').addEventListener('dragstart', e => {
   const id = th.closest('.card').dataset.id;
   const list = selMode && picked.has(id) ? pickedNow() : shown.filter(c => c.id === id);
   const ready = list.filter(c => blobs.has(c.id));
-  if (!ready.length) { e.preventDefault(); list.forEach(c => warm(c.id)); return snack('One moment — loading the clip. Drag it again.'); }
+  if (!ready.length || ready.length !== list.length) { e.preventDefault(); list.forEach(c => warm(c.id)); return snack('One moment — loading the clip. Drag it again.'); }
   const dt = e.dataTransfer;
   dt.effectAllowed = 'copy';
-  for (const c of ready) { const b = blobs.get(c.id); try { dt.items.add(new File([b], fileName(c, b), { type: b.type || c.mime })); } catch (_) {} }
+  const usedNames = new Set();
+  for (const c of ready) { const b = blobs.get(c.id); try { dt.items.add(new File([b], clipFilename(c, b, S.downloadPattern, usedNames), { type: b.type || c.mime })); } catch (_) {} }
   // to a folder / the desktop / some apps: the browser saves the file there (one file: the first)
   const c0 = ready[0], b0 = blobs.get(c0.id);
-  try { dt.setData('DownloadURL', (b0.type || c0.mime) + ':' + fileName(c0, b0) + ':' + urls.get(c0.id)); } catch (_) {}
+  try { dt.setData('DownloadURL', (b0.type || c0.mime) + ':' + clipFilename(c0, b0, S.downloadPattern) + ':' + urls.get(c0.id)); } catch (_) {}
   dragging = ready.map(c => c.id);
 });
 let dragging = null;
@@ -286,9 +399,8 @@ $('list').addEventListener('dragend', e => {
 // ---------------- previews: muted on hover, with sound when the picture is clicked ----------------
 const urls = new Map();                         // clip id -> object URL of its file (for this popup's life)
 async function fileUrl(id) {
-  if (urls.has(id)) return urls.get(id);
-  const blob = await ClipDB.getData(id); if (!blob) return '';
-  const u = URL.createObjectURL(blob); urls.set(id, u); return u;
+  await warm(id);
+  return urls.get(id);
 }
 addEventListener('unload', () => urls.forEach(u => URL.revokeObjectURL(u)));
 const mediaEl = (c, u, full) => {
@@ -326,6 +438,12 @@ $('vX').onclick = closeViewer;
 $('viewer').addEventListener('click', e => { if (e.target === $('viewer')) closeViewer(); });
 $('vPaste').onclick = () => { if (viewing) pasteHere(viewing.id, 'paste'); };
 
+$('list').addEventListener('contextmenu', e => {
+  const card = e.target.closest('.card');
+  if (card && !selMode && !e.target.closest('input,.menu')) {
+    e.preventDefault(); openMenu(card,card.clip);
+  }
+});
 $('list').addEventListener('click', async e => {
   const card = e.target.closest('.card'); if (!card) return;
   const id = card.dataset.id, c = shown.find(x => x.id === id), i = +card.dataset.i;
@@ -336,9 +454,10 @@ $('list').addEventListener('click', async e => {
   const b = e.target.closest('.ib');
   if (!b) { kb = i; await send({ type: 'select', id }); return load(); }
   if (b.classList.contains('paste')) return pasteHere(id, 'paste');
+  if (b.classList.contains('dots')) return openMenu(card,c);
+  b.closest('.menu')?.hidePopover();
   if (b.classList.contains('send')) return sendTo([id]);
-  if (b.classList.contains('dots')) { if (moreOpen.has(id)) moreOpen.delete(id); else moreOpen.add(id); return render(); }
-  if (b.classList.contains('bk')) { const r = await send({ type: 'basket', op: 'toggle', ids: [id], incog: await privP }); if (r && r.ok) snack(r.basket.includes(id) ? '📤 In “To send” (' + r.basket.length + ')' : 'Taken out of “To send”'); return load(); }
+  if (b.classList.contains('bk')) { const r = await send({ type: 'basket', op: 'toggle', ids: [id], incog: await privP }); if (r && r.ok) snack(r.basket.includes(id) ? 'In “To send” (' + r.basket.length + ')' : 'Taken out of “To send”'); return load(); }
   if (b.classList.contains('plink')) return pasteHere(id, 'link');
   if (b.classList.contains('mkgif')) return makeGif(id);
   if (b.classList.contains('fav')) return toggleFav(c);
@@ -350,12 +469,7 @@ $('list').addEventListener('click', async e => {
   else if (b.classList.contains('save')) {
     const [m, blob] = await Promise.all([ClipDB.getMeta(id), ClipDB.getData(id)]);
     if (m && blob) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      const ext = /gif/.test(m.mime) ? '.gif' : /mp4/.test(m.mime) ? '.mp4' : '.webm';
-      a.download = ((m.name || '').replace(/[\\/:*?"<>|]+/g, '').trim() || (ext === '.gif' ? 'gif' : 'video')) + ext;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      saveBlob(blob,clipFilename(c,blob,S.downloadPattern));
       if (!m.fav && m.expires) await send({ type: 'keep', id, on: true });
     }
   }
@@ -376,6 +490,7 @@ $('list').addEventListener('focusout', async e => {
     if (e.target.classList.contains('name') && v) await send({ type: 'rename', id, name: v });
     if (e.target.classList.contains('tags')) await send({ type: 'tags', id, tags: v });
   }
+  e.target.value = e.target.defaultValue;
   load();
 });
 $('expList').addEventListener('click', async e => {
@@ -387,8 +502,8 @@ $('expList').addEventListener('click', async e => {
   else if (r && !r.ok) snack('Could not re-fetch: ' + r.reason);
   setTimeout(load, 600);
 });
-document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b && b.dataset.k) { tab = b.dataset.k; kb = -1; siteF = ''; render(); } });
-$('q').addEventListener('input', () => { kb = shown.length ? 0 : -1; render(); });
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b && b.dataset.k) { tab = b.dataset.k; kb = lastPick = -1; siteF = ''; render(); document.querySelector('main').scrollTop = 0; } });
+$('q').addEventListener('input', () => { tab = 'all'; siteF = ''; kb = 0; lastPick = -1; render(); document.querySelector('main').scrollTop = 0; });
 $('clear').onclick = async () => {
   const r = await send({ type: 'clear', incog: await privP });
   if (r && r.ids && r.ids.length) snack('Lists cleared (' + r.ids.length + ')', r.ids);
@@ -417,6 +532,7 @@ $('debug').onclick = async () => {
 
 // ---------------- keyboard ----------------
 document.addEventListener('keydown', async e => {
+  if (document.querySelector(':popover-open') || (e.target.closest('button,summary') && ['Enter',' '].includes(e.key))) return;
   if (viewing) { if (e.key === 'Escape') { e.preventDefault(); closeViewer(); } return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('q').focus(); $('q').select(); return; }
   if (selMode && !document.activeElement.matches('input,textarea,select')) {
@@ -435,11 +551,11 @@ document.addEventListener('keydown', async e => {
   if (inSearch && !/^(ArrowUp|ArrowDown|Enter|Escape)$/.test(e.key)) return;
   if (e.key === 'Escape' && inSearch && $('q').value) { e.preventDefault(); $('q').value = ''; render(); return; }
   if (!shown.length) return;
-  const c = shown[Math.max(0, kb)];
+  const c = shown[kb] || shown.find(x => x.selected) || shown[0];
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     kb = Math.max(0, Math.min(shown.length - 1, kb + (e.key === 'ArrowDown' ? 1 : -1)));
-    await send({ type: 'select', id: shown[kb].id }); await load();
+    await send({ type: 'select', id: shown[kb].id }); await load(); render();
     const el = document.querySelector('.card.kb'); if (el) el.scrollIntoView({ block: 'nearest' });
   } else if (e.key === 'Enter' && c) { e.preventDefault(); pasteHere(c.id, 'paste'); }
   else if (e.key === 'Delete' && c && !inSearch) { e.preventDefault(); del(c.id); }
@@ -455,7 +571,7 @@ function summary() {
   $('note').textContent = n.join(' ');
 }
 async function loadSettings() {
-  S = await chrome.storage.local.get(DEF);
+  S = await chrome.storage.local.get({...DEF,downloadPattern:DEFAULT_PATTERN});
   $('ttl').value = String(S.ttlMin);
   $('privacy').checked = !!S.privacy;
   $('afterPaste').value = ['keep', 'now', '10', '60'].includes(S.afterPaste) ? S.afterPaste : (S.oneShot ? 'now' : 'keep');
@@ -492,7 +608,7 @@ async function showUpdate() {
   $('upd').hidden = !on;
   if (!on) return;
   $('updText').textContent = 'Reel Catcher ' + updateInfo.version + ' is out (you have ' + chrome.runtime.getManifest().version + ')' + (updateInfo.notes ? ' — ' + updateInfo.notes : '');
-  $('updBtn').hidden = !updateInfo.url;
+  $('updBtn').hidden = !/^https:\/\//i.test(updateInfo.url);
   $('updBtn').onclick = () => chrome.tabs.create({ url: updateInfo.url });
 }
 // ---- "What's new" after an update (the background notes the version when the extension updates) ----
@@ -501,7 +617,7 @@ async function showNews() {
   const { newsFor } = await chrome.storage.local.get({ newsFor: '' });
   const v = chrome.runtime.getManifest().version;
   $('news').hidden = newsFor !== v;
-  if (newsFor === v) $('newsText').textContent = '🎉 Reel Catcher was updated to ' + v + '.';
+  if (newsFor === v) $('newsText').textContent = 'Reel Catcher was updated to ' + v + '.';
 }
 $('newsBtn').onclick = async () => { await chrome.storage.local.set({ newsFor: '' }); openNews(); };
 $('newsX').onclick = async () => { await chrome.storage.local.set({ newsFor: '' }); $('news').hidden = true; };
@@ -537,9 +653,6 @@ $('privacy').onchange = async () => { await save('privacy', $('privacy').checked
   $('kbwarn').hidden = false;
 })();
 $('kbBtn').onclick = () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }).catch(() => snack('Open your browser\'s Extensions page → Keyboard shortcuts'));
-try { if (localStorage.getItem('rcSettingsOpen') === '1') $('settings').open = true; } catch (_) {}
-$('settings').addEventListener('toggle', () => { try { localStorage.setItem('rcSettingsOpen', $('settings').open ? '1' : '0'); } catch (_) {} });
-
 // ---------------- copies running in the current tab ----------------
 let activeTab = null;
 async function running() {
@@ -554,10 +667,17 @@ $('cancelAll').onclick = async () => {
   if (activeTab) await chrome.tabs.sendMessage(activeTab.id, { type: 'cancelAll' }).catch(() => {});
   setTimeout(running, 400);
 };
-chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && (ch.clipKeys || ch.clipKeysPriv || ch.selId || ch.libRev || ch.basket)) load(); });
+chrome.storage.onChanged.addListener((ch, area) => {
+  if (area !== 'local') return;
+  if (ch.clipKeys || ch.clipKeysPriv || ch.selId || ch.libRev || ch.basket) load();
+  if (ch.downloadPattern || ch.privacy || ch.hookOff || ch.afterPaste || ch.ttlMin) loadSettings().then(render);
+});
 privP.then(p => { $('privNote').hidden = !p; });
 
 loadSettings().then(load);
 running();
-setInterval(load, 15000);
-setInterval(running, 1000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { load(); running(); }
+});
+setInterval(() => { if (!document.hidden) load(); }, 60000);
+setInterval(() => { if (!document.hidden) running(); }, 1500);

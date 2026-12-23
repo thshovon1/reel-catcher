@@ -45,14 +45,22 @@
   }
   async function init() {
     if (TAB) { $('back').hidden = false; $('backDone').hidden = false; }
-    const st = await chrome.storage.local.get({ gifEd: null, tgMode: false });
+    const st = await chrome.storage.local.get({ gifEd: null, tgMode: false, privacy: false });
     if (st.gifEd) set = Object.assign(set, st.gifEd);
     else if (st.tgMode) set.limit = 'tg';
     paintSegs();
-    try { [meta, blob] = await Promise.all([ClipDB.getMeta(ID), ClipDB.getData(ID)]); } catch (e) { return fail('Could not open the clip: ' + e.message); }
+    try {
+      meta = await ClipDB.getMeta(ID);
+      if (meta?.incog && !(await chrome.windows.getCurrent()).incognito) {
+        $('clipName').textContent = '';
+        return fail('Open this clip in its private window.');
+      }
+      if (meta && !meta.deletedAt && !meta.expiredAt) blob = await ClipDB.getData(ID);
+    } catch (e) { return fail('Could not open the clip: ' + e.message); }
     if (!blob || !meta) { $('clipName').textContent = ''; return fail('This clip is gone — it may have expired or been deleted. Copy the video again, then try once more.'); }
-    $('clipName').textContent = meta.name || 'Clip';
-    document.title = 'Make a GIF — ' + (meta.name || 'Clip');
+    const label = meta.incog || st.privacy ? 'Clip' : meta.name || 'Clip';
+    $('clipName').textContent = label;
+    document.title = 'Reel Studio — ' + label;
     if (/^image\//.test(blob.type || meta.mime || '')) return fail('This clip is already a GIF. The GIF maker works on videos — copy the video version to make a GIF from part of it.');
     url = URL.createObjectURL(blob);
     v.src = url;
@@ -74,7 +82,7 @@
     else { inT = 0; outT = 5; }
     v.currentTime = inT;
     ready = true;
-    render(); strip(); paintStudio(); estimate();
+    strip(); paintStudio(); estimate(); checkpoint();
   }
 
   // ---------------- the processing worker (size estimates run right here, in this tab) ----------------
@@ -125,10 +133,45 @@
   v.addEventListener('seeked', drawPh);
   function step(d) { if (!ready) return; rev = false; v.pause(); v.currentTime = clamp(v.currentTime + d, 0, dur); }
 
+  // Keep edit history in this page only. A drag or caption edit is one undo step.
+  const snapshots = [];
+  let cursor = -1;
+  function updateHistory() {
+    $('undo').disabled = cursor < 1;
+    $('redo').disabled = cursor + 1 >= snapshots.length;
+  }
+  function checkpoint() {
+    if (!ready) return;
+    const state = JSON.stringify({ inT, outT, fx, set });
+    if (snapshots[cursor] === state) return;
+    snapshots.splice(cursor + 1, Infinity, state);
+    if (snapshots.length > 80) snapshots.shift();
+    cursor = snapshots.length - 1;
+    updateHistory();
+  }
+  function restore(delta) {
+    if (drag || cdrag || !snapshots[cursor + delta]) return;
+    rev = false;
+    v.pause(); icon(false);
+    const state = JSON.parse(snapshots[cursor += delta]);
+    inT = state.inT; outT = state.outT;
+    Object.assign(fx, state.fx);
+    $('capText').value = fx.cap;
+    clearTimeout(capT);
+    if (set.side !== state.set.side || set.fps !== state.set.fps || set.limit !== state.set.limit) {
+      set = state.set;
+      saveSettings();
+    }
+    v.currentTime = inT;
+    paintStudio(); estimate(); updateHistory();
+  }
+  $('undo').onclick = () => restore(-1);
+  $('redo').onclick = () => restore(1);
+
   // ---------------- range ----------------
   function setIn(t) { inT = clamp(t, 0, Math.max(0, outT - 0.1)); afterRange(); }
   function setOut(t) { outT = clamp(t, inT + 0.1, dur); afterRange(); }
-  function afterRange() { render(); estimate(); }
+  function afterRange() { render(); estimate(); checkpoint(); }
   $('setIn').onclick = () => { setIn(v.currentTime); };
   $('setOut').onclick = () => { setOut(v.currentTime); };
   $('whole').onclick = () => { inT = 0; outT = dur; v.currentTime = 0; afterRange(); };
@@ -147,7 +190,11 @@
     const len = outT - inT, ol = outLen();
     $('len').textContent = len.toFixed(1) + ' s';
     if (Math.abs(ol - len) > 0.05) { const t = document.createElement('span'); t.className = 'fxtag'; t.textContent = ' → plays ' + ol.toFixed(1) + ' s'; $('len').appendChild(t); }
-    $('hIn').setAttribute('aria-valuetext', fmtT(inT)); $('hOut').setAttribute('aria-valuetext', fmtT(outT));
+    for (const [id, t] of [['hIn', inT], ['hOut', outT]]) {
+      $(id).setAttribute('aria-valuenow', t.toFixed(3));
+      $(id).setAttribute('aria-valuemax', dur);
+      $(id).setAttribute('aria-valuetext', fmtT(t));
+    }
     const lw = $('lenWarn');
     if (ol > MAXLEN + 0.05) lw.textContent = 'Too long — a GIF can play at most ' + MAXLEN + ' s. Make the part shorter' + (fx.boomerang || fx.speed < 1 ? ' (the effects make it longer)' : '') + '.';
     else if (ol > SOFT) lw.textContent = 'Long GIFs get big and blotchy — under ' + SOFT + ' s works best.';
@@ -162,7 +209,7 @@
   tl.addEventListener('pointerdown', e => {
     if (!ready || e.button !== 0) return;
     const h = e.target === $('hIn') ? 'in' : e.target === $('hOut') ? 'out' : 'seek';
-    drag = { h, playing: !v.paused };
+    drag = { h, playing: !v.paused || rev }; rev = false;
     v.pause();
     tl.setPointerCapture(e.pointerId);
     move(e);
@@ -177,10 +224,10 @@
     render();
   }
   tl.addEventListener('pointermove', move);
-  tl.addEventListener('pointerup', () => {
+  tl.addEventListener('lostpointercapture', () => {
     if (!drag) return;
     const d = drag; drag = null;
-    if (d.h !== 'seek') { v.currentTime = d.h === 'out' ? Math.max(inT, outT - 1.5) : inT; estimate(); }
+    if (d.h !== 'seek') { v.currentTime = d.h === 'out' ? Math.max(inT, outT - 1.5) : inT; estimate(); checkpoint(); }
     if (d.playing || d.h !== 'seek') v.play().catch(() => {});
   });
   ['hIn', 'hOut'].forEach(k => $(k).addEventListener('keydown', e => {
@@ -194,7 +241,7 @@
   // thumbnails along the timeline (taken from a second, hidden player)
   let stripRun = 0;
   async function strip() {
-    const run = ++stripRun, c = $('strip'), dpr = devicePixelRatio || 1;
+    const run = ++stripRun, c = $('strip'), dpr = Math.min(devicePixelRatio || 1, 2, 8192 / tl.clientWidth);
     const W = Math.round(tl.clientWidth * dpr), H = Math.round(tl.clientHeight * dpr);
     if (!W || !H || !v.videoWidth) return;
     c.width = W; c.height = H;
@@ -203,20 +250,59 @@
     const sv = document.createElement('video'); sv.muted = true; sv.preload = 'auto'; sv.src = url;
     await new Promise(r => { sv.onloadeddata = r; sv.onerror = r; setTimeout(r, 4000); });
     for (let i = 0; i < n && run === stripRun; i++) {
-      sv.currentTime = Math.min(dur - 0.05, (i + 0.5) * tw / W * dur);
+      sv.currentTime = Math.min(Math.max(0, dur - 0.05), (i + 0.5) * tw / W * dur);
       await new Promise(r => { sv.onseeked = r; setTimeout(r, 1500); });
       try { ctx.drawImage(sv, i * tw, 0, tw, H); } catch (_) {}
     }
     sv.removeAttribute('src'); sv.load();
   }
   let rsT = 0;
-  addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(strip, 300); });
+  function scheduleStrip() {
+    stripRun++;
+    clearTimeout(rsT);
+    rsT = setTimeout(strip, 220);
+  }
+  addEventListener('resize', scheduleStrip);
+  $('zoom').oninput = () => {
+    const z = +$('zoom').value, scroller = $('scroll');
+    $('zoomValue').value = z + '×';
+    tl.style.width = (100 * z) + '%';
+    scroller.scrollLeft = tl.clientWidth * (dur ? v.currentTime / dur : 0) - scroller.clientWidth / 2;
+    scheduleStrip();
+  };
 
   // ---------------- settings ----------------
+  function selectSegment(id, action) {
+    $(id).addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (button) action(button.dataset.v);
+    });
+  }
+  function paintSegment(id, selected) {
+    for (const b of $(id).querySelectorAll('button')) {
+      const active = selected(b.dataset.v);
+      b.classList.toggle('on', active);
+      b.setAttribute('aria-pressed', active);
+    }
+  }
   const SEGS = { sizeSeg: 'side', fpsSeg: 'fps', limSeg: 'limit' };
+  const presets = {
+    compact: { side: 320, fps: 10, limit: 'tg' },
+    balanced: { side: 480, fps: 15, limit: '15' },
+    detail: { side: 800, fps: 20, limit: '30' }
+  };
+  function saveSettings() {
+    paintSegs();
+    chrome.storage.local.set({ gifEd: set }).catch(() => {});
+  }
+  $('preset').onchange = e => {
+    set = { ...presets[e.target.value] };
+    saveSettings(); estimate(); checkpoint();
+  };
   function paintSegs() {
-    for (const [seg, k] of Object.entries(SEGS))
-      for (const b of $(seg).querySelectorAll('button')) b.classList.toggle('on', String(set[k]) === b.dataset.v);
+    $('preset').value = Object.keys(presets).find(key =>
+      Object.values(SEGS).every(field => presets[key][field] === set[field])) || '';
+    for (const [seg, key] of Object.entries(SEGS)) paintSegment(seg, val => String(set[key]) === val);
     paintDims();
   }
   function paintDims() {
@@ -227,25 +313,24 @@
     const [w, h] = evenSize(sw, sh, +set.side);
     d.textContent = '→ ' + w + '×' + h + (w >= sw ? ' (full size)' : '');
   }
-  for (const [seg, k] of Object.entries(SEGS)) $(seg).addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    set[k] = k === 'limit' ? b.dataset.v : +b.dataset.v;
-    paintSegs();
-    try { chrome.storage.local.set({ gifEd: set }); } catch (_) {}
-    estimate();
+  for (const [seg, k] of Object.entries(SEGS)) selectSegment(seg, value => {
+    set[k] = k === 'limit' ? value : +value;
+    saveSettings(); estimate(); checkpoint();
   });
 
   // ---------------- clip studio ----------------
   function paintStudio() {
-    const on = (seg, val) => { for (const b of $(seg).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === val); };
-    on('cropSeg', fx.aspect ? String(fx.aspect) : ''); on('speedSeg', String(fx.speed)); on('capPos', fx.capPos); on('capSize', fx.capSize);
-    for (const b of $('fxSeg').querySelectorAll('button')) b.classList.toggle('on', !!fx[b.dataset.v]);
+    paintSegment('cropSeg', val => +val === fx.aspect);
+    paintSegment('speedSeg', val => +val === fx.speed);
+    paintSegment('capPos', val => val === fx.capPos);
+    paintSegment('capSize', val => val === fx.capSize);
+    paintSegment('fxSeg', key => !!fx[key]);
     $('cropHint').textContent = cropRect() ? 'drag the frame on the video to choose what stays' : '';
     $('fxHint').textContent = fx.speed !== 1 || fx.boomerang ? (fx.mute ? '' : '“Save part as video” has no sound with these') : fx.mute ? 'video part without sound' : '';
     v.playbackRate = fx.speed;
     const sm = $('cut').querySelector('small');       // does the video part keep its sound with these effects?
     if (sm) sm.textContent = fx.mute || fx.speed !== 1 || fx.boomerang ? 'MP4 · no sound' : 'MP4 · sound';
-    overlay(); paintDims(); render();
+    overlay(); render();
   }
   // the crop frame and the caption, drawn over the playing video
   function overlay() {
@@ -279,15 +364,32 @@
     fx.cx = clamp(cdrag.cx + dx, c.w / 2, 1 - c.w / 2); fx.cy = clamp(cdrag.cy + dy, c.h / 2, 1 - c.h / 2);
     overlay();
   });
-  $('cropBox').addEventListener('pointerup', () => { const d = cdrag; cdrag = null; if (d && !d.moved) toggle(); });
-  const studioChanged = () => { paintStudio(); estimate(); };
-  $('cropSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fx.aspect = +b.dataset.v || 0; fx.cx = fx.cy = 0.5; studioChanged(); });
-  $('speedSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fx.speed = +b.dataset.v || 1; studioChanged(); });
-  $('fxSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fx[b.dataset.v] = !fx[b.dataset.v]; if (b.dataset.v === 'boomerang' && !fx.boomerang) rev = false; studioChanged(); });
-  $('capPos').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fx.capPos = b.dataset.v; paintStudio(); });
-  $('capSize').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fx.capSize = b.dataset.v; paintStudio(); });
+  $('cropBox').addEventListener('lostpointercapture', () => {
+    const d = cdrag; cdrag = null;
+    if (d?.moved) { estimate(); checkpoint(); }
+    else if (d) toggle();
+  });
+  const effects = {
+    cropSeg(value) { fx.aspect = +value; fx.cx = fx.cy = 0.5; },
+    speedSeg(value) { fx.speed = +value; },
+    fxSeg(key) {
+      fx[key] = !fx[key];
+      if (key === 'boomerang' && !fx.boomerang) rev = false;
+    },
+    capPos(value) { fx.capPos = value; },
+    capSize(value) { fx.capSize = value; }
+  };
+  for (const [id, change] of Object.entries(effects)) selectSegment(id, value => {
+    change(value); paintStudio(); estimate(); checkpoint();
+  });
   let capT = 0;
-  $('capText').addEventListener('input', () => { fx.cap = $('capText').value; overlay(); clearTimeout(capT); capT = setTimeout(estimate, 700); });
+  $('capText').addEventListener('change', checkpoint);
+  $('capText').addEventListener('input', () => {
+    fx.cap = $('capText').value;
+    overlay(); clearTimeout(capT);
+    if (ready) $('undo').disabled = false;
+    capT = setTimeout(estimate, 350);
+  });
 
   // ---------------- size estimate ----------------
   let estT = 0, estJob = null, estSeq = 0;
@@ -295,6 +397,8 @@
   function estimate() {
     if (!ready) return;
     clearTimeout(estT);
+    const my = ++estSeq;
+    if (estJob) { cancelWork(estJob); estJob = null; }
     const e = $('est');
     e.textContent = '';
     const sp = document.createElement('span'); sp.className = 'spin';
@@ -302,8 +406,6 @@
     e.append(sp, t);
     if (outLen() > MAXLEN + 0.05) { e.textContent = ''; return; }
     estT = setTimeout(async () => {
-      if (estJob) cancelWork(estJob);
-      const my = ++estSeq;
       const p = work({ op: 'estimate', blob, opts: opts() });
       estJob = 'w' + wseq;
       const r = await p;
@@ -329,7 +431,7 @@
   async function make(mode) {
     const video = mode === 'video';                // the chosen part as an MP4 instead of a GIF
     if (!ready || busy || $(video ? 'cut' : 'make').disabled) return;
-    v.pause();
+    rev = false; v.pause(); icon(false);
     $('err').style.display = 'none'; $('done').style.display = 'none';
     const job = (video ? 'cut-' : 'gif-') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     busy = { job, video };
@@ -400,7 +502,11 @@
   // ---------------- keyboard ----------------
   addEventListener('keydown', e => {
     if (e.target.matches && e.target.matches('input')) { if (e.key === 'Enter') e.target.blur(); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.matches('select')) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key)) {
+      e.preventDefault(); restore(e.shiftKey || e.key.toLowerCase() === 'y' ? 1 : -1); return;
+    }
+    if (!ready || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
     if (k === ' ' && !(e.target.matches && e.target.matches('button'))) { e.preventDefault(); toggle(); }
     else if (k === 'i' || k === 'I') setIn(v.currentTime);

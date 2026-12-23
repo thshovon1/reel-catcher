@@ -41,6 +41,7 @@
     [document, 'contextmenu', e => { B.ctxTarget = first(e); B.ctxX = e.clientX; B.ctxY = e.clientY; load(); }],
     [document, 'focusin', e => { const el = first(e); if (isEditable(el)) B.lastEditable = el; load(); }],
     [window, 'keydown', e => {
+      if (!e.isTrusted) return;
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyG') {   // Alt+G as the very first key
         e.preventDefault(); e.stopImmediatePropagation(); B.pending.push({ msg: { type: '__picker' } });
       } else if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyC' && !e.repeat) {   // Alt+Shift+C: copy and send

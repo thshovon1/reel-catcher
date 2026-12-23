@@ -9,6 +9,7 @@
     : /(^|\.)(facebook\.com|messenger\.com|fb\.watch)$/.test(HOST) ? 'fb'
     : /(^|\.)(youtube\.com|youtu\.be)$/.test(HOST) ? 'yt'
     : /(^|\.)(reddit\.com|redd\.it)$/.test(HOST) ? 'reddit'
+    : /(^|\.)hotplot\.ai$/.test(HOST) ? 'hotplot'
     : /(^|\.)redgifs\.com$/.test(HOST) ? 'redgifs'
     : /(^|\.)(twitter\.com|x\.com)$/.test(HOST) ? 'x'
     : /(^|\.)telegram\.org$/.test(HOST) ? 'tg' : 'other';
@@ -84,79 +85,93 @@
   let host = null, shadow, btn, fbtn, gbtn, jobsBox, toastEl, toastMsg, toastActs;
   const CSS = `
     :host{all:initial}
-    *{box-sizing:border-box;font:600 12px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-    .btn,.fbtn,.gbtn{position:fixed;display:none;pointer-events:auto;padding:6px 10px;color:#fff;background:rgba(20,20,20,.86);
-      border:1px solid rgba(255,255,255,.32);border-radius:8px;cursor:pointer;white-space:nowrap;user-select:none;touch-action:none;
-      box-shadow:0 2px 10px rgba(0,0,0,.35)}
-    .fbtn,.gbtn{padding:6px 8px}
-    .btn:hover,.fbtn:hover,.gbtn:hover{background:rgba(35,35,35,.95)}
-    .btn.done{background:rgba(22,101,52,.92);border-color:rgba(134,239,172,.5)}
-    .btn.drag{cursor:grabbing;opacity:.85;outline:2px dashed #fd8a1e}
+    *{box-sizing:border-box;font:600 12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    button{cursor:pointer;transition:background-color .14s,border-color .14s,box-shadow .14s}
+    button:focus-visible{outline:2px solid #b6aeff;outline-offset:2px}
+    .btn,.fbtn,.gbtn{position:fixed;display:none;pointer-events:auto;height:32px;padding:0 11px;color:#fff;
+      background:#10131df2;border:1px solid #ffffff38;border-radius:10px;white-space:nowrap;user-select:none;touch-action:none;
+      box-shadow:0 3px 12px #0004;backdrop-filter:blur(12px)}
+    .btn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 7px 1px 0;
+      background:var(--dot,#af9bff);box-shadow:0 0 0 3px #ffffff0c}
+    .btn.done{background:#0c352cfa;border-color:#51cfa78c;--dot:#50dcaf!important}
+    .btn.drag{cursor:grabbing;opacity:.85;outline:2px dashed #b6aeff}
+    .fbtn{width:34px;padding:0}.fbtn svg{display:block;margin:auto}
+    .btn:hover,.fbtn:hover,.gbtn:hover{background:#282444;border-color:#b6aeff}
+    @keyframes rise{from{opacity:0;translate:0 4px}}
+    @media(prefers-reduced-motion:no-preference){.pick,.job,.toast,.btn,.fbtn,.gbtn{animation:rise .16s ease-out}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
     .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:min(620px,90vw);padding:10px 12px 10px 16px;color:#fff;
-      background:rgba(20,20,20,.95);border-radius:10px;font-weight:500;font-size:13px;line-height:1.4;display:none;pointer-events:none;
+      background:#141721fa;border-radius:10px;font-weight:500;font-size:13px;line-height:1.4;display:none;pointer-events:none;
       box-shadow:0 4px 18px rgba(0,0,0,.35);align-items:center;gap:10px}
     .toast.act{pointer-events:auto}
     .toast .acts{display:flex;gap:6px;flex:none}
     .toast button{border:0;border-radius:7px;padding:5px 10px;color:#fff;background:rgba(255,255,255,.16);cursor:pointer;font-weight:700}
     .toast button:hover{background:rgba(255,255,255,.28)}
-    .toast button.pri{background:linear-gradient(90deg,#e1306c,#fd8a1e)}
+    .toast button.pri{background:#6550cc}
     .jobs{position:fixed;right:14px;bottom:74px;display:flex;flex-direction:column-reverse;gap:6px;pointer-events:none;max-width:min(360px,80vw)}
-    .job{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 11px;color:#fff;background:rgba(20,20,20,.94);
-      border-radius:10px;box-shadow:0 3px 14px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
+    .job{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:11px 10px 11px 14px;color:#fff;background:#141721fa;
+      width:min(320px,80vw);border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
     .job .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
     .job .t b{font-weight:700}
     .job .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden}
-    .job .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e1306c,#fd8a1e);transition:width .2s}
-    .x{flex:none;border:0;border-radius:7px;padding:4px 9px;color:#fff;background:#d93025;cursor:pointer;font-weight:700}
-    .x:hover{background:#ef4136}
+    .job .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9587ff,#60c4ff);transition:width .2s}
+    .x{flex:none;border:0;border-radius:7px;padding:4px 9px;color:#fff;background:#702438;cursor:pointer;font-weight:700}
+    .x:hover{background:#9c2946}
     .all{pointer-events:auto;align-self:flex-end;border:0;border-radius:7px;padding:4px 9px;color:#fff;background:rgba(217,48,37,.9);cursor:pointer}
     .pick{position:fixed;display:none;pointer-events:auto;width:min(440px,94vw);max-height:min(420px,70vh);flex-direction:column;
-      background:#17181c;color:#f1f2f4;border:1px solid #31343c;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);overflow:hidden}
-    .pick .top{display:flex;gap:8px;align-items:center;padding:10px 10px 8px}
-    .pick input{flex:1;min-width:0;background:#212329;color:#f1f2f4;border:1px solid #31343c;border-radius:9px;padding:7px 10px;font-weight:500;outline:none}
-    .pick input:focus{border-color:#e1306c}
+      background:#10131c;color:#f1f2f4;border:1px solid #343a49;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);overflow:hidden}
+    .pick .top{display:flex;gap:6px;align-items:center;padding:12px 10px;flex-wrap:wrap}
+    .pick input{flex:1 1 120px;min-width:0;background:#1d2230;color:#f1f2f4;border:1px solid #343a49;border-radius:9px;padding:7px 10px;font-weight:500;outline:none}
+    .pick input:focus{border-color:#a99cff}
     .pick .tabs{display:flex;gap:4px}
-    .pick .tab{border:0;border-radius:8px;padding:6px 9px;background:#212329;color:#9aa0ab;cursor:pointer}
-    .pick .tab.on{color:#fff;background:linear-gradient(90deg,#e1306c,#fd8a1e)}
+    .pick .tab{border:0;border-radius:8px;padding:6px 9px;background:#1d2230;color:#b3bcd1;cursor:pointer}
+    .pick .tab.on{color:#fff;background:#6550cc}
     .pick .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:2px 10px 10px;overflow-y:auto}
-    .pick .tile{position:relative;border:2px solid transparent;border-radius:10px;background:#212329 center/cover no-repeat;height:110px;cursor:pointer;overflow:hidden}
-    .pick .tile.sel{border-color:#e1306c}
+    .pick .tile{position:relative;border:2px solid transparent;border-radius:10px;background:#1d2230 center/cover no-repeat;height:110px;cursor:pointer;overflow:hidden;transition:border-color .14s}
+    .pick .tile:hover{border-color:#757c96}.pick .tile.sel{border-color:#a99cff;box-shadow:0 0 0 2px #a99cff29}
     .pick .tile .n{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;font-weight:600;font-size:11px;color:#fff;
       background:linear-gradient(transparent,rgba(0,0,0,.85));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .pick .tile .k{position:absolute;top:5px;left:5px;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.65);font-size:10px}
     .pick .tile canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
     .pick .tile canvas.anim{z-index:1}
     .pick .tile .n,.pick .tile .k,.pick .tile .d{z-index:2}
-    .pick .tile.mk{border-color:#fd8a1e}
-    .pick .tile .m{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#fd8a1e;color:#fff;
+    .pick .tile.mk{border-color:#60c4ff}
+    .pick .tile .m{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#60c4ff;color:#11131f;
       display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.4)}
     .pick .tile .sh{position:absolute;right:5px;top:24px;padding:1px 5px;border-radius:5px;background:rgba(22,101,52,.9);font-size:10px;z-index:2}
     .pick .tab.bk{display:none} .pick .tab.bk.has{display:block}
     .pick .tile .d{position:absolute;top:5px;right:5px;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.65);font-size:10px}
     .pick.priv .tile:not(:hover){filter:blur(9px) saturate(.6)}
-    .pick .empty{padding:24px 14px;text-align:center;color:#9aa0ab;font-weight:500}
+    .pick .empty{grid-column:1/-1;padding:24px 14px;text-align:center;color:#b3bcd1;font-weight:500}
     .cover{position:fixed;display:none;pointer-events:auto;overflow:hidden;background:#000;border-radius:4px}
     .cover canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:brightness(.55) blur(1px)}
     .cover .in{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;
       color:#fff;text-align:center;min-width:160px;padding:12px 16px;border-radius:12px;background:rgba(20,20,20,.72)}
-    .cover .ring{width:46px;height:46px;border-radius:50%;background:conic-gradient(#fd8a1e var(--p,0%),rgba(255,255,255,.18) 0);
+    .cover .ring{width:46px;height:46px;border-radius:50%;background:conic-gradient(#60c4ff var(--p,0%),rgba(255,255,255,.18) 0);
       -webkit-mask:radial-gradient(circle 17px,transparent 98%,#000);mask:radial-gradient(circle 17px,transparent 98%,#000)}
     .cover .lab{font-weight:600;font-size:12px}
     .cover button{border:0;border-radius:7px;padding:4px 10px;color:#fff;background:rgba(255,255,255,.18);cursor:pointer;font-weight:700}
-    .pick .hint{padding:6px 10px 9px;color:#9aa0ab;font-weight:500;font-size:11px;border-top:1px solid #26282e}
+    .pick .hint{padding:6px 10px 9px;color:#b3bcd1;font-weight:500;font-size:11px;border-top:1px solid #26282e}
   `;
   function ui() {
     if (!host) {
       host = document.createElement('reel-catcher-ui');
       host.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none';
-      shadow = host.attachShadow({ mode: 'open' });
+      shadow = host.attachShadow({ mode: 'closed' });
       const st = document.createElement('style'); st.textContent = CSS; shadow.appendChild(st);
       const mk = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; if (txt) e.textContent = txt; shadow.appendChild(e); return e; };
-      btn = mk('button', 'btn', '📋 Copy video');
-      fbtn = mk('button', 'fbtn', '🖼'); fbtn.title = 'Copy this frame as a picture (paste anywhere with Ctrl+V)';
-      gbtn = mk('button', 'gbtn', '✂ GIF'); gbtn.title = 'Make a GIF from part of this video (opens the GIF maker)';
+      btn = mk('button', 'btn', 'Copy video');
+      fbtn = mk('button', 'fbtn');
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('width', '16'); icon.setAttribute('height', '16'); icon.setAttribute('viewBox', '0 0 24 24');
+      const camera = document.createElementNS(icon.namespaceURI, 'path');
+      camera.setAttribute('d', 'M3 6h4l2-3h6l2 3h4q1 0 1 2v11q0 1-1 1H3q-1 0-1-1V8q0-2 1-2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0');
+      camera.setAttribute('fill', 'none'); camera.setAttribute('stroke', 'currentColor'); camera.setAttribute('stroke-width', '1.8');
+      icon.append(camera); fbtn.append(icon); fbtn.setAttribute('aria-label', 'Copy frame');
+      fbtn.title = 'Copy this frame as a picture (paste anywhere with Ctrl+V)';
+      gbtn = mk('button', 'gbtn', 'GIF'); gbtn.title = 'Make a GIF from part of this video (opens the GIF maker)';
       jobsBox = mk('div', 'jobs');
-      toastEl = mk('div', 'toast');
+      toastEl = mk('div', 'toast'); toastEl.setAttribute('role', 'status');
       toastMsg = document.createElement('div'); toastActs = document.createElement('div'); toastActs.className = 'acts';
       toastEl.append(toastMsg, toastActs);
       wireButton();
@@ -207,7 +222,7 @@
       this.lab = document.createElement('div');
       const bar = document.createElement('div'); bar.className = 'bar'; this.bar = document.createElement('i'); bar.appendChild(this.bar);
       t.append(this.lab, bar);
-      const x = document.createElement('button'); x.className = 'x'; x.title = 'Cancel this copy'; x.textContent = '✕ Cancel';
+      const x = document.createElement('button'); x.className = 'x'; x.title = 'Cancel this task'; x.textContent = 'Cancel';
       keepFocus(x);
       x.addEventListener('click', e => { e.stopPropagation(); this.cancel(); });
       p.append(t, x);
@@ -233,7 +248,7 @@
       if (this.cancelled) return;
       this.cancelled = true; this.ctl.abort();
       this.hooks.forEach(f => { try { f(); } catch (_) {} });
-      send({ type: 'abort', job: this.id }).catch(() => {});
+      send(this === pendingPaste ? { type: 'cancelFit', token: this.id } : { type: 'abort', job: this.id }).catch(() => {});
       this.set('Cancelling…');
     }
     end() {
@@ -458,10 +473,17 @@
 
   // ---- fingerprint (to spot a clip you already copied) and the original post's link ----
   const stripQ = u => { try { const x = new URL(u, location.href); return x.origin + x.pathname; } catch (_) { return String(u); } };
+  function hotplotEpisode(el) {
+    if (SITE !== 'hotplot' || !TOP || !el || el.tagName !== 'VIDEO') return '';
+    const match = location.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?watch\/([a-z0-9-]+)\/?$/i);
+    return match && document.querySelectorAll('video').length === 1 ? match[1] : '';
+  }
   function rawKey(t) {
     if (t.type === 'rg') return 'rg:' + (t.rg.id || t.rg.url);
     const el = t.el;
     if (t.type === 'img') return 'img:' + stripQ(el.currentSrc || el.src);
+    const episode = hotplotEpisode(el);
+    if (episode) return 'hotplot:' + episode;
     const rg = rgIdOfPlayer(el);
     if (rg) return 'rg:' + rg;
     const http = mediaUrlsOf(el).find(u => /^https?:/.test(u));
@@ -529,6 +551,7 @@
     return k;
   }
   function sourceOf(t, rgId) {
+    if (hotplotEpisode(t.el)) return location.origin + location.pathname;
     if (rgId || (t.type === 'rg' && t.rg.id)) return 'https://www.redgifs.com/watch/' + (rgId || t.rg.id);
     if (t.type === 'rg' && t.rg.url) return t.rg.url;
     const post = closestDeep(t.el, 'shreddit-post');
@@ -551,8 +574,8 @@
     if (k && known.has(k)) { btn.textContent = '✓ Copied'; btn.classList.add('done'); btn.title = 'Already in Reel Catcher — click to select it for pasting'; return; }
     if (!k) keyOfTarget(curT).then(() => { if (curT && rawKey(curT) === raw) setLabel(); }).catch(() => {});
     const dt = curT.type === 'video' && dots.get(curT.el), dot = dt && dt.s && DOT[dt.s];
-    btn.textContent = (dot ? dot[0] + ' ' : '') + (isGif ? 'Copy GIF' : 'Copy video') + (dt && dt.s === 'partial' ? ' · ' + dt.pct + '%' : '');
-    if (!dot) btn.textContent = '📋 ' + btn.textContent;
+    btn.textContent = (isGif ? 'Copy GIF' : 'Copy video') + (dt && dt.s === 'partial' ? ' · ' + dt.pct + '%' : '');
+    btn.style.setProperty('--dot', dot ? dot[0] : '#af9bff');
     btn.title = (dot ? dot[1] + '\n' : '') + 'Click to copy · Shift+click: copy as a GIF · Ctrl+click: record in real time · drag: move this button';
     if (curT.type === 'video' && !dragging) refreshDot(curT);
   };
@@ -734,8 +757,7 @@
         } catch (_) { bridgeOff(); }
       }
     }
-    if (r.size > 4 * 1048576) showToast('Preparing ' + (r.size / 1048576).toFixed(1) + ' MB…', 20000);
-    return { blob: new Blob([await pullBig(r.big, r.size)], { type: mime }), how: 'pieces' };
+    return { blob: new Blob([await pullBig(r.big, r.size, pendingPaste)], { type: mime }), how: 'pieces' };
   }
 
   async function bgBytes(url, range, job) {
@@ -1196,7 +1218,9 @@
       const post = closestDeep(el, 'shreddit-post');
       const tweet = closestDeep(el, 'article');
       const tt = tweet && tweet.querySelector('[data-testid="tweetText"]');
-      if (post && post.getAttribute('post-title')) t = post.getAttribute('post-title');
+      const heading = hotplotEpisode(el) && document.querySelector('h1');
+      if (heading && heading.textContent.trim()) t = heading.textContent;
+      else if (post && post.getAttribute('post-title')) t = post.getAttribute('post-title');
       else if (tt && tt.innerText.trim()) t = tt.innerText;
       else { const og = document.querySelector('meta[property="og:title"]'); t = (og && og.content) || document.title || ''; }
       t = t.replace(/^\(\d+\)\s*/, '').replace(/\s*[|•·]\s*(Facebook|Instagram.*|Meta)\s*$/i, '')
@@ -1281,6 +1305,9 @@
     const pl = await step('playlist', () => fromPlaylist(el, job));
     if (pl && pl.blob) return pl.blob;
     if (pl && pl.reason && !/no stream playlist|no playlist support/.test(pl.reason)) why.push(pl.reason);
+    if (SITE === 'hotplot' && pl && pl.reason === 'stream is encrypted') {
+      throw new Error('Instant copy unavailable (HotPlot serves this episode as an encrypted stream)');
+    }
     if (seg && seg.need && seg.need.length) {      // last resort: make the player load what it hasn't yet
       const fill = await step('player-fill', () => fromSegments(el, job));
       if (fill instanceof Blob) return fill;
@@ -1516,9 +1543,9 @@
 
   // ---- the dot on the copy button: 🟢 the player has it all · 🔵 can be downloaded directly · 🟡 part loaded · 🔴 will record
   const dots = new WeakMap();
-  const DOT = { full: ['🟢', 'Fully loaded — copies instantly'], direct: ['🔵', 'Can be downloaded directly — copies in seconds'],
-    partial: ['🟡', 'Only part is loaded — the rest has to load first (or let it play to the end)'],
-    none: ['🔴', 'Nothing captured from this player — it will be recorded (plays once in real time)'] };
+  const DOT = { full: ['#48daaa', 'Fully loaded — copies instantly'], direct: ['#60c4ff', 'Can be downloaded directly — copies in seconds'],
+    partial: ['#fbc669', 'Only part is loaded — the rest has to load first (or let it play to the end)'],
+    none: ['#ff8695', 'Nothing captured from this player — it will be recorded (plays once in real time)'] };
   function hookStatus(v) {
     return new Promise(res => {
       const id = Math.random().toString(36).slice(2);
@@ -1668,11 +1695,12 @@
     const t = wantMime.split('/')[0];
     return a.includes(t + '/*') || a.includes(t + '/') || (wantMime === 'image/gif' && a.includes('.gif')) || (t === 'video' && a.includes('mp4'));
   };
-  function findInput(target) {
+  function findInput(target, scope) {
     let n = target;
     while (n && n.querySelectorAll) {
       const list = [...n.querySelectorAll('input[type="file"]')].filter(acceptsFile);
-      if (list.length) return list[0];
+      if (list.length) return scope && list.length > 1 ? null : list[0];
+      if (n === scope) break;
       n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
     }
     return null;
@@ -1727,16 +1755,45 @@
     return { ok: true };
   }
 
-  let fitToastJob = null;
+  let pendingPaste = null;
+  // Recheck the document and composer just before attaching, even for an already-cached file.
+  function pasteDestination(fromMenu) {
+    const target = pasteTarget(fromMenu), href = location.href, initialFocus = deepActive();
+    const scope = target?.closest('[role="dialog"],form,[role="main"],main');
+    const check = () => {
+      const focus = deepActive();
+      if (location.href !== href || !target?.isConnected || pasteTarget(fromMenu) !== target ||
+          (fromMenu && focus !== initialFocus && focus !== target && isEditable(focus)) ||
+          (scope && !scope.contains(target)) || (SITE === 'fb' && !visible(target))) {
+        throw new Error('The destination changed. Select the intended chat and paste again.');
+      }
+    };
+    return { target, check, scope };
+  }
   // every paste is noted in the Debug report too (where it went, what the page did with it)
   // ids: several clips at once (one message with all of them — Telegram makes an album) · o.force: paste even if
   // this clip was sent to this chat before · o.basket: the "To send" basket is being pasted (emptied after)
   async function paste(mode, fromMenu, id, ids, o = {}) {
     const L = { at: new Date().toISOString(), site: SITE, host: HOST, target: 'paste (' + mode + (ids && ids.length > 1 ? ' ×' + ids.length : '') + ')', steps: [], t0: Date.now() };
+    if (pendingPaste) return { ok: false, reason: 'A paste is already in progress' };
+    const run = pendingPaste = new Job(SITE === 'fb' ? 'Facebook / Messenger' : 'Paste');
+    // Skip the progress UI on fast, local pastes.
+    run.pill.style.display = 'none';
+    const delay = setTimeout(() => { run.pill.style.display = ''; if (run.text === 'Starting…') run.set('Preparing clip'); }, 400);
+    const items = [];
     let res;
-    try { res = await pasteNow(mode, fromMenu, id, L, ids, o); return res; }
-    catch (e) { res = { ok: false, reason: e.message }; throw e; }
-    finally {
+    try {
+      res = await pasteNow(mode, fromMenu, id, L, ids, o, run, items);
+      return res;
+    } catch (e) {
+      const reason = run.cancelled || isCancel(e) ? 'Paste cancelled' : 'Paste stopped. ' + e.message;
+      toast(reason, 6000);
+      res = { ok: false, reason };
+      return res;
+    } finally {
+      clearTimeout(delay);
+      run.end(); pendingPaste = null;
+      for (const { r } of items) if (r.big) send({ type: 'drop', big: r.big }).catch(() => {});
       L.ms = Date.now() - L.t0; delete L.t0;
       if (res && res.ok) L.result = { kind: 'pasted', size: L.size || 0, info: res.how || 'ok' }; else L.error = (res && res.reason) || 'failed';
       if (!S.noMeta) L.page = location.origin + location.pathname;
@@ -1745,28 +1802,35 @@
   }
   const fileBase = (c, ext) => (c.name || '').replace(/[^\x20-\x7E]/g, '').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 50) || (ext === 'gif' ? 'image' : 'video');
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
-  async function pasteNow(mode, fromMenu, id, L, ids, o) {
-    const target = pasteTarget(fromMenu);
+  async function pasteNow(mode, fromMenu, id, L, ids, o, run, items) {
+    const { target, check, scope } = pasteDestination(fromMenu);
     const st = (name, ok, why, t0) => L.steps.push({ name, ok, ms: t0 ? Date.now() - t0 : 0, why });
     if (mode === 'link') return pasteLink(target, id || (ids && ids[0]));
     const wantFit = SITE === 'tg' && S.tgFit !== false;
     const list = ids && ids.length ? ids.slice(0, 10) : [id || undefined];
     // 1. the clips (each made Telegram-ready / shrunk to the site's limit if needed)
-    const items = [];
     for (const one of list) {
-      fitToastJob = 'any';
-      let t0 = Date.now(), r;
-      try { r = await send({ type: 'get', id: one, fit: wantFit ? 'tg' : 'site', here: location.href }); } finally { fitToastJob = null; }
+      run.check(); check();
+      const t0 = Date.now();
+      const r = await send({ type: 'get', id: one, fit: wantFit ? 'tg' : 'site', here: location.href, token: run.id });
+      if (r?.fitError) throw new Error(r.fitError);
       st('get', !!(r && r.clip), r && r.clip ? (r.fitted === 'size' ? 'shrunk to fit ' + r.limit + ' MB' : r.fitted ? 'made Telegram-ready' : '') : 'nothing to paste', t0);
-      if (!r || !r.clip) continue;
+      if (!r || !r.clip) {
+        if (list.length > 1) throw new Error('A selected clip is missing or expired. Check the selection and try again.');
+        continue;
+      }
       items.push({ r, c: r.clip, mime: r.mime || r.clip.mime });
     }
-    if (!items.length) { toast(list.length > 1 ? 'Those clips are gone (they may have expired)' : 'Nothing copied (or it expired)'); return { ok: false, reason: 'nothing to paste' }; }
+    run.check(); check();
+    if (!items.length) { toast('Nothing copied (or it expired)'); return { ok: false, reason: 'nothing to paste' }; }
     // 2. sent to this chat before? (Settings → Sending) — ask first
     const before = items.filter(x => x.r.sentHere);
     if (before.length && !o.force) {
-      for (const x of items) if (x.r.big) send({ type: 'drop', big: x.r.big }).catch(() => {});
-      const again = () => paste(mode, fromMenu, id, ids, Object.assign({}, o, { force: true })).catch(e => toast('Paste failed: ' + e.message, 6000));
+      const again = () => {
+        try { check(); } catch (err) { return toast(err.message, 6000); }
+        // Retry only the clip IDs the user just confirmed.
+        return paste(mode, fromMenu, null, items.map(x => x.c.id), { ...o, force: true });
+      };
       st('already-sent', false, before.length + ' of ' + items.length);
       toast(items.length === 1 ? '⚠ You already sent this here (' + ago(before[0].r.sentHere) + ')'
         : '⚠ ' + before.length + ' of these ' + items.length + ' clips were already sent here', 9000, [{ label: 'Paste anyway', fn: again }, { label: 'Cancel', fn: () => {} }]);
@@ -1777,20 +1841,25 @@
     let note = '', total = 0;
     for (const x of items) {
       const t0 = Date.now();
+      run.check();
       const got = await takeBlob(x.r, x.mime), blob = got.blob;
+      x.r.big = null;
+      if (!blob.size || (x.r.limit && blob.size > Math.floor(x.r.limit * 1_000_000))) {
+        throw new Error('Could not verify the final file size. The original is unchanged.');
+      }
       st('transfer', true, (blob.size / 1048576).toFixed(1) + ' MB ' + x.mime + ' · ' + got.how, t0); total += blob.size;
       const ext = extOf(x.mime);
       dt.items.add(new File([blob], fileBase(x.c, ext) + '.' + ext, { type: x.mime }));
       if (items.length === 1) {
-        if (x.r.fitted === 'size') note = ' (shrunk to ' + (blob.size / 1048576).toFixed(1) + ' MB — this site takes up to ' + x.r.limit + ' MB)';
-        else if (x.r.fitted) note = ' (resized to ' + (blob.size / 1048576).toFixed(1) + ' MB so Telegram shows it as a GIF)';
-        else if (x.r.fitError) note = wantFit ? ' — could not make it Telegram-ready (' + x.r.fitError + '); it may arrive as a file' : ' — could not shrink it (' + x.r.fitError + '); the site may refuse it';
-      } else if (x.r.fitError) note = ' — some could not be shrunk for this site';
+        if (x.r.fitted === 'size') note = ' · ' + (blob.size / 1e6).toFixed(2) + ' MB';
+        else if (x.r.fitted) note = ' · optimized for Telegram';
+      }
     }
+    run.check(); check();
     L.size = total;
     wantMime = items[0].mime;
     const c = items[0].c;
-    const label = items.length > 1 ? items.length + ' clips' : c.name || (extOf(items[0].mime) === 'gif' ? 'GIF' : 'video');
+    const label = items.length > 1 ? items.length + ' clips' : (!S.privacy && !PRIV && c.name) || (extOf(items[0].mime) === 'gif' ? 'GIF' : 'video');
     const after = async (msg, how) => {           // "after pasting" rules, sent-here notes, the basket
       let extra = '';
       try {
@@ -1799,7 +1868,7 @@
         else if (p && p.leavesIn) extra = ' · ' + (items.length > 1 ? 'they leave' : 'it leaves') + ' the list in ' + (p.leavesIn >= 60 ? p.leavesIn / 60 + ' h' : p.leavesIn + ' min');
         if (o.basket) extra += ' · "To send" emptied';
       } catch (_) {}
-      toast(msg + extra, note || extra ? 7000 : 3500);
+      toast(msg + note + extra, note || extra ? 7000 : 3500);
       return { ok: true, how };
     };
     if (mode === 'drop') { sendDrop(target, dt); return after('Drop sent', 'drop'); }
@@ -1821,19 +1890,22 @@
         took = sendPaste(box, dt);
         st('tg-paste-retry', took, deepActive() === box ? 'focused' : 'focus elsewhere: ' + desc(deepActive()));
       }
-      if (took) return after('Pasted: ' + label + note + ' — review it and press Send', 'telegram paste');
+      if (took) return after('Pasted: ' + label + ' — review it and press Send', 'telegram paste');
       toast('Telegram did not take the paste — open a chat you can send media to, click its message box and try again. If it keeps happening, use “Debug report” in the Reel Catcher popup', 9000);
       return { ok: false, reason: 'Telegram did not take it' };
     }
     if (SITE === 'ig') { sendPaste(target, dt); return after('Pasted: ' + label, 'instagram paste'); }
-    const inp = findInput(target);
-    if (inp) {
+    // Never search Facebook's entire page for a file input. It may belong to a
+    // different chat, profile picture form, or a post composer.
+    const inp = SITE === 'fb' ? scope && findInput(target, scope) : findInput(target);
+    if (inp && (items.length === 1 || inp.multiple)) {
       inp.files = dt.files;
       inp.dispatchEvent(new Event('input', { bubbles: true }));
       inp.dispatchEvent(new Event('change', { bubbles: true }));
       return after('Attached: ' + label + ' — review it and press send', 'file input');
     }
     if (sendPaste(target, dt)) return after('Pasted: ' + label, 'paste');
+    if (SITE === 'fb') throw new Error('Click the message box and try again, or use Alt+Shift+V for drop mode.');
     sendDrop(target, dt);
     toast('No attach button found; tried paste + drop', 5000, c.src && items.length === 1 ? [{ label: 'Paste link instead', fn: () => pasteLink(target, c.id) }] : []);
     return { ok: false, reason: 'the page did not take the file' };
@@ -1846,10 +1918,10 @@
     if (!picker.el) {
       const el = document.createElement('div'); el.className = 'pick';
       const top = document.createElement('div'); top.className = 'top';
-      const inp = document.createElement('input'); inp.placeholder = 'Search clips…'; inp.spellcheck = false;
+      const inp = document.createElement('input'); inp.placeholder = 'Search clips…'; inp.setAttribute('aria-label', 'Search clips'); inp.spellcheck = false;
       const tabs = document.createElement('div'); tabs.className = 'tabs';
       const mkTab = (k, txt) => { const b = document.createElement('button'); b.className = 'tab'; b.dataset.k = k; b.textContent = txt; tabs.appendChild(b); return b; };
-      mkTab('recent', 'Recent'); mkTab('fav', '★ Favs'); mkTab('basket', '📤').classList.add('bk');
+      mkTab('recent', 'Recent'); mkTab('fav', 'Saved'); mkTab('basket', 'Queue').classList.add('bk');
       top.append(inp, tabs);
       const grid = document.createElement('div'); grid.className = 'grid';
       const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = '↑↓←→ · Enter paste · Shift+Enter as GIF · Alt+Enter link · Ctrl+Space / Ctrl+click: several · Tab · Esc';
@@ -1866,7 +1938,7 @@
       });
       grid.addEventListener('mouseover', e => { const t = e.target.closest('.tile'); if (t && picker.hover !== +t.dataset.i) { picker.hover = +t.dataset.i; animTile(picker.hover); } });
       grid.addEventListener('mouseleave', () => { picker.hover = undefined; animTile(picker.sel); });
-      inp.addEventListener('input', () => { picker.sel = 0; renderPicker(); });
+      inp.addEventListener('input', e => { e.stopPropagation(); picker.sel = 0; renderPicker(); });
       el.addEventListener('focusout', () => setTimeout(() => { if (picker.open && !shadow.activeElement) closePicker(false); }, 0));
     }
     picker.target = pasteTarget(false);
@@ -1881,7 +1953,9 @@
     const top = r ? (r.top - h - 10 > 8 ? r.top - h - 10 : clamp(r.bottom + 10, 8, innerHeight - h - 8)) : innerHeight - h - 24;
     picker.el.style.left = left + 'px'; picker.el.style.top = top + 'px';
     picker.inp.focus();
+    const session = picker.marked;
     send({ type: 'list', here: location.href }).then(l => {
+      if (!picker.open || picker.marked !== session) return;
       const all = ((l && l.clips) || []).concat((l && l.favs) || []), byId = new Map(all.map(c => [c.id, c]));
       picker.data = { recent: (l && l.clips) || [], fav: (l && l.favs) || [], basket: ((l && l.basket) || []).map(id => byId.get(id)).filter(Boolean) };
       if (picker.tab === 'basket' && !picker.data.basket.length) picker.tab = 'recent';
@@ -1895,15 +1969,19 @@
   const strips = new Map();                        // clip id -> { bmp, n }
   let anim = null;
   async function loadStrips(list) {
+    const session = picker.marked;
     const ids = list.filter(c => c.strip && !strips.has(c.id)).map(c => c.id);
     if (!ids.length) return;
     let r = null;
     try { r = await send({ type: 'strips', ids }); } catch (_) {}
     for (const [id, x] of Object.entries((r && r.strips) || {})) {
       try {
+        if (!picker.open || picker.marked !== session) return;
         const bin = atob(x.strip.split(',')[1]), u8 = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        strips.set(id, { bmp: await createImageBitmap(new Blob([u8], { type: 'image/jpeg' })), n: x.n || 8 });
+        const bmp = await createImageBitmap(new Blob([u8], { type: 'image/jpeg' }));
+        if (!picker.open || picker.marked !== session) { bmp.close(); return; }
+        strips.set(id, { bmp, n: x.n || 8 });
       } catch (_) {}
     }
     if (picker.open) { stills(); animTile(picker.hover !== undefined ? picker.hover : picker.sel); }
@@ -1927,7 +2005,7 @@
     if (anim && anim.tile === tile && tile && tile.isConnected) return;
     stopAnim();
     const s = c && strips.get(c.id);
-    if (!s || !tile || !tile.classList.contains('tile')) return;
+    if (!s || !tile || !tile.classList.contains('tile') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const cv = document.createElement('canvas'); cv.className = 'anim';
     const dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = Math.max(1, Math.round(tile.clientWidth * dpr)); cv.height = Math.max(1, Math.round(tile.clientHeight * dpr));
@@ -1943,13 +2021,16 @@
     if (!picker.open) return;
     stopAnim();
     picker.open = false; picker.el.style.display = 'none';
+    for (const { bmp } of strips.values()) bmp.close();
+    strips.clear();
+    picker.grid.replaceChildren(); picker.data = null; picker.items = []; picker.inp.value = '';
     if (restore && picker.target && picker.target.focus && picker.target !== document.body) picker.target.focus();
   }
   function renderPicker() {
     const q = picker.inp.value.trim().toLowerCase();
     picker.tabs.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.k === picker.tab));
     const nb = picker.data ? picker.data.basket.length : 0, bk = picker.tabs.querySelector('.bk');
-    bk.classList.toggle('has', nb > 0); bk.textContent = '📤 ' + nb; bk.title = 'To send: Enter pastes all ' + nb + ' together';
+    bk.classList.toggle('has', nb > 0); bk.textContent = 'Queue ' + nb; bk.title = 'To send: Enter pastes all ' + nb + ' together';
     const all = (picker.data && picker.data[picker.tab]) || [];
     picker.items = all.filter(c => !q || (c.name + ' ' + (c.tags || '') + ' ' + (c.site || '')).toLowerCase().includes(q));
     picker.sel = clamp(picker.sel, 0, Math.max(0, picker.items.length - 1));
@@ -1985,12 +2066,12 @@
   function pickAt(i, how = 'paste') {
     const c = picker.items[i];
     if (!c) return;
-    const target = picker.target;
+    const target = picker.target, items = picker.items;
     const basket = picker.tab === 'basket' && how === 'paste', marked = how === 'paste' && !basket ? [...picker.marked] : [];
     closePicker(true);
     send({ type: 'select', id: c.id }).catch(() => {});
     const go = how === 'gif' ? pasteAsGif(c)
-      : basket ? paste('paste', false, null, picker.items.map(x => x.id), { basket: true })      // "To send": all of them, together
+      : basket ? paste('paste', false, null, items.map(x => x.id), { basket: true })      // "To send": all of them, together
       : marked.length ? paste('paste', false, null, marked.includes(c.id) ? marked : marked.concat(c.id))
       : paste(how === 'link' ? 'link' : 'paste', false, c.id);
     Promise.resolve(go).catch(e => toast('Paste failed: ' + e.message, 6000));
@@ -1998,6 +2079,7 @@
   }
   // while the picker is open the page doesn't see your keys (chat apps would grab them for their own box)
   window.addEventListener('keydown', e => {
+    if (!e.isTrusted) return;
     if (!picker.open) {
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyG' && !dead) { e.preventDefault(); e.stopImmediatePropagation(); openPicker(); }
       return;
@@ -2018,7 +2100,7 @@
     else if (e.key === 'ArrowDown') mv(cols);
     else if (e.key === 'ArrowUp') mv(-cols);
   }, true);
-  ['keyup', 'keypress', 'input', 'beforeinput', 'compositionstart', 'compositionend'].forEach(t =>
+  ['keyup', 'keypress', 'beforeinput', 'compositionstart', 'compositionend'].forEach(t =>
     window.addEventListener(t, e => { if (picker.open && host && e.composedPath().includes(host)) e.stopImmediatePropagation(); }, true));
   document.addEventListener('mousedown', e => { if (picker.open && !e.composedPath().includes(host)) closePicker(false); }, true);
 
@@ -2033,6 +2115,7 @@
   // Alt+Shift+C: copy the video you point at and send it to the chat you pasted into last (handled here: the browser
   // gives an extension only four suggested shortcuts)
   window.addEventListener('keydown', e => {
+    if (!e.isTrusted) return;
     if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyC' && !e.repeat && !dead && !picker.open) {
       e.preventDefault(); e.stopImmediatePropagation(); copyHover({ send: true });
     }
@@ -2044,6 +2127,7 @@
     chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.kbMissing) kbMissing = ch.kbMissing.newValue || {}; });
   } catch (_) {}
   window.addEventListener('keydown', e => {
+    if (!e.isTrusted) return;
     if (!e.altKey || e.ctrlKey || e.metaKey || dead || e.repeat) return;
     let act = null;
     if (e.code === 'KeyV' && !e.shiftKey && kbMissing['paste-video']) act = () => paste('paste', false);
@@ -2070,8 +2154,11 @@
     } else if (msg.type === 'jobProgress') {
       const j = jobs.get(msg.job);
       if (j) { const b = j.base === undefined ? 0.5 : j.base; j.set(msg.text, msg.abs ? msg.p : b + (msg.p || 0) * (0.98 - b)); }
-      else if (/^fit-/.test(msg.job) && fitToastJob) showToast((msg.text || 'Making it Telegram-ready (GIF ≤ 10 MB)') + '… ' + Math.round((msg.p || 0) * 100) + '%', 30000);
-      else if (/^up-/.test(msg.job) && fitToastJob) showToast('Finishing the H.264 version for chat apps… ' + Math.round((msg.p || 0) * 100) + '%', 30000);
+      else if (pendingPaste && !pendingPaste.cancelled && (msg.token === pendingPaste.id || /^up-/.test(msg.job))) {
+        const progress = clamp(msg.p || 0, 0, 1);
+        const action = /^up-/.test(msg.job) ? 'Converting to H.264' : 'Optimizing';
+        pendingPaste.set(action + ' · ' + Math.round(progress * 100) + '%', progress);
+      }
     } else if (msg.type === 'jobDone') {
       const w = waiters.get(msg.job);
       if (!w) return;

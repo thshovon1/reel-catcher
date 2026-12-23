@@ -1,3 +1,16 @@
+Reel Catcher 3.0.0 — Smart Paste and a redesigned library
+Library
+  • Switch between list and grid, search across clip types, and use the side panel while browsing.
+  • Choose a theme and accent in Settings. Open Downloads for collections, filename templates, ZIP and folder export.
+Smart Paste
+  • Facebook and Messenger pastes default to 24.99 MB per file. A smaller site rule takes priority.
+  • A failed conversion stops the paste. Enable advance preparation only if you want recent destination domains kept locally.
+Studio
+  • Zoom the timeline, undo and redo edits, and apply GIF presets.
+Privacy and compatibility
+  • Recheck the destination before attaching files, clean up fitted copies on expiry and restrict private clip visibility.
+  • Preserve Facebook worker compatibility and recognize HotPlot episode pages. Stop instant copy on encrypted playlists.
+
 Reel Catcher 2.12.4 — sending pictures in Facebook chat was slow
 
 Fixed
