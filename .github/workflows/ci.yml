@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   checks:
-    name: Unit tests, checks, bundles, versions
+    name: Unit tests · bundles · versions        # required by the "Protect main" rule: keep this name
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -42,7 +42,7 @@ jobs:
           retention-days: 14
 
   browser:
-    name: Interface, video and end-to-end (Chromium)
+    name: End-to-end (Chromium + extension)      # required by the "Protect main" rule: keep this name
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
