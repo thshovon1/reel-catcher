@@ -109,6 +109,8 @@ function cardNode(c) {
       </div>
     </div>`;
   if (thumb) card.querySelector('.thumb').style.backgroundImage = `url("${c.thumb}")`;
+  card.pill = card.querySelector('.pill');
+  card.timer = card.querySelector('.timer');
   return card;
 }
 
@@ -145,8 +147,23 @@ function openMenu(card,c) {
   menu.firstChild.focus({preventScroll:true});
 }
 
+// Keep a small set of recently filtered cards so backspacing in search can
+// restore their controls and thumbnails without parsing the templates again.
+const cards = new Map();
+let rendered = [];
 function drawCards(q) {
   const list = $('list');
+  const reorder = rendered !== shown;
+  if (reorder) {
+    const visible = new Set(shown.map(c => c.id));
+    let budget = 48;
+    for (const [id,card] of cards) {
+      if (visible.has(id)) continue;
+      card.remove();
+      if (!current.has(id) || --budget < 0) cards.delete(id);
+    }
+    rendered = shown;
+  }
   if (!shown.length) {
     stopHover();
     const type = {all:'clips',gif:'GIFs',video:'videos',fav:'favourites'}[tab];
@@ -158,48 +175,78 @@ function drawCards(q) {
     return;
   }
   list.querySelector('.empty')?.remove();
-  const existing = new Map(Array.from(list.children, node => [node.dataset.id,node]));
+  const batch = !list.children.length || shown.length > list.children.length + 80 ? document.createDocumentFragment() : null;
   shown.forEach((c,i) => {
-    let card = existing.get(c.id);
-    existing.delete(c.id);
-    // Reuse players and inputs on selection, time updates and unrelated library changes.
-    if (!card || Object.keys(c).some(k => k !== 'selected' && card.clip[k] !== c[k])) {
+    let card = cards.get(c.id);
+    if (!card || (card.clip !== c && Object.keys(c).some(k => k !== 'selected' && card.clip[k] !== c[k]))) {
       const fresh = cardNode(c);
       card?.replaceWith(fresh);
-      card = fresh;
+      cards.set(c.id,card = fresh);
     }
     card.clip = c;
-    card.dataset.i = i;
-    card.classList.toggle('sel', !!c.selected && !selMode);
-    card.classList.toggle('kb', i === kb);
-    card.classList.toggle('picked', picked.has(c.id));
-    card.querySelector('.pill').hidden = !c.selected || selMode;
-    const timer = card.querySelector('.timer'), remaining = left(c);
-    if (timer.dataset.label !== remaining) {
-      timer.innerHTML = remaining;
-      timer.dataset.label = remaining;
+    if (card.index !== i) {
+      card.index = i;
+      card.dataset.i = i;
     }
-    if (list.children[i] !== card) list.insertBefore(card,list.children[i] || null);
+    const flags = (c.selected && !selMode ? 1 : 0) | (i === kb ? 2 : 0) | (picked.has(c.id) ? 4 : 0);
+    if (card.flags !== flags) {
+      card.flags = flags;
+      card.classList.toggle('sel', !!(flags & 1));
+      card.classList.toggle('kb', i === kb);
+      card.classList.toggle('picked', !!(flags & 4));
+      card.pill.hidden = !(flags & 1);
+    }
+    if (reorder) {
+      const remaining = left(c);
+      if (card.timer.dataset.label !== remaining) {
+        card.timer.innerHTML = remaining;
+        card.timer.dataset.label = remaining;
+      }
+      if (batch) batch.appendChild(card);
+      else if (list.children[i] !== card) list.insertBefore(card,list.children[i] || null);
+    }
   });
-  existing.forEach(node => node.remove());
+  if (batch) list.appendChild(batch);
   if (hov && !hov.isConnected) stopHover();
 }
 
-let loadId = 0;
-async function load() {
-  const request = ++loadId;
-  const result = await send({ type:'list', incog:await privP });
-  if (request !== loadId || !result?.stats) return;
+const current = new Map();
+const siteName = c => c.site || 'Other';
+let groups, filterState, loading, refresh;
+function indexLibrary(result) {
   data = result;
-  const current = new Map(data.clips.concat(data.favs).map(c => [c.id,c]));
-  for (const [id,url] of urls) {
-    const c = current.get(id);
-    if (!c || c.size !== blobs.get(id)?.size) {
-      URL.revokeObjectURL(url); urls.delete(id); blobs.delete(id);
-    }
+  data.expired ||= [];
+  const all = data.clips.concat(data.favs).sort((a,b) => b.created-a.created);
+  current.clear();
+  for (const c of all) {
+    current.set(c.id,c);
+    c.searchText = [c.name,c.collection,c.tags,c.fmt,c.site].join(' ').toLowerCase();
   }
+  groups = {all,video:[],gif:[],fav:data.favs};
+  for (const c of data.clips) groups[c.kind === 'gif' ? 'gif' : 'video'].push(c);
+  filterState = null;
+  basket = new Set(data.basket || []);
+  for (const id of picked) if (!current.has(id)) picked.delete(id);
+  for (const id of blobs.keys()) if (current.get(id)?.size !== blobs.get(id).size) release(id);
   if (viewing && !current.has(viewing.id)) closeViewer();
   render();
+}
+
+// Storage events and the originating action often invalidate the same snapshot.
+// Allow only one large message in flight, with one trailing refresh if necessary.
+function load() {
+  if (loading) { refresh = true; return loading; }
+  loading = (async () => {
+    try {
+      const incog = await privP;
+      do {
+        refresh = false;
+        const result = await send({type:'list',incog});
+        if (!refresh && result?.stats) indexLibrary(result);
+      } while (refresh);
+    } finally { loading = null; }
+  })();
+  return loading;
 }
 // how much room the disk still has for clips
 let diskText = '';
@@ -211,6 +258,23 @@ let diskText = '';
     if (data) $('meter').textContent += diskText;
   } catch (_) {}
 })();
+// A selection change needs no thumbnail transfer. Unknown IDs (including a
+// private-window selection) must be resolved by the background's visibility rules.
+function applySelection(id) {
+  const next = current.get(id);
+  if (!next || loading) return load();
+  const previous = groups.all.find(c => c.selected);
+  if (previous) previous.selected = false;
+  next.selected = true;
+  render();
+}
+async function selectClip(id) {
+  const result = await send({type:'select',id});
+  if (!result?.ok) return load();
+  // Storage events also notify other open panels. Don't overwrite a newer choice.
+  if (!current.get(id)?.selected && (kb < 0 || shown[kb]?.id === id)) return applySelection(id);
+  render();
+}
 // The footer and Enter must always resolve to the same visible result.
 function pasteTarget() {
   return shown[kb] || shown.find(c => c.selected) || shown[0];
@@ -218,44 +282,49 @@ function pasteTarget() {
 function render() {
   if (!data) return;
   document.body.classList.toggle('priv', !!S.privacy);
-  if (editing) return;
-  const all = data.clips || [], favs = data.favs || [], max = data.max || S.slots;
-  basket = new Set(data.basket || []);
-  const library = all.concat(favs);
-  const videos = all.filter(c => c.kind !== 'gif'), gifs = all.filter(c => c.kind === 'gif');
-  const groups = { all:library, video:videos, gif:gifs, fav:favs };
+  if (editing) {
+    if (S.privacy && !$('pasteSelected').hidden) $('pasteName').textContent = 'Paste clip';
+    return;
+  }
+  const max = data.max || S.slots;
   const labels = { all:'Recent', video:'Videos', gif:'GIFs', fav:'Saved' };
   for (const button of document.querySelectorAll('.tab')) {
     const k = button.dataset.k;
-    button.innerHTML = labels[k]+' <i>'+groups[k].length+'</i>';
+    if (button.count !== groups[k].length) {
+      button.count = groups[k].length;
+      button.innerHTML = labels[k]+' <i>'+button.count+'</i>';
+    }
     button.classList.toggle('on',k === tab);
     button.setAttribute('aria-pressed',String(k === tab));
   }
   const q = $('q').value.trim().toLowerCase();
   const base = groups[tab];
-  if (tab === 'all') base.sort((a,b) => b.created-a.created);
-  // site chips: only when this list holds clips from more than one site
-  const siteName = c => c.site || 'Other', bySite = new Map();
-  for (const c of base) bySite.set(siteName(c), (bySite.get(siteName(c)) || 0) + 1);
-  if (siteF && !bySite.has(siteF)) siteF = '';
-  $('chips').hidden = bySite.size < 2;
-  if (bySite.size >= 2) {
-    const sorted = [...bySite].sort((a, b) => (a[0] === 'Other') - (b[0] === 'Other') || b[1] - a[1] || a[0].localeCompare(b[0]));
-    $('chips').innerHTML = `<button class="chip ${siteF ? '' : 'on'}" data-s="">All<i>${base.length}</i></button>` +
-      sorted.map(([n, k]) => `<button class="chip ${siteF === n ? 'on' : ''}" data-s="${esc(n)}">${esc(n)}<i>${k}</i></button>`).join('');
+  const changed = !filterState || filterState.tab !== tab || filterState.site !== siteF;
+  if (changed) {
+    // site chips: only when this list holds clips from more than one site
+    const bySite = new Map();
+    for (const c of base) bySite.set(siteName(c), (bySite.get(siteName(c)) || 0) + 1);
+    if (siteF && !bySite.has(siteF)) siteF = '';
+    $('chips').hidden = bySite.size < 2;
+    if (bySite.size >= 2) {
+      const sorted = [...bySite].sort((a, b) => (a[0] === 'Other') - (b[0] === 'Other') || b[1] - a[1] || a[0].localeCompare(b[0]));
+      $('chips').innerHTML = `<button class="chip ${siteF ? '' : 'on'}" data-s="">All<i>${base.length}</i></button>` +
+        sorted.map(([n, k]) => `<button class="chip ${siteF === n ? 'on' : ''}" data-s="${esc(n)}">${esc(n)}<i>${k}</i></button>`).join('');
+    }
   }
-  shown = base.filter(c => (!siteF || siteName(c) === siteF) &&
-    (!q || (c.name + ' ' + (c.collection || '') + ' ' + (c.tags || '') + ' ' + (c.fmt || '') + ' ' + (c.site || '')).toLowerCase().includes(q)));
-  for (const id of picked) if (!library.some(c => c.id === id)) picked.delete(id);
+  if (changed || q !== filterState.q) {
+    shown = !siteF && !q ? base : base.filter(c => (!siteF || siteName(c) === siteF) && c.searchText.includes(q));
+    filterState = {tab,site:siteF,q};
+  }
   $('count').textContent = tab === 'gif' || tab === 'video' ? base.length+' / '+max : '';
   $('meter').textContent = data.stats.count + ' clip' + (data.stats.count === 1 ? '' : 's') + ' · ' + mb(data.stats.bytes) + diskText;
   document.body.classList.toggle('selmode', selMode);
   $('selBtn').classList.toggle('on', selMode);
   $('bulk').hidden = !selMode;
   if (selMode) {
-    const n = shown.filter(c => picked.has(c.id)).length;
+    const selection = pickedNow(), n = selection.length;
     $('bulkN').textContent = n + ' selected';
-    const allFav = n && shown.filter(c => picked.has(c.id)).every(c => c.fav);
+    const allFav = n && selection.every(c => c.fav);
     $('bFav').classList.toggle('on', !!allFav); $('bFav').title = allFav ? 'Remove from favourites' : 'Favourite (never expire)';
     ['bFav', 'bKeep', 'bBasket', 'bZip', 'bPack', 'bDel'].forEach(k => { $(k).disabled = !n; });
   }
@@ -275,6 +344,8 @@ function render() {
     $('bkSend').replaceChildren(s); $('bkSend').title = 'Send them all to ' + chat.name;
   }
   const ex = data.expired || [];
+  if ($('expList').records === ex) return;
+  $('expList').records = ex;
   $('expired').hidden = !ex.length;
   $('expSum').textContent = 'Recently expired · ' + ex.length;
   $('expList').innerHTML = ex.map(c => `<div class="xrow" data-id="${esc(c.id)}"><span title="${esc(c.name)}">${esc(c.name)}</span>
@@ -305,7 +376,7 @@ async function del(id) { await send({ type: 'discard', id }); snack('Clip delete
 async function toggleFav(c) { await send({ type: 'fav', id: c.id, on: !c.fav }); if (!c.fav) snack('★ Added to favourites — it won\'t expire'); load(); }
 
 // ---------------- select several clips ----------------
-function setSel(on) { selMode = on; if (!on) { picked.clear(); lastPick = -1; } stopHover(); render(); }
+function setSel(on) { selMode = on; if (!on) { picked.clear(); lastPick = -1; trimPreviews(); } stopHover(); render(); }
 function togglePick(i, range) {
   const c = shown[i]; if (!c) return;
   if (range && lastPick >= 0 && lastPick < shown.length) { const [a, b] = [Math.min(lastPick, i), Math.max(lastPick, i)]; for (let k = a; k <= b; k++) picked.add(shown[k].id); }
@@ -369,14 +440,39 @@ $('chips').addEventListener('click', e => { const b = e.target.closest('.chip');
 
 // ---------------- drag clips out: into a chat in a tab, a folder, the desktop or an app ----------------
 // The file has to be ready the moment the drag starts, so it is read when the mouse comes over the clip.
-const blobs = new Map();                        // clip id -> Blob (for this popup / panel's life)
-async function warm(id) {
-  if (blobs.has(id)) return blobs.get(id);
-  const b = await ClipDB.getData(id).catch(() => null);
-  if (b) { blobs.set(id, b); if (!urls.has(id)) urls.set(id, URL.createObjectURL(b)); }
-  return b;
+const blobs = new Map(), urls = new Map(), reading = new Map();
+function release(id) {
+  URL.revokeObjectURL(urls.get(id));
+  urls.delete(id);
+  blobs.delete(id);
 }
-$('list').addEventListener('pointerover', e => { const card = e.target.closest('.card'); if (card) warm(card.dataset.id); });
+// Keep selected files available for synchronous multi-drag. Bound other hover
+// previews so a long-lived panel cannot retain an entire library of videos.
+function trimPreviews(keep) {
+  if (blobs.size <= 4) return;
+  const protectedIds = new Set([...picked,...(dragging || []),viewing?.id,keep]);
+  for (const id of blobs.keys()) {
+    if (!protectedIds.has(id)) release(id);
+    if (blobs.size <= 4) break;
+  }
+}
+function warm(id) {
+  if (blobs.has(id)) return blobs.get(id);
+  if (!reading.has(id)) {
+    const request = ClipDB.getData(id).then(b => {
+      if (!b || current.get(id)?.size !== b.size || document.hidden) return;
+      blobs.set(id,b);
+      urls.set(id,URL.createObjectURL(b));
+      trimPreviews(id);
+    }).catch(()=>{}).finally(()=>reading.delete(id));
+    reading.set(id,request);
+  }
+  return reading.get(id);
+}
+$('list').addEventListener('pointerover', e => {
+  const thumb = e.target.closest('.thumb');
+  if (thumb && !thumb.contains(e.relatedTarget)) warm(thumb.closest('.card').dataset.id);
+});
 $('list').addEventListener('dragstart', e => {
   const th = e.target.closest('.thumb'); if (!th) return;
   stopHover();
@@ -396,11 +492,10 @@ $('list').addEventListener('dragstart', e => {
 let dragging = null;
 $('list').addEventListener('dragend', e => {
   if (dragging && e.dataTransfer && e.dataTransfer.dropEffect !== 'none') snack('✓ Dropped ' + (dragging.length > 1 ? dragging.length + ' clips' : 'the clip'));
-  dragging = null;
+  dragging = null; trimPreviews();
 });
 
 // ---------------- previews: muted on hover, with sound when the picture is clicked ----------------
-const urls = new Map();                         // clip id -> object URL of its file (for this popup's life)
 async function fileUrl(id) {
   await warm(id);
   return urls.get(id);
@@ -419,7 +514,7 @@ $('list').addEventListener('mouseover', e => {
   const th = e.target.closest('.thumb');
   if (!th || th === hov || selMode || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   stopHover(); hov = th;
-  const id = th.closest('.card').dataset.id, c = shown.find(x => x.id === id);
+  const id = th.closest('.card').dataset.id, c = current.get(id);
   hovT = setTimeout(async () => {
     const u = c && await fileUrl(id);
     if (!u || hov !== th) return;
@@ -449,13 +544,13 @@ $('list').addEventListener('contextmenu', e => {
 });
 $('list').addEventListener('click', async e => {
   const card = e.target.closest('.card'); if (!card) return;
-  const id = card.dataset.id, c = shown.find(x => x.id === id), i = +card.dataset.i;
+  const id = card.dataset.id, c = current.get(id), i = +card.dataset.i;
   if (!c || e.target.closest('.name,.tags')) return;
   if (selMode) { e.preventDefault(); return togglePick(i, e.shiftKey); }
   if ((e.ctrlKey || e.metaKey) && !e.target.closest('.ib')) { selMode = true; return togglePick(i, false); }
   if (e.target.closest('.thumb')) return openViewer(c);
   const b = e.target.closest('.ib');
-  if (!b) { kb = -1; await send({ type: 'select', id }); return load(); }
+  if (!b) { kb = -1; return selectClip(id); }
   if (b.classList.contains('paste')) return pasteHere(id, 'paste');
   if (b.classList.contains('dots')) return openMenu(card,c);
   b.closest('.menu')?.hidePopover();
@@ -558,7 +653,7 @@ document.addEventListener('keydown', async e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     kb = Math.max(0, Math.min(shown.length - 1, shown.indexOf(c) + (e.key === 'ArrowDown' ? 1 : -1)));
-    await send({ type: 'select', id: shown[kb].id }); await load(); render();
+    await selectClip(shown[kb].id);
     const el = document.querySelector('.card.kb'); if (el) el.scrollIntoView({ block: 'nearest' });
   } else if (e.key === 'Enter' && c) { e.preventDefault(); pasteHere(c.id, 'paste'); }
   else if (e.key === 'Delete' && c && !inSearch) { e.preventDefault(); del(c.id); }
@@ -687,7 +782,8 @@ $('cancelAll').onclick = async () => {
 };
 chrome.storage.onChanged.addListener((ch, area) => {
   if (area !== 'local') return;
-  if (ch.clipKeys || ch.clipKeysPriv || ch.selId || ch.libRev || ch.basket) load();
+  if (ch.clipKeys || ch.clipKeysPriv || ch.libRev || ch.basket) load();
+  else if (ch.selId) applySelection(ch.selId.newValue);
   if (ch.downloadPattern || ch.privacy || ch.hookOff || ch.afterPaste || ch.ttlMin) loadSettings().then(render);
 });
 privP.then(p => { $('privNote').hidden = !p; });
@@ -696,6 +792,10 @@ loadSettings().then(load);
 running();
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) { load(); running(); }
+  else {
+    stopHover();
+    for (const id of blobs.keys()) if (id !== viewing?.id && !dragging?.includes(id) && !picked.has(id)) release(id);
+  }
 });
 setInterval(() => { if (!document.hidden) load(); }, 60000);
 setInterval(() => { if (!document.hidden) running(); }, 1500);

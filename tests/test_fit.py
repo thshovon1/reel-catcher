@@ -42,6 +42,9 @@ def check_browser(app, folder, browser):
             page.goto(f"http://127.0.0.1:{server.server_port}")
             result = page.evaluate(Path(__file__).with_name("fit-browser.js").read_text())
             print(result)
+            import json
+            Path('evidence').mkdir(exist_ok=True)
+            Path('evidence/conversions.json').write_text(json.dumps(result,indent=2))
             assert result["original"] > 25_000_000
             assert 0 < result["size"] <= 24_990_000
             assert abs(result["duration"] - 20) < 0.2

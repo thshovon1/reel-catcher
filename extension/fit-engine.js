@@ -48,9 +48,19 @@ self.fitVideo = async function fitVideo(input, job, progress, signal, media) {
     }
   }
 
-  const source = await media.analyze(input);
+  // Encoding opens its own reader. Release the analysis reader and packet
+  // buffers before the first encode, retaining only primitive metadata.
+  signal.throwIfAborted();
+  const analyze = async () => {
+    const tracks = await media.analyze(input);
+    try {
+      const { w, h, dur, aac, aBps, a } = tracks;
+      return { w, h, dur, aac, aBps, audio: !!a, codec: a?.codec };
+    } finally { tracks.v?.input?.dispose?.(); }
+  };
+  const source = await analyze();
   if (!(source.dur > 0)) throw new Error('Could not read how long this clip is');
-  if (repair && source.a && source.a.codec !== 'aac' && !source.aac) {
+  if (repair && source.audio && source.codec !== 'aac' && !source.aac) {
     throw new Error('AAC encoding unavailable. Disable compatibility repair to preserve the source audio.');
   }
   // Leave headroom for MP4 overhead. For compact exports, reserve an
@@ -58,8 +68,8 @@ self.fitVideo = async function fitVideo(input, job, progress, signal, media) {
   const budget = maxBytes * 8 * .93 / source.dur;
   const compact = quality === 'compact' && budget > 320000;
   const rate = compact ? budget * .7 : budget;
-  const reencodeAudio = source.a && source.aac && (source.a.codec !== 'aac' || source.aBps > rate * .25);
-  const audioRate = !source.a ? 0 : reencodeAudio ? (rate < 400000 ? 48000 : 96000) : source.aBps;
+  const reencodeAudio = source.audio && source.aac && (source.codec !== 'aac' || source.aBps > rate * .25);
+  const audioRate = !source.audio ? 0 : reencodeAudio ? (rate < 400000 ? 48000 : 96000) : source.aBps;
   const audio = reencodeAudio ? { codec: 'aac', forceTranscode: true, bitrate: audioRate } : {};
   let bitrate = rate - audioRate;
   if (bitrate < 90000) throw new Error('Clip too long to fit in ' + limit + ' MB');
@@ -73,8 +83,8 @@ self.fitVideo = async function fitVideo(input, job, progress, signal, media) {
     const label = 'Fitting to ' + limit + ' MB' + (pass > 1 ? ' · retry ' + (pass - 1) : '');
     const blob = await media.encode(input, { video, audio }, report(label), signal);
     if (blob.size <= maxBytes) {
-      const info = 'H.264' + (source.a ? ' + ' + media.codec(reencodeAudio ? 'aac' : source.a.codec) : '');
-      return complete(blob, { ...source, audio: !!source.a }, width, height, info);
+      const info = 'H.264' + (source.audio ? ' + ' + media.codec(reencodeAudio ? 'aac' : source.codec) : '');
+      return complete(blob, source, width, height, info);
     }
     bitrate *= maxBytes / blob.size * .9;
     if (bitrate < 60000) break;

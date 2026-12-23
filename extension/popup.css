@@ -157,3 +157,6 @@ footer{flex:none;padding:9px 0 4px;box-shadow:0 -1px var(--line);background:var(
 @media(max-width:415px){#capture span{display:none}#capture{padding-inline:5px}}
 @media(max-width:360px){header button{min-width:25px;padding-inline:3px}}
 @media(max-width:305px){header img{display:none}}
+/* Skip layout and painting of distant cards in large libraries. */
+.card:nth-child(n+16){content-visibility:auto;contain-intrinsic-height:auto 84px}
+.tiles .card:nth-child(n+16){contain-intrinsic-height:auto 184px}

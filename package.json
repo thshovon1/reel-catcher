@@ -1,6 +1,6 @@
 {
   "name": "reel-catcher",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "private": true,
   "description": "Copy a video or GIF from any site and paste it straight into a chat — a Chrome / Edge / Brave / Opera extension (Manifest V3).",
   "author": "thshovon1 (https://github.com/thshovon1)",

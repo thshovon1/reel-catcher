@@ -168,10 +168,11 @@ function exportReader(limit,signal) {
     return blob;
   };
 }
-async function writeFolder(dir,files,signal,progress,total) {
-  let done = 0;
-  for (const {name,blob} of files) {
-    signal.throwIfAborted();
+async function writeFolder(dir,clips,load,signal,progress) {
+  const total = clips.reduce((sum,c) => sum + c.size,0);
+  let done = 0, written = 0;
+  for (const clip of clips) {
+    const {name,blob} = await load(clip);
     const handle = await dir.getFileHandle(name,{create:true});
     const writer = await handle.createWritable();
     try {
@@ -179,9 +180,11 @@ async function writeFolder(dir,files,signal,progress,total) {
         signal.throwIfAborted();
         const part = blob.slice(i,i+4194304);
         await writer.write(part);
-        done += part.size; progress(done/total);
+        written += part.size;
+        progress((done + clip.size * ((i + part.size) / blob.size)) / total,written);
       }
       await writer.close();
+      done += clip.size;
     } catch (error) {
       await writer.abort().catch(()=>{});
       throw error;
@@ -194,13 +197,12 @@ async function start(folder) {
   const {signal} = task;
   const list = selection(), pattern = $('pattern').value, limit = Number($('profile').value);
   let startTime;
-  const progress = fraction => {
+  const progress = (fraction,written) => {
     signal.throwIfAborted();
     $('progress').value = fraction;
-    const speed = fraction * total / Math.max(.1,(performance.now()-startTime)/1000);
+    const speed = written / Math.max(.1,(performance.now()-startTime)/1000);
     $('status').textContent = Math.floor(fraction*100)+'% · '+size(speed)+'/s';
   };
-  let total = 0;
   $('comparisons').replaceChildren();
   $('status').textContent = 'Preparing files…';
   $('progress').value = 0;
@@ -211,14 +213,19 @@ async function start(folder) {
     const dir = folder ? await window.showDirectoryPicker({mode:'readwrite'}) : null;
     const used = new Set();
     if (dir) for await (const name of dir.keys()) { signal.throwIfAborted(); used.add(name.toLowerCase()); }
-    const files = await clipFiles(list,pattern,signal,used,exportReader(limit,signal));
+    const read = exportReader(limit,signal);
+    const load = async clip => {
+      const [file] = await clipFiles([clip],pattern,signal,used,read);
+      signal.throwIfAborted();
+      return file;
+    };
     startTime = performance.now();
-    total = files.reduce((sum,f)=>sum+f.blob.size,0);
-    signal.throwIfAborted();
-    if (dir) await writeFolder(dir,files,signal,progress,total);
-    else if (files.length === 1) saveBlob(files[0].blob,files[0].name);
-    else {
-      const zip = await ZipStore.write(files,progress);
+    if (dir) await writeFolder(dir,list,load,signal,progress);
+    else if (list.length === 1) {
+      const {blob,name} = await load(list[0]);
+      saveBlob(blob,name);
+    } else {
+      const zip = await ZipStore.write(list,progress,load);
       signal.throwIfAborted();
       saveBlob(zip,'Reel-Catcher-'+new Date().toISOString().slice(0,10)+'.zip');
     }

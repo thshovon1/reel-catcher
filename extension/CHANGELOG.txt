@@ -1,3 +1,8 @@
+Reel Catcher 3.1.1 — Performance
+Browsing and exports
+  • Ordinary pages defer capture tools until you point at media or invoke an extension action.
+  • Reduced work while hovering over stationary video, searching the library and packing downloads.
+
 Reel Catcher 3.1.0 — Capture and Studio
 Capture
   • Scan this page with Capture, choose available sources and retry failed downloads. Use Save over a player for a single file.

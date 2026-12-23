@@ -1,4 +1,4 @@
-# Reel Catcher 3.1.0 Hybrid beta
+# Reel Catcher 3.1.1 Hybrid beta
 
 ## Install or upgrade
 

@@ -124,7 +124,7 @@ const ClipTools = (() => {
           offset += 2;
         }
       }
-      parts.push(samples);
+      parts.push(new Blob([samples])); // release each PCM buffer before converting the next block
       await new Promise(resolve => setTimeout(resolve, 0));
     }
     signal.throwIfAborted();

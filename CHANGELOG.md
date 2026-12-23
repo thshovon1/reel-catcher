@@ -3,6 +3,13 @@
 Every version of Reel Catcher, newest first. The source is [`extension/CHANGELOG.txt`](extension/CHANGELOG.txt) —
 the extension shows it on its **What's new** page. Regenerate this file with `npm run changelog`.
 
+## [3.1.1] — Performance
+
+### Browsing and exports
+
+- Ordinary pages defer capture tools until you point at media or invoke an extension action.
+- Reduced work while hovering over stationary video, searching the library and packing downloads.
+
 ## [3.1.0] — Capture and Studio
 
 ### Capture
