@@ -31,7 +31,7 @@ function createFocus(api) {
     $('vForms').replaceChildren(...(files.length < 2 ? [] : files.map(v => {
       const b = document.createElement('button'), i = document.createElement('i'), form = api.formOf(v);
       b.className = 'fc f-' + form; b.dataset.file = v.id; b.setAttribute('aria-pressed', String(v.id === on));
-      i.textContent = api.small(v.size) + (v.edit ? ' · edited' : ''); b.append(api.FORM[form], i); return b;
+      i.textContent = api.small(v.size) + (v.edit ? ' · edited' : ''); b.append(api.type(v), i); return b;
     })));
   }
   let shownFile = '';

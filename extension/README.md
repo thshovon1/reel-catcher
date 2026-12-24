@@ -1,10 +1,10 @@
-# Reel Catcher 5.0.0 — Velocity
+# Reel Catcher 5.0.1 — Velocity
 
 Save videos and GIFs from the page, keep every format of a clip together, edit, and paste them into chats. Everything runs in your browser. No accounts, no uploads, no new permissions compared with 4.0.0.
 
 ## Formats
 
-- Hover over a video: **Video** saves the MP4, **GIF** saves an animated GIF. On short silent loops the first button says the same, and on a real GIF the second button converts to MP4. **•••** has Capture both, frame, Studio, save and quality.
+- Hover over a video: **Video** saves the MP4, **GIF** saves an animated GIF. On silent loops the first button says **MP4**, and on a real GIF the order is **GIF**, then **MP4**. **•••** has Capture both, frame, Studio, save and quality.
 - An explicit choice counts for that one action. The default (Settings → Capture) is used by Alt+C and by the single button.
 - "MP4 loop" is a normal MP4 that our preview repeats. Whether a site repeats it is up to its player. GIFs never have sound, and sound or resolution lost in a GIF cannot come back.
 - In the library, click **MP4** or **GIF** on a card to choose the file to paste, or **+ GIF** / **+ MP4** to make the other one. **▾** lists all files, sizes and presets.

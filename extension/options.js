@@ -40,7 +40,7 @@
     gifPreset: { el: 'gifPreset', fix: oneOf(['', ...Object.keys(F.PRESETS)]) },
     gifTargetMB: { el: 'gifTargetMB', fix: range(.5, 100, .1) },
     gifLoop: { el: 'gifLoop', fix: range(0, 1000) },
-    gifCustom: { fix: v => { if (!v || typeof v !== 'object') return; const r = F.gifRecipe('custom', v); return { side: r.side, fps: r.fps, colors: r.colors, dither: r.dither }; } },
+    gifCustom: { fix: v => { if (!v || typeof v !== 'object') return; const r = F.gifRecipe('custom', v); return { side: r.side, fps: r.fps, colors: r.colors, grade: r.grade, dither: r.dither === undefined ? true : r.dither }; } },   // true = chosen from the clip
     pasteForm: { el: 'pasteForm', fix: oneOf(F.PASTE_FORMS) },
     pasteForms: { fix: ruleList(F.PASTE_FORMS) },
     pasteConfirm: { el: 'pasteConfirm', fix: bool },
@@ -75,6 +75,8 @@
     hookOff: { el: 'hookOff', fix: v => typeof v === 'string' ? hostList(v) : undefined, bg: true },
     fitRules: { el: 'fitRules', fix: v => typeof v === 'string' ? fitList(v).text : undefined },
     btnPos: { el: 'btnPos', fix: oneOf(['tl', 'tr', 'tc', 'bl', 'br', 'c', 'custom']) },
+    downloadPattern: { fix: v => typeof v === 'string' && v.trim() && v.length <= 200 ? v.trim() : undefined },
+    collections: { own: true, fix: v => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string').map(x => x.trim().slice(0, 48)).filter(Boolean))].slice(0, 200) : undefined },
     btnCustom: { fix: v => v === null ? null : v && isFinite(v.fx) && isFinite(v.fy) ? { fx: Math.min(.98, Math.max(0, +v.fx)), fy: Math.min(.98, Math.max(0, +v.fy)) } : undefined },
     btnShow: { el: 'btnShow', fix: oneOf(['hover', 'alt', 'never']), also: v => ({ btnHide: v === 'never' }) },
     warnResend: { el: 'warnResend', fix: bool },
@@ -105,10 +107,10 @@
     $('gifQ').disabled = !!S.tgMode || S.gifFmt === 'mp4';
     $('recMax').disabled = shown('onFail') !== 'short';
     const preset = F.PRESETS[S.gifPreset], r = F.recipeOf(S);
-    $('gifPreset').disabled = !!S.tgMode; $('gifQ').disabled = $('gifQ').disabled || !!S.gifPreset;
-    $('gifTargetMB').disabled = S.gifPreset !== 'target' || !!S.tgMode; for (const id of ['cgSide','cgFps','cgColors','cgDither']) $(id).disabled = S.gifPreset !== 'custom' || !!S.tgMode; $('keepSourceMB').disabled = !S.keepSource;
-    $('presetInfo').textContent = (S.tgMode ? '“Optimize for Telegram” is on. ' : preset ? preset.note + ' ' : '') + 'Up to ' + r.side + ' wide · ' + r.fps + ' fps · ' + r.colors + ' colours · under ' + F.size(r.maxBytes) + '. Never enlarged or made smoother than the source.';
-    const g = F.gifRecipe('custom', S.gifCustom || {}); $('cgSide').value = g.side; $('cgFps').value = g.fps; $('cgColors').value = g.colors; $('cgDither').value = Math.round(g.dither * 100);
+    const older = $('gifPreset').options?.[0]; if (older) older.textContent = F.olderName(S); $('gifPreset').disabled = !!S.tgMode; $('gifQ').disabled = $('gifQ').disabled || !!S.gifPreset;
+    $('gifTargetMB').disabled = S.gifPreset !== 'target' || !!S.tgMode; for (const id of ['cgSide','cgFps','cgColors','cgDither','cgGrade']) $(id).disabled = S.gifPreset !== 'custom' || !!S.tgMode; $('keepSourceMB').disabled = !S.keepSource;
+    $('presetInfo').textContent = (S.tgMode ? '“Optimize for Telegram” is on. ' : preset ? preset.note + ' ' : '') + 'Up to ' + r.side + ' wide · ' + r.fps + ' fps · up to ' + r.colors + ' colours · under ' + F.size(r.maxBytes) + '. Never enlarged or made smoother than the source.';
+    const g = F.gifRecipe('custom', S.gifCustom || {}); $('cgSide').value = g.side; $('cgFps').value = g.fps; $('cgColors').value = g.colors; $('cgDither').value = g.dither === undefined ? '' : Math.round(g.dither * 100); $('cgGrade').value = g.grade;
     const n = Object.keys(S.btnSites || {}).length; $('siteCount').textContent = n ? 'Remembered for ' + n + (n === 1 ? ' site.' : ' sites.') : 'Each site remembers its own place.'; $('resetSites').disabled = !n;
     paintSites(); paintKeys();
   }
@@ -172,7 +174,7 @@
       const b = document.createElement('button'); b.textContent = 'Use Alt+M for Save as GIF'; b.onclick = () => setKey('capture-gif', 'Alt+M'); box.append(document.createElement('span'), b);
     }
   }
-  for (const id of ['cgSide', 'cgFps', 'cgColors', 'cgDither']) $(id).addEventListener('change', () => saveAll({ gifCustom: { side: $('cgSide').value, fps: $('cgFps').value, colors: $('cgColors').value, dither: $('cgDither').value / 100 } }));
+  for (const id of ['cgSide', 'cgFps', 'cgColors', 'cgDither', 'cgGrade']) $(id).addEventListener('change', () => saveAll({ gifCustom: { side: $('cgSide').value, fps: $('cgFps').value, colors: $('cgColors').value, dither: $('cgDither').value === '' ? true : $('cgDither').value / 100, grade: $('cgGrade').value } }));
   $('resetSites').onclick = () => saveAll({ btnSites: {} });
   $('openManager').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('manager.html') });
   const cores = (globalThis.navigator || {}).hardwareConcurrency || 0; $('lanes').textContent = cores ? 'This device has ' + cores + ' processor threads.' : '';
@@ -324,7 +326,8 @@
       const vals = {}, changes = [], bad = [], unknown = Object.keys(j.values).filter(k => !Object.hasOwn(SCHEMA, k)).length;
       for (const k of Object.keys(SCHEMA)) {
         if (!Object.hasOwn(j.values, k)) continue;
-        const v = SCHEMA[k].fix(j.values[k]); if (v === undefined) { bad.push(k); continue; }
+        let v = SCHEMA[k].fix(j.values[k]); if (v === undefined) { bad.push(k); continue; }
+        if (SCHEMA[k].own) v = SCHEMA[k].fix((S[k] || []).concat(v)).sort((a, b) => a.localeCompare(b));       // your collections: restoring adds, it never removes one
         const now = SCHEMA[k].fix(shown(k) ?? DEF[k]);
         if (JSON.stringify(v) !== JSON.stringify(now)) { vals[k] = v; changes.push(k); }
       }
@@ -339,7 +342,7 @@
     } catch (e) { snack('Could not load: ' + (e instanceof SyntaxError ? 'the file is damaged' : e.message)); }
   };
   let pending = null;
-  const nameOf = k => { const id = SCHEMA[k].el, l = id && document.querySelector('label[for="' + id + '"].lab'); return l ? l.textContent : { btnCustom: 'Button position', btnSites: 'Button positions per site', gifCustom: 'Custom GIF', pasteForms: 'Paste format per site', formKeys: 'Keys inside web pages' }[k] || k; };
+  const nameOf = k => { const id = SCHEMA[k].el, l = id && document.querySelector('label[for="' + id + '"].lab'); return l ? l.textContent : { btnCustom: 'Button position', btnSites: 'Button positions per site', gifCustom: 'Custom GIF', pasteForms: 'Paste format per site', formKeys: 'Keys inside web pages', downloadPattern: 'File name template', collections: 'Collections' }[k] || k; };
   $('impNo').onclick = () => { pending = null; $('impBox').close(); };
   $('impGo').onclick = async () => {
     const vals = pending; pending = null; $('impBox').close(); if (!vals) return;
@@ -354,7 +357,7 @@
   $('reset').onclick = async () => {
     if (!confirm('Put every setting back to how it was when Reel Catcher was installed? Your clips are not touched.')) return;
     const vals = {};
-    for (const k of Object.keys(SCHEMA)) vals[k] = DEF[k];
+    for (const k of Object.keys(SCHEMA)) if (!SCHEMA[k].own) vals[k] = k === 'downloadPattern' ? '{title}' : DEF[k];
     vals.afterPaste = 'keep'; vals.btnShow = 'hover';
     await saveAll(vals, true);
     snack('Settings reset');
@@ -367,7 +370,7 @@
     if (hit && !document.activeElement.matches('textarea,input.txt')) paint();
   });
   (async () => {
-    S = await chrome.storage.local.get(DEF);
+    S = await chrome.storage.local.get(Object.assign({}, DEF, { downloadPattern: '{title}', collections: [] }));
     $('undoImp').hidden = !(await chrome.storage.local.get({ settingsUndo: null })).settingsUndo;
     paint();
     await keys();

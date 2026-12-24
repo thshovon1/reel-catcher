@@ -12,8 +12,8 @@ function serial(fn) {
 
 // Recently Deleted: how long a removed clip can be brought back. "Remove after pasting" and "keep no details" stay short.
 const trashMs = (c, prefs) => c.quick || prefs.noMeta || c.incog ? TRASH_MS : Math.max(TRASH_MS, (+prefs.trashKeep || 0) * 60000);
-async function state() {
-  const [all, prefs] = await Promise.all([ClipDB.allMeta(), settings()]);
+async function state(gentle) {
+  const [all, prefs] = await Promise.all([ClipDB.allMeta(gentle), settings()]);
   const now = Date.now(), { noMeta } = prefs, here = new Set(all.map(c => c && c.id));
   const live = [], favs = [], trash = [], expired = [], hardDel = [], dropData = [];
   for (const c of all) {
@@ -125,7 +125,7 @@ async function purgePrivate() {
   return serial(async () => {
     if (await anyPrivateWindow()) return 0;
     if (typeof dropPrivateBatch === 'function') { await batchLoad(); dropPrivateBatch(); }
-    const ids = (await ClipDB.allMeta()).filter(c => c && c.incog).map(c => c.id);
+    const ids = (await ClipDB.allMeta(true)).filter(c => c && c.incog).map(c => c.id);
     if (ids.length) { await ClipDB.del(ids); await dropFits(ids); }
     await chrome.storage.session.remove('lastChatPriv');
     for (const [id, note] of notes) if (note.priv) forgetNote(id);
@@ -137,7 +137,7 @@ async function purgePrivate() {
     if (ids.includes(selId)) set.selId = null;
     if (ids.length) set.basket = basket.filter(id => !ids.includes(id));
     await chrome.storage.local.set(set);
-    refresh();
+    if (ids.length) refresh();                    // nothing private was there: badge and list are right as they are
     return ids.length;
   });
 }
@@ -182,11 +182,20 @@ async function saveFirst(st) {
   firstSig = sig;
   await ClipDB.workPut('view:first', { cards, counts, max: st.prefs.slots, stats: { count: fams.length, bytes: live.concat(favs).reduce((n, c) => n + (c.size || 0), 0), priv: 0 } });
 }
+// Without a saved first screen (just updated, or restored from a pack) the newest clips can still be found quickly: an id starts with the
+// moment it was made ('c' + time). Where that does not match the clip's own date the order would be wrong, so then the whole list is waited for.
+async function quickFirst() {
+  const all = await ClipDB.newest(48), now = Date.now();
+  if (all.length < 48 || all.some(c => !c?.id || !(Math.abs(parseInt(String(c.id).slice(1, 9), 36) - c.created) < 6e4))) return null;
+  const S = await settings(), list = all.filter(c => !c.incog && !c.deletedAt && !c.expiredAt && (c.fav || !c.expires || c.expires > now)).sort((a, b) => b.created - a.created), sel = (await chrome.storage.local.get({ selId: null })).selId;
+  return { cards: [...families(list).values()].slice(0, 12).map(f => groupCard(f, sel)), max: S.slots, stats: null };
+}
+let counting = null;                             // the reading of the library a refresh is waiting for: a panel that just opened may use it too
 function refresh() {
   clearTimeout(refT);
   refT = setTimeout(async () => {
     try {
-      const st = await serial(state), now = Date.now();
+      const read = counting = serial(() => state(true)), st = await read.finally(() => { if (counting === read) counting = null; }), now = Date.now();
       const pub = st.live.filter(c => !c.incog), n = families(pub).size;          // private clips don't show in the badge
       badgeN = n; badgeSoon = pub.some(c => c.expires && c.expires - now < SOON_MS);
       if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: '#ffffff' });

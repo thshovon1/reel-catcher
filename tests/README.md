@@ -23,4 +23,14 @@ python tests/stress.py extension
 - Verify folder export with duplicate names, a cancelled folder picker, private-window cleanup, and a ZIP round trip.
 - Verify Instagram capture and ordinary Facebook photo uploads with advanced worker capture disabled.
 
-For paired testing, use `python tests/stress.py previous/extension extension` with the old 3.1.0 folder first. Each run creates a separate browser profile with 50 synthetic text pages and 1,000 metadata-only favourite records. Each filter/restore measurement includes two animation frames. DevTools heap readings are sample totals after collection and can include shared renderer processes. They do not measure physical memory or prove absence of leaks. Three consecutive native conversions of one generated file are tested in the same worker before cancellation.
+`npm run previous` puts 4.0.0 and 5.0.0 into `previous/`. With them, `python tests/stress.py previous/4.0.0 extension` compares two versions with 50 synthetic text pages and 1,000 metadata-only favourite records, each in a separate browser profile.
+
+## The other folders
+
+| Folder | What it has |
+|---|---|
+| [`velocity/`](velocity) | Suites for 5.0 in the real extension: capture, formats, media check, Smart Paste, downloads, library, Studio, upgrade, interface, endurance, and the three-version benchmarks. `harness.py` has the local server and the made-up clips |
+| [`gif/`](gif) | The GIF maker alone: rules, random clips, quality, stages and memory |
+| [`regression/`](regression) | Older checks of pasting, size limits and a stopped background script |
+
+`python tests/run_all.py` runs every suite and writes the logs to `evidence/final/`.

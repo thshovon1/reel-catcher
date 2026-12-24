@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Reel Catcher QA</title>
+<style>
+:root{color-scheme:light dark;--ok:#1a7f4b;--bad:#b3261e;--no:#8a5a00;--line:#8885;font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+@media(prefers-color-scheme:dark){:root{--ok:#58c98a;--bad:#ff8a80;--no:#e5b45a}}
+body{max-width:980px;margin:0 auto;padding:24px 20px 60px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 6px}
+#now{position:sticky;top:0;padding:12px 0;background:Canvas;border-bottom:1px solid var(--line);font-weight:600}
+ul{list-style:none;margin:0;padding:0}li{padding:4px 0 4px 74px;position:relative}li b{position:absolute;left:0;font-size:12px;top:7px}
+.ok b{color:var(--ok)}.bad b{color:var(--bad)}.no b{color:var(--no)}li small{display:block;opacity:.75;overflow-wrap:anywhere}
+button{font:inherit;padding:8px 16px;margin:8px 8px 0 0;cursor:pointer}iframe{border:1px solid var(--line);width:400px;height:640px;display:block;margin:10px 0}
+</style></head><body>
+<h1>Reel Catcher QA</h1><p>This is a throwaway browser profile with synthetic clips. Please leave this window in front until it says it is finished (about 3 minutes).</p>
+<div id="now" role="status">Starting…</div><div id="ask"></div><div id="stage"></div><div id="list"></div>
+<script src="../formats.js"></script><script src="../idb.js"></script><script src="report.js"></script><script src="qa.js"></script></body></html>

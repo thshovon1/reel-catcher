@@ -228,7 +228,7 @@ function hookWorld() {
     addEventListener: (t, f) => { if (t === 'message') listeners.push(f); },
     removeEventListener: () => {},
     postMessage: (m, o, t) => { posted.push(m); if (m && m.vcp === 'rc-port' && t) ports.push(t[0]); },
-    MessageChannel: QuietChannel,
+    MessageChannel: QuietChannel, MessagePort, MessageEvent,
     fetch: async () => ({ ok: false, status: 404 })
   };
   win.Object = Object;

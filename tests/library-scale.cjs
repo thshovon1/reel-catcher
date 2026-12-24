@@ -30,6 +30,7 @@ global.addEventListener=global.setInterval=()=>{};
 const N=5000, favs=Array.from({length:N},(_,i)=>({id:'b'+i,kind:'video',created:N-i,fav:true,name:'Video '+i,size:1000+i}));
 const lib={clips:[],favs,stats:{bytes:1,count:N}};
 global.chrome={runtime:{sendMessage:async m=>m.type==='list'?lib:{},getManifest:()=>({version:'4'})},storage:{local:{get:async()=>({})},onChanged:new El()},windows:{getCurrent:async()=>({id:1})},tabs:{query:async()=>[],onActivated:new El(),onUpdated:new El()}};
+vm.runInThisContext(fs.readFileSync('formats.js','utf8'));
 vm.runInThisContext(fs.readFileSync('filenames.js','utf8'));
 vm.runInThisContext(fs.readFileSync('focus.js','utf8'));
 vm.runInThisContext(js);

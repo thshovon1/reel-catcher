@@ -1,0 +1,788 @@
+{
+ "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+ "cpus": 4,
+ "part": "paste",
+ "trials": 10,
+ "raw": [
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 142.5,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 1244,
+   "files": [
+    [
+     1862999
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 152,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 1356.9,
+   "files": [
+    [
+     1864130
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 163.8,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 1310.5,
+   "files": [
+    [
+     1861297
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 161.9,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 1305.8,
+   "files": [
+    [
+     1860257
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 150.4,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 1455.4,
+   "files": [
+    [
+     1860283
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 152,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 1423.9,
+   "files": [
+    [
+     1864100
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 153.5,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 1347.9,
+   "files": [
+    [
+     1864939
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 169.5,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 1366,
+   "files": [
+    [
+     1861433
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 174.8,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 1432.7,
+   "files": [
+    [
+     1863346
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 162.9,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 1486.1,
+   "files": [
+    [
+     1864092
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 153.5,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 1444,
+   "files": [
+    [
+     1863343
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 149,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 1488.7,
+   "files": [
+    [
+     1860680
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 138.2,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 1469.7,
+   "files": [
+    [
+     1862972
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 159.1,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 1368.9,
+   "files": [
+    [
+     1859862
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 187.3,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 1373.8,
+   "files": [
+    [
+     1862351
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.1",
+   "trial": 5,
+   "ms": 172.3,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 5,
+   "ms": 1411.3,
+   "files": [
+    [
+     1863742
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.0",
+   "trial": 5,
+   "ms": 155.8,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 5,
+   "ms": 1450.2,
+   "files": [
+    [
+     1864746
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "4.0.0",
+   "trial": 5,
+   "ms": 154.9,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 5,
+   "ms": 1431.1,
+   "files": [
+    [
+     1864053
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "4.0.0",
+   "trial": 6,
+   "ms": 141.9,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 6,
+   "ms": 1419,
+   "files": [
+    [
+     1861806
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.0",
+   "trial": 6,
+   "ms": 148.5,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 6,
+   "ms": 1389.2,
+   "files": [
+    [
+     1863388
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.1",
+   "trial": 6,
+   "ms": 166,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 6,
+   "ms": 1442.2,
+   "files": [
+    [
+     1861991
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.1",
+   "trial": 7,
+   "ms": 170.4,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 7,
+   "ms": 1412.3,
+   "files": [
+    [
+     1862698
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.0",
+   "trial": 7,
+   "ms": 151.6,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 7,
+   "ms": 1440.9,
+   "files": [
+    [
+     1861786
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "4.0.0",
+   "trial": 7,
+   "ms": 146,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 7,
+   "ms": 1421.1,
+   "files": [
+    [
+     1861445
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "4.0.0",
+   "trial": 8,
+   "ms": 155,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 8,
+   "ms": 1431.8,
+   "files": [
+    [
+     1859977
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.0",
+   "trial": 8,
+   "ms": 171.8,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 8,
+   "ms": 1430.3,
+   "files": [
+    [
+     1862132
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.1",
+   "trial": 8,
+   "ms": 169.4,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 8,
+   "ms": 1423.9,
+   "files": [
+    [
+     1865558
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.1",
+   "trial": 9,
+   "ms": 177.7,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 9,
+   "ms": 1319.7,
+   "files": [
+    [
+     1861894
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "5.0.0",
+   "trial": 9,
+   "ms": 156,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 9,
+   "ms": 1421.1,
+   "files": [
+    [
+     1859838
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "fits already (0.4 MB)",
+   "build": "4.0.0",
+   "trial": 9,
+   "ms": 137.7,
+   "files": [
+    [
+     411752
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  },
+  {
+   "what": "made to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 9,
+   "ms": 1374.8,
+   "files": [
+    [
+     1862071
+    ]
+   ],
+   "ok": true,
+   "detail": "{'ok': True, 'how': 'file input'}"
+  }
+ ]
+}

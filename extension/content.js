@@ -47,7 +47,7 @@
   // ---- settings (kept in sync with the popup) ----
   let S = { ttlMin: 120, slots: 5, gifFmt: 'gif', gifQ: 'std', btnPos: 'tl', btnCustom: null, btnHide: false, btnShow: '', tgMode: false,
     tgFit: true, oneShot: false, privacy: false, noMeta: false, onFail: 'short', recMax: 180, preferSpeed: false,
-    ctrlStyle: 'dual', defForm: 'auto', siteForms: '', gifPreset: '', keepSource: true, keepSourceMB: 100, pasteForm: 'original', pasteForms: '', pasteConfirm: false,
+    ctrlStyle: 'dual', defForm: 'auto', siteForms: '', gifPreset: '', gifTargetMB: undefined, gifLoop: undefined, gifCustom: undefined, keepSource: true, keepSourceMB: 100, pasteForm: 'original', pasteForms: '', pasteConfirm: false,
     btnOpacity: 100, btnAvoid: true, btnSites: {} };
   const F = globalThis.RCFormats;
   // private window: clips copied in private windows count as "already copied" here too (never in normal windows)
@@ -58,11 +58,13 @@
   const setKnown = () => { known = new Set(PRIV ? keysPub.concat(keysPriv) : keysPub); };
   // how the copy button shows: 'hover' (always) · 'alt' (only while Alt is held) · 'never'
   const btnMode = () => S.btnShow || (S.btnHide ? 'never' : 'hover');
+  let loaded = false, moved = false, settled = Promise.resolve();   // nothing is shown or done before your settings are here (a few milliseconds)
   try {
-    chrome.storage.local.get(Object.assign({ clipKeys: [], clipKeysPriv: [], clipForms: {}, clipFormsPriv: {} }, S)).then(v => {
+    settled = chrome.storage.local.get(Object.assign({ clipKeys: [], clipKeysPriv: [], clipForms: {}, clipFormsPriv: {} }, S)).then(v => {
       formsPub = v.clipForms || {}; formsPriv = v.clipFormsPriv || {}; delete v.clipForms; delete v.clipFormsPriv;
       keysPub = v.clipKeys || []; keysPriv = v.clipKeysPriv || []; setKnown(); delete v.clipKeys; delete v.clipKeysPriv; S = Object.assign(S, v);
     }).catch(() => {});
+    settled = settled.then(() => { loaded = true; if (moved) hitTest(); });
     chrome.storage.onChanged.addListener((ch, area) => {
       if (area !== 'local') return;
       for (const k in ch) if (k in S) S[k] = ch[k].newValue;
@@ -78,7 +80,7 @@
       }
       if ((ch.btnHide || ch.btnShow) && btnMode() !== 'hover') hideBtn(true);
     });
-  } catch (_) {}
+  } catch (_) { loaded = true; }
 
   let ctxTarget = B ? B.ctxTarget : null, ctxX = B ? B.ctxX : -1, ctxY = B ? B.ctxY : -1;
   document.addEventListener('contextmenu', e => {
@@ -125,7 +127,7 @@
     @keyframes rise{from{opacity:0;translate:0 4px}}
     @media(prefers-reduced-motion:no-preference){.pick,.job,.toast,.btn,.fbtn,.gbtn{animation:rise .16s ease-out}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-    .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:min(680px,92vw);padding:10px 12px 10px 16px;color:#fff;
+    .toast{position:fixed;left:0;right:0;margin-inline:auto;bottom:28px;width:fit-content;max-width:min(680px,92vw);padding:10px 12px 10px 16px;color:#fff;
       background:#171a22f7;border:1px solid #ffffff1f;border-radius:14px;font-weight:500;font-size:13px;line-height:1.4;display:none;pointer-events:none;
       box-shadow:0 4px 18px rgba(0,0,0,.35);align-items:center;gap:10px}
     .toast.act{pointer-events:auto}
@@ -137,7 +139,7 @@
     .job{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:11px 10px 11px 14px;color:#fff;background:#211f2af5;
       width:min(320px,80vw);border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
     .job .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-    .job .t b{font-weight:700}
+    .job .t div{overflow:hidden;text-overflow:ellipsis}.job .t b{font-weight:700}
     .job .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden}
     .job .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#bba2ff,#9283fa);transition:width .2s}
     .x{flex:none;border:0;border-radius:7px;padding:4px 9px;color:#fff;background:#702438;cursor:pointer;font-weight:700}
@@ -165,7 +167,7 @@
       display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.4)}
     .pick .tile .sh{position:absolute;right:5px;top:24px;padding:1px 5px;border-radius:5px;background:rgba(22,101,52,.9);font-size:10px;z-index:2}
     .pick .tab.bk{display:none} .pick .tab.bk.has{display:block}
-    .pick .tile .d{position:absolute;top:5px;right:5px;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.65);font-size:10px}
+    .pick .tile .d{position:absolute;bottom:23px;right:5px;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.65);font-size:10px}
     .pick.priv .tile:not(:hover){filter:blur(9px) saturate(.6)}
     .pick .empty{grid-column:1/-1;padding:24px 14px;text-align:center;color:#b3bcd1;font-weight:500}
     .cover{position:fixed;display:none;pointer-events:auto;overflow:hidden;background:#000;border-radius:4px}
@@ -262,8 +264,8 @@
       this.log = { at: new Date().toISOString(), site: SITE, host: HOST, steps: [] };
       const p = document.createElement('div'); p.className = 'job';
       const t = document.createElement('div'); t.className = 't';
-      this.lab = document.createElement('div');
-      const bar = document.createElement('div'); bar.className = 'bar'; this.bar = document.createElement('i'); bar.appendChild(this.bar);
+      this.lab = document.createElement('div'); this.lab.title = label;
+      const bar = document.createElement('div'); bar.className = 'bar'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', label); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', 100); this.bar = document.createElement('i'); bar.appendChild(this.bar);
       t.append(this.lab, bar);
       const x = document.createElement('button'); x.className = 'x'; x.title = 'Cancel this task'; x.textContent = 'Cancel';
       keepFocus(x);
@@ -283,7 +285,7 @@
       this.lab.textContent = '';
       const b = document.createElement('b'); b.textContent = text;
       this.lab.append(b, document.createTextNode(' — ' + this.label));
-      this.bar.style.width = Math.round(Math.max(0, Math.min(1, this.pct)) * 100) + '%';
+      const done = Math.round(Math.max(0, Math.min(1, this.pct)) * 100); this.bar.style.width = done + '%'; this.bar.parentNode?.setAttribute('aria-valuenow', done);
       if (cur && cur === this.el && !dragging && btn && curT && this.raw === rawKey(curT)) setLabel();
     }
     step(name, ok, why, t0) { this.log.steps.push({ name, ok, ms: Date.now() - t0, why: why ? String(why).slice(0, 200) : undefined }); }
@@ -351,6 +353,7 @@
       x = clamp(r.right + 6, 4, innerWidth - bw - 4);
       y = clamp(r.top + r.height / 2 - bh / 2, 4, innerHeight - bh - 4);
     } else return false;
+    x = clamp(x, 4, Math.max(4, innerWidth - bw - 4)); y = clamp(y, 4, Math.max(4, innerHeight - bh - 4));   // always inside the window, also beside a player at its edge
     const pos = Math.round(x) + ',' + Math.round(y) + ',' + bw;
     if (pos === lastPos) { stillFrames++; return true; }
     stillFrames = 0;
@@ -365,13 +368,23 @@
     return true;
   }
   const within = r => mx >= r.left - 6 && mx <= r.right + 6 && my >= r.top - 6 && my <= r.bottom + 6;
+  // how wide the player is: measured once for everything that asks within a moment, because measuring makes the page lay itself out
+  let wide = { el: null, at: 0, full: 0, seen: 0 };
+  function span() {
+    const now = Date.now();
+    if (wide.el !== cur || now - wide.at > 250) { const r = cur.getBoundingClientRect(), v = visRect(r); wide = { el: cur, at: now, full: r.width, seen: v.right - v.left }; }
+    return wide;
+  }
   // Dual: MP4 and GIF side by side · Compact: one button and the menu · Adaptive: Dual where there is room · Classic: the 4.0 row
   function styleNow() {
     const s = S.ctrlStyle;
     if (s === 'classic' || s === 'compact') return s;
-    if (s === 'adaptive' && cur) return cur.getBoundingClientRect().width >= 300 ? 'dual' : 'compact';
+    if (cur && span().seen < 170) return 'compact';   // three buttons would lie over the next clip
+    if (s === 'adaptive' && cur) return span().full >= 300 ? 'dual' : 'compact';
     return 'dual';
   }
+  // Side by side with room for one button only: that button still names the format, unless you chose a format for this site
+  const named = style => style === 'dual' || (style === 'compact' && S.ctrlStyle !== 'compact' && !(F && F.captureForm('', S, HOST)));
   const paintOpacity = () => { const o = String(clamp(+S.btnOpacity || 100, 30, 100) / 100); [btn, alt, dotsBtn, fbtn, gbtn].forEach(e => e && e.style.setProperty('--o', o)); };
   function showTools(t) {
     const narrow = innerWidth < 360, style = t ? styleNow() : '';
@@ -390,8 +403,9 @@
   let avoidY = 0;
   function avoid() {
     avoidY = 0;
-    if (S.btnAvoid === false || !cur || !inView(cur.getBoundingClientRect())) return;
-    const r = cur.getBoundingClientRect(), dir = parseFloat(btn.style.top) > r.top + r.height / 2 ? -1 : 1, h = (btn.offsetHeight || 32) + 6;
+    if (S.btnAvoid === false || !cur) return;
+    const r = cur.getBoundingClientRect(); if (!inView(r)) return;
+    const dir = parseFloat(btn.style.top) > r.top + r.height / 2 ? -1 : 1, h = (btn.offsetHeight || 32) + 6;
     if (cur.controls && dir < 0) avoidY = -Math.min(54, r.height / 4);
     for (let i = 0; i < 4; i++) {
       lastPos = ''; place(r);
@@ -496,6 +510,8 @@
     const rect = cur.getBoundingClientRect();
     if (!place(rect) || !(menuOpen || within(rect) || within(btn.getBoundingClientRect()) ||
         tools.some((el,i) => toolWidths[i] && within(el.getBoundingClientRect())))) return hideBtn();
+    // The mouse may rest here since before the video had played: what it is can only be told now.
+    if (curT.type === 'video' && Date.now() - labelAt > 400) { labelAt = Date.now(); if (named(styleNow()) && isLoop(curT.el) !== labelLoop) setLabel(); }
     // CSS transforms can move a player even without pointer events. Follow
     // movement each frame, then check occasionally until the next mouse move.
     if (stillFrames < 5) startLoop();
@@ -540,7 +556,7 @@
       if (btn.dataset.justDragged || !cur || !curT) return;
       if (e.shiftKey && !e.ctrlKey && !e.metaKey) return start(curT, false, { form: 'gif' });       // Shift+click: as a GIF
       const record = (e.ctrlKey || e.metaKey) && curT.type === 'video';                            // Ctrl+click: record
-      start(curT, record, styleNow() === 'dual' ? { form: btn.rcForm } : {});
+      start(curT, record, named(styleNow()) ? { form: btn.rcForm } : {});
     });
     alt.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (curT) start(curT, false, { form: alt.rcForm }); });
     dotsBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (menuOpen) closeMenu(); else openMenu(!e.detail); });
@@ -575,6 +591,11 @@
     const post = closestDeep(el, 'shreddit-post');
     return !!(post && GIFISH.test(post.getAttribute('content-href') || ''));
   };
+  // A repeating clip with no sound track is a GIF stored as MP4. Muted or short is not enough: the browser must have played
+  // pictures of it without decoding a single byte of sound (it counts them for muted videos too).
+  const silentLoop = el => !!el && el.tagName === 'VIDEO' && el.loop && !el.controls && el.duration > 0 && el.duration <= 60 && el.webkitAudioDecodedByteCount === 0 && el.webkitVideoDecodedByteCount > 0 && el.currentTime > .1;
+  const loops = new WeakMap();                     // player -> the source found to be such a loop (it may pause or start over)
+  const isLoop = el => { const src = el.currentSrc; if (el.webkitAudioDecodedByteCount > 0) { loops.delete(el); return false; } if (silentLoop(el)) loops.set(el, src); return !!src && loops.get(el) === src; };
   const isGifImg = el => el.tagName === 'IMG' && /\.gif(\?|#|$)|^data:image\/gif/i.test(el.currentSrc || el.src || '');
   function videoInShadow(h, x, y, depth) {
     const sr = h.shadowRoot;
@@ -656,6 +677,13 @@
   }
 
   // ---- fingerprint (to spot a clip you already copied) and the original post's link ----
+  // Addresses change their signatures and expiry times all the time, so those are left out of a clip's identity. Everything else in
+  // the query can say which clip it is: /video.php?id=1 and ?id=2 are two clips, and so are ?episode=1 and ?episode=2.
+  const WHICH = /^(?:id|v|vid|videoid|video|mediaid|media|assetid|asset|clipid|clip|fileid|file|filename|name|src|url|path|attachmentid)$/i;
+  const VOLATILE = /^(?:x(?:amz|goog|oss|cos|ms|bz|obs|tos).*|aws.*|googleaccessid|keypairid|policy|sig.*|sign.*|s|sg|h|hm|hmac|mac|md5|.*token|tok|tk|auth.*|access.*|sess.*|sid|jwt|hdn.*|exp.*|e|ttl|valid.*|until|t|ts|.*time(?:stamp)?|date|now|cb|cache.*|bust|rnd|rand.*|nonce|nc.*|r|range|byte.*|start|end|begin|offset|pos|dl|download|disposition|response.*|ref.*|utm.*|fbclid|gclid|si|feature|autoplay|muted?|loop|controls|ip.*|ua|host|cdn.*|edge.*|region|rate|speed|limit|burst|st|se|sp|sv|sr|spr|sk.*|oh|oe|ccb|efg|vs|vabr|strext|tag|bitrate|br|q|quality|res.*|width|height|w|fmt|format|codec.*|mime.*|type|lang.*|locale|version|ver|cv|client.*|device.*|platform|app.*)$/i;
+  const CDN = /(?:^|\.)(?:fbcdn\.net|cdninstagram\.com|twimg\.com|redd\.it|redditmedia\.com|googlevideo\.com|giphy\.com|tenor\.(?:com|co)|tiktokcdn[\w-]*\.com|tiktok\.com|akamaized\.net|cloudfront\.net|pinimg\.com|telegram\.org)$/i;   // here the path names the clip
+  const tells = (k, v, cdn) => { k = k.replace(/[_-]/g, ''); return !!v && (WHICH.test(k) || (!cdn && v.length <= 64 && !VOLATILE.test(k) && !/^1[6-9]\d{8}(?:\d{3})?$/.test(v))); };
+  const clipAddr = u => { const a = stripQ(u); try { const x = new URL(u, location.href), cdn = CDN.test(x.hostname), q = [...x.searchParams].filter(([k, v]) => tells(k, v, cdn)).map(([k, v]) => k + '=' + v).sort(); return q.length ? a + '?' + q.join('&') : a; } catch (_) { return a; } };
   const stripQ = u => { try { const x = new URL(u, location.href); return x.origin + x.pathname; } catch (_) { return String(u); } };
   function hotplotEpisode(el) {
     if (SITE !== 'hotplot' || !TOP || !el || el.tagName !== 'VIDEO') return '';
@@ -665,13 +693,13 @@
   function rawKey(t) {
     if (t.type === 'rg') return 'rg:' + (t.rg.id || t.rg.url);
     const el = t.el;
-    if (t.type === 'img') return 'img:' + stripQ(el.currentSrc || el.src);
+    if (t.type === 'img') return 'img:' + clipAddr(el.currentSrc || el.src);
     const episode = hotplotEpisode(el);
     if (episode) return 'hotplot:' + episode;
     const rg = rgIdOfPlayer(el);
     if (rg) return 'rg:' + rg;
     const http = mediaUrlsOf(el).find(u => /^https?:/.test(u));
-    if (http) return 'v:' + stripQ(http);
+    if (http) return 'v:' + clipAddr(http);
     const post = closestDeep(el, 'shreddit-post');
     if (post && (post.getAttribute('permalink') || post.getAttribute('content-href'))) return 'post:' + (post.getAttribute('permalink') || post.getAttribute('content-href'));
     const dur = isFinite(el.duration) ? Math.round(el.duration) : 0;
@@ -721,9 +749,14 @@
   }
   const hashes = new Map();
   function fnv(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(16); }
-  async function keyOfTarget(t, fresh) {
-    let raw;
-    if (fresh) { freshPost = true; try { raw = rawKey(t); } finally { freshPost = false; } } else raw = rawKey(t);
+  const freshKey = t => { freshPost = true; try { return rawKey(t); } finally { freshPost = false; } };
+  const keyOfTarget = (t, fresh) => keyOfRaw(fresh ? freshKey(t) : rawKey(t));
+  // What was clicked, as it was at the click. Feeds reuse their players: a capture must never follow one to its next video.
+  const MOVED = 'the player moved on to another video';
+  const addrOf = el => (el && (el.currentSrc || el.src)) || '';
+  const pinOf = t => ({ raw: rawKey(t), fresh: freshKey(t), addr: addrOf(t.el), urls: t.type === 'video' ? playingUrls(t.el) : [], duration: t.type === 'video' ? t.el.duration : NaN });
+  const movedOn = (t, pin) => !!pin && t.type !== 'rg' && rawKey(t) !== pin.raw && (addrOf(t.el) !== pin.addr || Math.abs(t.el.duration - pin.duration) > .5);
+  async function keyOfRaw(raw) {
     if (hashes.has(raw)) return hashes.get(raw);
     const h = 'k2|' + raw;                       // k2: copies made before 2.6.2 may be broken — not reused as "already copied"
     let k;
@@ -756,7 +789,7 @@
   const setLabel = () => {
     if (!curT || dragging || !btn) return;
     const j = runningJob(curT), style = styleNow();
-    if (style === 'dual') return dualLabels(j);
+    if (named(style)) return dualLabels(j);
     if (btn.rcForm) { btn.rcForm = ''; ['f-mp4', 'f-gif', 'run'].forEach(c => btn.classList.toggle(c, false)); }
     const pref = F ? F.captureForm('', S, HOST) : '';
     if (j) return applyLabel(j.text + ' · ✕', 'Click to cancel this copy');
@@ -774,7 +807,7 @@
 
   // MP4 and GIF side by side: each shows whether that exact format is saved, and its own progress
   function dualLabels(j) {
-    const pic = curT.type === 'img', gifLike = pic || curT.type !== 'video' || isGifSource(curT.el), first = pic ? 'gif' : 'mp4';
+    const pic = curT.type === 'img', gifLike = pic || curT.type !== 'video' || isGifSource(curT.el) || (labelLoop = isLoop(curT.el)), first = pic ? 'gif' : 'mp4';
     const raw = rawKey(curT), k = hashes.get(raw);
     if (!k) keyOfTarget(curT).then(() => { if (curT && rawKey(curT) === raw) setLabel(); }).catch(() => {});
     const dt = curT.type === 'video' && dots.get(curT.el), dot = dt && dt.s && DOT[dt.s], before = btn.textContent + alt.textContent;
@@ -784,8 +817,8 @@
       const text = busy ? name + ' ' + Math.round(clamp(j.pct || 0, 0, 1) * 100) + '% ✕' : queued ? name + ' next' : (have ? '✓ ' : '↓ ') + name;
       if (el.textContent !== text) el.textContent = text;
       const title = busy ? 'Click to cancel' : queued ? 'Made as soon as this capture ends' : have ? (form === 'gif' ? 'The GIF is saved. Click to select it for pasting' : 'The MP4 is saved. Click to select it for pasting')
-        : pic && form === 'mp4' ? 'Save this GIF and convert it to MP4' : (el === btn && dot ? dot[1] + '\n' : '') + (form === 'gif' ? 'Save as a real GIF file' : 'Save as MP4') + ' (this time only)';
-      if (el.title !== title) { el.title = title; el.setAttribute('aria-label', (have ? 'Saved ' : 'Save as ') + name + (busy ? ', click to cancel' : '')); }
+        : pic && form === 'mp4' ? 'Save this GIF and convert it to MP4' : (el === btn && dot ? dot[1] + '\n' : '') + (form === 'gif' ? 'Save as a real GIF file' : gifLike ? 'Save this silent loop as MP4' : 'Save the video as MP4' + (curT.el.webkitAudioDecodedByteCount > 0 ? ', with its sound' : '')) + ' (this time only)';
+      if (el.title !== title || el.rcName !== name) { el.rcName = name; el.title = title; el.setAttribute('aria-label', (have ? 'Saved ' : 'Save as ') + name + (busy ? ', click to cancel' : '')); }
       if (el.rcForm !== form) { el.rcForm = form; el.classList.toggle('f-mp4', form === 'mp4'); el.classList.toggle('f-gif', form === 'gif'); }
       el.classList.toggle('run', !!busy); el.classList.toggle('done', have && !busy);
       if (busy) el.style.setProperty('--p', Math.round(clamp(j.pct || 0, 0, 1) * 100) + '%');
@@ -794,8 +827,9 @@
     if (curT.type === 'video') refreshDot(curT);
   }
 
-  let warmT = 0, labelAt = 0, labelSource = '';
+  let warmT = 0, labelAt = 0, labelSource = '', labelLoop = false;
   function hitTest() {
+    if (!loaded) { moved = true; return; }
     if (needsHit || dragging || dead || btnMode() === 'never') return;
     needsHit = true;
     startLoop();
@@ -981,10 +1015,11 @@
     return { blob: new Blob([await pullBig(r.big, r.size, job)], { type: mime }), how: 'pieces' };
   }
 
-  async function bgBytes(url, range, job) {
+  async function bgBytes(url, range, job, media) {
     try {
-      const r = await send({ type: 'fetchUrl', url, range, job: job && job.id });
+      const r = await send({ type: 'fetchUrl', url, range, media, job: job && job.id });
       if (!r || !r.ok) return null;
+      if (r.partial && job) job.cut = true;
       if (r.data !== undefined) return fromB64(r.data);
       return await pullBig(r.big, r.size, job);
     } catch (e) { if (isCancel(e) || e.message === DEAD) throw e; return null; }
@@ -1020,16 +1055,20 @@
       const r = await fetch(url, { signal: job && job.signal, headers: range ? { Range: 'bytes=' + range.off + '-' + (range.off + range.len - 1) } : {} });
       if (r.ok || r.status === 206) {
         if (exporting && r.body) return await readExport(r,job);
-        const u8 = new Uint8Array(await r.arrayBuffer());
-        return range && r.status === 200 && u8.length > range.len ? u8.subarray(range.off, range.off + range.len) : u8;
+        const u8 = new Uint8Array(await r.arrayBuffer()); if (!range) return u8;
+        if (r.status === 200) { const p = u8.subarray(range.off, range.off + range.len); if (p.length) return p; }
+        else { const cr = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(r.headers.get('content-range') || ''); if (u8.length === range.len && (!cr || +cr[1] === range.off) || cr && +cr[1] === range.off && u8.length === +cr[3] - range.off) return u8; }
+        // not the part that was asked for: let the background fetch it, which checks it too
       }
     } catch (e) { if (job && job.cancelled) throw cancelErr(); if (e instanceof RangeError) throw e; }
     return bgBytes(url, range, job);
   }
+  // a public page never gets anything from a device of the home network
+  const atHome = h => /^(?:localhost|.*\.(?:local|lan|home|internal)|127\..*|10\..*|192\.168\..*|172\.(?:1[6-9]|2\d|3[01])\..*|169\.254\..*|\[(?:::1|f[cde][0-9a-f]{2}:.*)\]|[^.]+)$/i.test(h || '');
   hookOn(async d => {
     if (d.vcp !== 'bgfetch') return;
-    const okUrl = jobs.size > 0 && /^https?:/i.test(d.url) && MEDIA_URL.test(d.url) && resKeys.has(keyOfUrl(d.url));
-    const b = okUrl ? await bgBytes(d.url).catch(() => null) : null;
+    const okUrl = jobs.size > 0 && /^https?:/i.test(d.url) && MEDIA_URL.test(d.url) && resKeys.has(keyOfUrl(d.url)) && (atHome(location.hostname) || !atHome(new URL(d.url).hostname));
+    const b = okUrl ? await bgBytes(d.url, null, null, true).catch(() => null) : null;   // media files only, whatever the page asks for
     hookSend({ vcp: 'bgres', id: d.id, ok: !!b, buf: b ? b.buffer : null }, b ? [b.buffer] : []);
   });
 
@@ -1331,7 +1370,7 @@
         if (stopped) return;
         stopped = true; failed = err || null;
         clearInterval(iv); clearTimeout(capT); off();
-        video.removeEventListener('ended', onEnd); video.removeEventListener('timeupdate', prog);
+        video.removeEventListener('ended', onEnd); video.removeEventListener('timeupdate', prog); video.removeEventListener('emptied', left);
         video.loop = was.loop; video.muted = was.muted;
         if (rec.state !== 'inactive') rec.stop(); else done();
       };
@@ -1342,6 +1381,7 @@
       rec.ondataavailable = e => e.data.size && chunks.push(e.data);
       rec.onstop = done;
       rec.onerror = e => finish(e.error || new Error('Recording failed'));
+      const left = () => finish(Object.assign(new Error(MOVED), { moved: true })); video.addEventListener('emptied', left);
       video.addEventListener('ended', onEnd);
       video.addEventListener('timeupdate', prog);
       video.loop = false; video.muted = false;
@@ -1510,36 +1550,40 @@
   };
   // returns the captured file (a Blob), or { done } when the extension already downloaded and converted it
   async function captureMedia(el, force, job, opts, meta) {
-    if (force) { job.set('⏺ Recording', 0); const t0 = Date.now(); await ensureLib(); const b = await record(el, job); job.step('record', true, '', t0); job.win = 'record'; return b; }
+    const it = { el, type: 'video' }, pin = job.pin || pinOf(it), still = () => { if (movedOn(it, pin)) throw Object.assign(new Error(MOVED), { moved: true }); };
+    if (force) { job.set('⏺ Recording', 0); const t0 = Date.now(); await ensureLib(); still(); const b = await record(el, job); job.step('record', true, '', t0); job.win = 'record'; return b; }
     job.set('⚡ Grabbing', 0.02);
     const why = [];
-    const step = async (name, fn) => {
+    const step = async (name, fn, fixed) => {       // fixed: works with the addresses of the click, not with the player
       job.check();
       const t0 = Date.now();
       try {
+        if (!fixed) still();
         const r = await fn();
+        if (!fixed) still();
         const ok = r instanceof Blob || (r && (r.blob || r.done));
         job.step(name, !!ok, ok ? '' : (r && r.reason) || 'nothing found', t0);
         if (ok) job.win = name;
         if (r) return r;
       } catch (e) {
         if (isCancel(e) || job.cancelled) throw cancelErr();
+        if (e?.moved) { job.step(name, false, MOVED, t0); throw e; }
         why.push(name + ': ' + (e && e.message || e)); job.step(name, false, e && e.message || e, t0);
       }
       return null;
     };
     if (SITE === 'reddit') { await ensureLib(); const b = await step('reddit', () => redditGrab(el, job)); if (b) return b; }
-    const urls = playingUrls(el);
+    const urls = pin.urls;
     let mismatch = false;
     if (urls.length && opts) {                     // exactly the file the player is playing, fetched by the extension
       const g = await step('grab', async () => {
-        try { return { done: await viaGrab(urls, Object.assign({}, opts, { expectDur: isFinite(el.duration) ? el.duration : undefined }), meta, job) }; }
+        try { return { done: await viaGrab(urls, Object.assign({}, opts, { expectDur: isFinite(pin.duration) ? pin.duration : undefined }), meta, job) }; }
         catch (e) { if (e.mismatch) mismatch = true; throw e; }
-      });
+      }, true);
       if (g && g.done) return g;
     }
     await ensureLib(); job.check();
-    if (!mismatch) { const d = await step('file', () => direct(el, job)); if (d) return d; }
+    if (!mismatch) { const d = await step('file', () => direct(pin, job, urls), true); if (d) return d; }
     const seg = await step('player', () => fromSegments(el, job, true));
     if (seg instanceof Blob) return seg;
     const dash = await step('dash', () => fromDash(el, job));
@@ -1608,21 +1652,21 @@
 
   // mode: '' = as usual · 'gif' = make it a GIF whatever it is · 'edit' = keep it a video, then open the GIF maker
   async function copyTarget(t, force, job, mode = '', form = '') {
-    const el = t.el;
-    const meta = { name: guessTitle(el), thumb: t.type === 'rg' ? '' : thumbOf(el), key: await keyOfTarget(t, true).catch(() => '') };
-    const at = t.type === 'video' && isFinite(el.currentTime) ? el.currentTime : NaN;
+    const el = t.el, pin = job.pin;
+    const meta = { name: pin.name, thumb: t.type === 'rg' || movedOn(t, pin) ? '' : thumbOf(el), key: await keyOfRaw(pin.fresh).catch(() => '') };
+    const at = pin.at;
     job.label = meta.name.slice(0, 40); job.set('⚡ Starting', 0.01);
     job.log.target = t.type + (mode || form ? ' (' + (mode || form) + ')' : '');
     const asIs = mode === 'edit' || !!form;        // keep what the site plays; a chosen format is made from that
-    const gifTarget = t.type !== 'video' || isGifSource(el);
+    const gifTarget = pin.gif;
     const opts = { gifFmt: S.gifFmt, gifQ: S.gifQ, tgMode: S.tgMode, gifish: !asIs && gifTarget,
-      srcDuration: t.type === 'video' ? el.duration : NaN };
+      srcDuration: pin.duration };
     if (form) { opts.gifFmt = 'gif'; opts.tgMode = false; meta.join = !job.again; job.base = 0.46; }
     if (asIs && t.type !== 'img') { opts.asVideo = true; if (meta.key && gifTarget) meta.key += '#video'; }
-    const rgId = t.type === 'video' ? rgIdOfPlayer(el) : null;
+    const rgId = pin.rg;
     let blob = null, done = null, suffix = '', stored = null;
     if (t.type === 'img') {
-      blob = await imageBlob(el, job); job.check();
+      blob = await imageBlob(el, job); job.check(); if (movedOn(t, pin)) throw Object.assign(new Error(MOVED), { moved: true });
       opts.isImage = blob.type !== 'video/mp4'; opts.gifish = opts.isImage || !form; if (!opts.isImage && form) opts.asVideo = true;
       meta.native = blob.type === 'image/gif' || undefined;
     } else if (t.type === 'rg') {                   // a RedGifs link or card: no player to copy from, so ask RedGifs
@@ -1638,14 +1682,14 @@
       if (rgId) {                                   // a RedGifs player: copy exactly what it plays, no extra requests
         meta.rg = rgId;
         opts.gifish = !asIs;
-        const q = rgQualityOf(el); if (q) suffix = ' · ' + q;
-        if (SITE === 'redgifs' || /^Clip \d|– clip$/.test(meta.name)) meta.name = 'RedGifs · ' + rgNameOf(el, rgId);
+        const q = pin.rgQ; if (q) suffix = ' · ' + q;
+        if (SITE === 'redgifs' || /^Clip \d|– clip$/.test(meta.name)) meta.name = 'RedGifs · ' + pin.rgName;
       }
     }
-    meta.src = sourceOf(t, meta.rg);
+    meta.src = t.type === 'rg' ? sourceOf(t, meta.rg) : pin.src;
     meta.infoSuffix = suffix;
     opts.hasThumb = !!meta.thumb;
-    if (t.type === 'video' && !force && !mode && await siteNeedsRecording(el)) {
+    if (t.type === 'video' && !force && !mode && !movedOn(t, pin) && await siteNeedsRecording(el, pin)) {
       force = true; job.log.remembered = 'record';
       toast('This site usually needs recording — recording it (' + fmtDur(el.duration) + ')', 3500);
     }
@@ -1653,9 +1697,11 @@
       const got = await captureMedia(el, force, job, opts, meta); job.check();
       if (got instanceof Blob) blob = got; else done = got.done;
     }
+    if (blob && job.cut) meta.infoSuffix = suffix + ' · incomplete: the site sent only part of it';
     if (blob) job.log.input = { type: blob.type, size: blob.size };
     else if (stored) job.log.input = { type: 'downloaded by the extension', size: stored.size };
     if (!done) done = await processInExtension(blob, opts, meta, job, !!stored);
+    job.leave?.();                                 // stored: whoever waits for this clip can use it now
     job.log.result = { kind: done.kind, size: done.size, info: done.info };
     if (done.times) job.log.times = done.times;
     if (mode === 'edit') { openEditor(done.id, at); return done; }
@@ -1706,7 +1752,7 @@
     return new Promise(async (resolve, reject) => {
       waiters.set(job.id, { resolve, reject });
       job.onCancel(() => setTimeout(() => { if (waiters.has(job.id)) { waiters.delete(job.id); reject(cancelErr()); } }, 4000));
-      const r = await send(Object.assign({ type: 'variant', job: job.id, id, form }, o)).catch(e => ({ ok: false, reason: e.message }));
+      const r = await send(Object.assign({ type: 'variant', job: job.id, id, form, prefs: job.prefs?.gif }, o)).catch(e => ({ ok: false, reason: e.message }));
       if (r && r.ok && r.existing) { waiters.delete(job.id); resolve(Object.assign({ kind: form === 'gif' ? 'gif' : 'video', info: 'made earlier' }, r)); }
       else if (!r || !r.ok) { waiters.delete(job.id); reject(new Error((r && r.reason) || 'the converter did not start')); }
     });
@@ -1720,7 +1766,7 @@
       await afterCopy(done, '✓ ' + MADE[want] + ' saved (' + done.info + ') · Alt+V to paste, Alt+G to pick', done.note ? 9000 : 6000, job, [{ label: 'Make ' + FORM[other], fn: () => makeStored(done.id, other, '', at) }]);
       return done;
     }
-    const keep = form === 'both' || (S.keepSource !== false && (done.size || 0) <= (+S.keepSourceMB || 100) * 1e6);
+    const P = job.prefs || S, keep = form === 'both' || (P.keepSource !== false && (done.size || 0) <= (+P.keepSourceMB || 100) * 1e6);
     job.base = 0.5;
     let made;
     try { made = await convertStored(done.id, want, job, { quiet: form === 'both', only: !keep }); }
@@ -1741,9 +1787,9 @@
     return form === 'both' ? done : made;
   }
   // from a toast or an "Already saved" file: its own small job
-  async function makeStored(id, form, kind, at, running) {
+  async function makeStored(id, form, kind, at, running, prefs) {
     if (!running && jobs.size >= MAX_JOBS) return toast(MAX_JOBS + ' copies are already running on this page — wait or cancel one', 4000);
-    const job = running || new Job('from the saved file', null); job.form = form; job.log.target = 'stored clip (' + form + ')';
+    const job = running || new Job('from the saved file', null); job.form = form; if (prefs) job.prefs = prefs; job.log.target = 'stored clip (' + form + ')';
     if (!running) job.base = 0;
     try {
       const made = await convertStored(id, form, job);
@@ -1811,17 +1857,17 @@
   // ---- per site: which copy method worked last time (so a site where only recording works records at once) ----
   const WINS = 'siteWins2';                     // (2.6.2: what older versions learned is not reused)
   async function siteWin() { try { return ((await chrome.storage.local.get({ [WINS]: {} }))[WINS] || {})[HOST] || null; } catch (_) { return null; } }
-  async function siteNeedsRecording(el) {
+  async function siteNeedsRecording(el, pin) {
     if (S.onFail === 'ask' || !autoRecord(el)) return false;
     const w = await siteWin();
-    return !!(w && w.m === 'record' && w.n >= 2 && w.n % 5 !== 0);
+    return !!(w && w.m === 'record' && w.n >= 2 && w.n % 5 !== 0 && !!w.d === pin.urls.length > 0);
   }
-  async function noteWin(m) {
+  async function noteWin(m, d) {
     if (!m) return;
     try {
       const all = (await chrome.storage.local.get({ [WINS]: {} }))[WINS] || {};
       const old = all[HOST];
-      all[HOST] = { m, n: old && old.m === m ? old.n + 1 : 1, t: Date.now() };
+      all[HOST] = { m, d, n: old && old.m === m && !!old.d === d ? old.n + 1 : 1, t: Date.now() };
       const keep = Object.entries(all).sort((a, b) => b[1].t - a[1].t).slice(0, 200);
       await chrome.storage.local.set({ [WINS]: Object.fromEntries(keep) });
     } catch (_) {}
@@ -1860,6 +1906,24 @@
     if (curT && curT.el === el) setLabel();
   }
 
+  // The same clip asked for in two tabs (or two players) at once is captured once: the second waits for its turn and then finds
+  // the file in the library. A port does the queueing, so a closed page gives its turn away by itself.
+  function takeTurn(key, job) {
+    return new Promise((resolve, reject) => {
+      let port = null, waited = false; const off = job.onCancel(() => { job.leave(); reject(cancelErr()); });
+      job.leave = () => { off(); try { port?.disconnect(); } catch (_) {} port = null; };
+      try { port = chrome.runtime.connect({ name: 'turn:' + key }); port.postMessage({ job: job.id }); } catch (_) { return resolve(false); }
+      port.onDisconnect.addListener(() => { void chrome.runtime.lastError; port = null; resolve(waited); });
+      port.onMessage.addListener(m => { if (m.wait) { waited = true; job.set('⏳ Another tab is saving this clip', 0.01); } else resolve(waited); });
+    });
+  }
+  async function foundMeanwhile(key, form) {
+    const look = f => send(Object.assign({ type: 'findKey', key }, f ? { form: f } : {})).catch(() => null);
+    if (form !== 'both') { const r = await look(form); return r && r.found ? { done: r } : r && r.from && form === 'gif' ? { from: r.from, form } : null; }
+    const v = await look('mp4'), g = await look('gif'), hasV = v && v.found, hasG = g && g.found;
+    return hasV && hasG ? { done: v } : hasV ? { from: v.id, form: 'gif' } : hasG ? { from: g.id, form: 'mp4' } : null;
+  }
+
   const runningJob = t => { const j = t && jobOf.get(t.el); return j && j.raw === rawKey(t) ? j : null; };
   async function start(t, force, opt = {}) {
     if (dead || !alive()) return goDead();
@@ -1868,18 +1932,21 @@
       const other = opt.form && opt.form !== 'both' && running.form && running.form !== 'both' && running.form !== opt.form;
       if (other && !running.also.has(opt.form)) { running.also.add(opt.form); setLabel(); return; }
       if (other) { running.also.delete(opt.form); setLabel(); return; }
-      running.cancel(); return;
+      running.follow = true; running.cancel(); return;   // only this format: another one waiting behind it is still made
     }
     if (jobs.size >= MAX_JOBS) return toast(MAX_JOBS + ' copies are already running on this page — wait or cancel one', 4000);
     let mode = opt.mode || '', fromId = null, form = '';
     if (mode === 'gif' || mode === 'mp4' || mode === 'both') { opt = Object.assign({}, opt, { form: mode }); mode = ''; }
     if (mode !== 'edit' && F) form = F.captureForm(opt.form, S, HOST);
+    const pin = opt.pin || Object.assign(pinOf(t), { name: guessTitle(t.el), gif: t.type !== 'video' || isGifSource(t.el), at: t.type === 'video' && isFinite(t.el.currentTime) ? t.el.currentTime : NaN },
+      t.type === 'rg' ? null : { rg: t.type === 'video' ? rgIdOfPlayer(t.el) : null }), prefs = { keepSource: S.keepSource, keepSourceMB: S.keepSourceMB, gif: { gifPreset: S.gifPreset, gifQ: S.gifQ, gifTargetMB: S.gifTargetMB, gifLoop: S.gifLoop, gifCustom: S.gifCustom } };
+    if (!opt.pin && t.type !== 'rg') { if (pin.rg) { pin.rgQ = rgQualityOf(t.el); pin.rgName = rgNameOf(t.el, pin.rg); } pin.src = sourceOf(t, pin.rg); }
     if (mode && t.type === 'img') {
       if (mode === 'edit') return toast('This is already a GIF — the GIF maker works on videos', 4000);
     }
     if (!opt.again && !force) {                    // already in the library? reuse it instead of copying again
       try {
-        const k = await keyOfTarget(t, true);        // fresh: the post this player shows right now
+        const k = await keyOfRaw(pin.fresh);         // the post this player showed at the click
         const find = async key => { const r = key ? await send({ type: 'findKey', key }) : null; return r && r.found ? r : null; };
         const isPic = r => /^image\//.test(r.mime || '');
         if (mode === 'edit') {                     // the GIF maker needs the video version
@@ -1916,14 +1983,22 @@
       } catch (e) { if (e.message === DEAD) return; }
     }
     const job = new Job(guessTitle(t.el).slice(0, 40), t.el);
-    job.raw = rawKey(t); job.sendAfter = !!opt.send; job.form = form; job.also = new Set(); job.again = !!opt.again;
+    job.pin = pin; job.prefs = prefs; job.raw = pin.raw; job.sendAfter = !!opt.send; job.form = form; job.also = new Set(); job.again = !!opt.again;
     let made = null;
     setLabel();
-    try { if (fromId) job.base = 0; made = await (fromId ? makeStored(fromId, form, '', t.type === 'video' ? t.el.currentTime : NaN, job) : copyTarget(t, force, job, mode, form)); if (t.type === 'video' && !fromId) noteWin(job.win); }
+    try {
+      if (!fromId && !force && !opt.again && await takeTurn(PRIV + (await keyOfRaw(pin.fresh)), job)) {
+        job.check(); const got = await foundMeanwhile(await keyOfRaw(pin.fresh), form);
+        if (got && got.done) { made = got.done; job.log.target = 'saved by another tab'; await afterCopy(made, '✓ Saved from another tab · Alt+V to paste', 6000, job); return; }
+        if (got) { fromId = got.from; form = got.form; }
+      }
+      if (fromId) job.base = 0; made = await (fromId ? makeStored(fromId, form, '', pin.at, job) : copyTarget(t, force, job, mode, form)); if (t.type === 'video' && !fromId) noteWin(job.win, pin.urls.length > 0);
+    }
     catch (err) {
       const m = String(err && err.message || err);
       job.log.error = m;
       if (isCancel(err) || job.cancelled) toast('Cancelled ✓', 2500);
+      else if (err?.moved || (m !== DEAD && movedOn(t, pin))) toast('This video could not be saved in time: ' + MOVED + '. Go back to it and try again.', 9000, [{ label: 'Copy debug info', fn: () => copyText(reportOf(job.log)) }]);
       else if (m !== DEAD && t.type === 'video' && !force && !mode && autoRecord(t.el)) {
         job.log.fallback = 'record';
         toast('Instant copy didn\'t work — recording it instead (' + fmtDur(t.el.duration) + ')', 4000);
@@ -1937,13 +2012,15 @@
         if (unseen()) send({ type: 'copyDone', ok: false, reason: m.slice(0, 160) }).catch(() => {});   // you're looking elsewhere
       }
     } finally {
+      job.leave?.();
       job.log.ms = Date.now() - job.t0;
       if (job.win) job.log.win = job.win;
       if (!S.noMeta) job.log.page = location.origin + location.pathname;
       send({ type: 'log', entry: job.log }).catch(() => {});
       job.end();
       if (curT && curT.el === t.el) setLabel();
-      if (made && made.id && !job.cancelled) for (const f of job.also) makeStored(made.id, f);
+      if (made && made.id && !job.cancelled) for (const f of job.also) makeStored(made.id, f, '', NaN, null, prefs);
+      else if (job.cancelled && job.follow) for (const f of job.also) setTimeout(() => start(t, false, { form: f, pin }), 50);
     }
   }
   const reportOf = l => [
@@ -1996,21 +2073,25 @@
   // ================= pasting =================
   // A shared page region can contain unrelated uploaders. Only assign files
   // directly when the editor owns one unambiguous input through its form.
-  function findInput(target, scope, files) {
+  function findInput(target, scope, files, sure) {
     if (!scope || !isEditable(target) || target.closest('form') !== scope ||
         (target.form && target.form !== scope)) return null;
-    const inputs = [...scope.querySelectorAll('input[type="file"]')];
+    // a form can also own fields that stand elsewhere on the page (form="…")
+    const inputs = [...new Set([...scope.querySelectorAll('input[type="file"]'), ...[...(scope.elements || [])].filter(e => e.type === 'file')])];
     if (inputs.length !== 1) return null;
     const input = inputs[0];
-    if (input.disabled || (input.form || input.closest('form')) !== scope ||
-        (files.length > 1 && !input.multiple)) return null;
+    if (input.disabled || input.webkitdirectory || input.matches?.(':disabled,[aria-disabled="true"],[aria-disabled="true"] *,[inert] *') ||
+        (input.form || input.closest('form')) !== scope || (files.length > 1 && !input.multiple)) return null;
     const accept = (input.accept || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
     for (const file of files) {
       const mime = file.type.toLowerCase().split(';')[0].trim();
       const family = mime.split('/')[0] + '/*';
       const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
-      if (accept.length && !accept.some(x => x === '*/*' || x === mime || x === family || x === ext)) return null;
+      if (accept.length && !accept.some(x => x === '*/*' || x === mime || x === family || x === ext)) { findInput.gif = files.length === 1 && family === 'video/*' && accept.some(x => /^(image\/\*|image\/gif|\.gif)$/.test(x)); return null; }
     }
+    // "Profile photo", "Your CV", or a label nobody here understands: only after you say so
+    const kind = globalThis.RCPlace ? RCPlace.field(input, scope, target) : { answer: 'yes' };
+    if (kind.answer !== 'yes' && !sure) { findInput.ask = kind; return null; }
     return input;
   }
   function sendDrop(target, dt) {
@@ -2018,7 +2099,9 @@
     const rect = target.getBoundingClientRect();
     const opts = { dataTransfer: dt, bubbles: true, cancelable: true, composed: true,
                    clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
-    ['dragenter', 'dragover', 'drop'].forEach(t => zone.dispatchEvent(new DragEvent(t, opts)));
+    let took = false;                              // allowing a drag is not taking the file: the answer to the drop itself counts
+    for (const t of ['dragenter', 'dragover', 'drop']) { const ev = new DragEvent(t, opts); zone.dispatchEvent(ev); took = ev.defaultPrevented; }
+    return took;
   }
   function sendPaste(target, dt) {
     target.focus && target.focus();
@@ -2044,6 +2127,7 @@
     if (isEditable(a)) return a;
     if (lastEditable && visible(lastEditable)) return lastEditable;
     const boxes = [...document.querySelectorAll('[contenteditable="true"],[contenteditable=""],textarea')].filter(visible);
+    if (boxes.length > 1 && SITE !== 'tg') return null;         // which one is yours to say
     if (boxes.length) return boxes.sort((x, y) => y.getBoundingClientRect().bottom - x.getBoundingClientRect().bottom)[0];
     return a || document.body;
   }
@@ -2067,13 +2151,16 @@
   // Recheck the document and composer just before attaching, even for an already-cached file.
   function pasteDestination(fromMenu) {
     const target = pasteTarget(fromMenu), href = location.href, initialFocus = deepActive();
+    if (!target) throw new Error('There are several message boxes here. Click the one you mean, then paste again.');
     const scope = target?.closest('[role="dialog"],form,[role="main"],main');
+    // Some chat pages keep the address and the message box when you open another conversation: place.js knows the title above the box.
+    const place = globalThis.RCPlace ? RCPlace.conversation(target) : { moved: () => false }, seen = visible(target);
     const check = () => {
       const focus = deepActive();
-      if (location.href !== href || !target?.isConnected || pasteTarget(fromMenu) !== target ||
+      if (location.href !== href || place.moved() || (seen && !visible(target)) || !target?.isConnected || pasteTarget(fromMenu) !== target ||
           (fromMenu && focus !== initialFocus && focus !== target && isEditable(focus)) ||
           (scope && !scope.contains(target)) || (SITE === 'fb' && !visible(target))) {
-        throw new Error('The destination changed. Select the intended chat and paste again.');
+        throw new Error('The destination changed, so nothing was attached. Your clip is kept: select the intended chat and paste again.');
       }
     };
     return { target, check, scope };
@@ -2189,10 +2276,10 @@
     L.size = total;
     const c = items[0].c;
     const label = items.length > 1 ? items.length + ' clips' : (!S.privacy && !PRIV && c.name) || (extOf(items[0].mime) === 'gif' ? 'GIF' : 'video');
-    const after = async (msg, how) => {           // "after pasting" rules, sent-here notes, the basket
+    const after = async (msg, how, sure = true) => {           // "after pasting" rules, sent-here notes, the basket; only when the page took it
       let extra = '';
-      try {
-        const p = await send({ type: 'pasted', ids: items.map(x => x.c.id), basket: !!o.basket, here: location.href });
+      if (sure) try {
+        const p = await send({ type: 'pasted', ids: items.map(x => x.c.id), basket: !!o.basket, here: location.href, proven: how === 'file input' });
         if (p && p.removed) extra = ' · removed from the list (undo in the popup)';
         else if (p && p.leavesIn) extra = ' · ' + (items.length > 1 ? 'they leave' : 'it leaves') + ' the list in ' + (p.leavesIn >= 60 ? p.leavesIn / 60 + ' h' : p.leavesIn + ' min');
         if (o.basket) extra += ' · "To send" emptied';
@@ -2200,7 +2287,10 @@
       toast(msg + note + extra, note || extra ? 7000 : 3500);
       return { ok: true, how };
     };
-    if (mode === 'drop') { sendDrop(target, dt); return after('Drop sent', 'drop'); }
+    if (mode === 'drop') {
+      if (sendDrop(target, dt)) return after('Drop sent: ' + label + ' — check that it is there', 'drop');
+      toast('This page did not take the drop. Your clip is kept.', 6000); return { ok: false, reason: 'the page did not take the drop' };
+    }
     if (SITE === 'tg') {
       const box = tgComposer(target);
       const desc = el => el ? el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') : 'none';
@@ -2224,16 +2314,31 @@
       toast('Telegram did not take the paste — open a chat you can send media to, click its message box and try again. If it keeps happening, use “Debug report” in the Reel Catcher popup', 9000);
       return { ok: false, reason: 'Telegram did not take it' };
     }
-    if (SITE === 'ig') { sendPaste(target, dt); return after('Pasted: ' + label, 'instagram paste'); }
-    const inp = findInput(target, scope, dt.files);
+    if (SITE === 'ig') { const took = sendPaste(target, dt); return after('Pasted: ' + label + (took ? '' : ' — check that it is there'), 'instagram paste', took); }
+    findInput.gif = false; findInput.ask = null;
+    const inp = findInput(target, scope, dt.files, o.into);
     if (inp) {
-      inp.files = dt.files;
+      const mine = [...(inp.files || [])];
+      if (mine.length && !o.over) {                 // a file is already chosen there: never replace it unasked
+        const what = mine.length > 1 ? mine.length + ' files are' : '“' + mine[0].name.slice(0, 40) + '” is';
+        const go = () => { try { check(); } catch (err) { return toast(err.message, 6000); } return paste(mode, fromMenu, null, items.map(x => x.c.id), { ...o, over: true, force: true }); };
+        toast(what + ' already chosen in this form.', 12000, [{ label: (inp.multiple ? 'Add to ' : 'Replace ') + (mine.length > 1 ? 'them' : 'it'), fn: go }, { label: 'Cancel', fn: () => {} }]);
+        return { ok: false, reason: 'a file is already chosen there — asked first' };
+      }
+      if (mine.length && inp.multiple) { const both = new DataTransfer(); for (const f of [...mine, ...dt.files]) both.items.add(f); inp.files = both.files; }
+      else inp.files = dt.files;
       inp.dispatchEvent(new Event('input', { bubbles: true }));
       inp.dispatchEvent(new Event('change', { bubbles: true }));
       return after('Attached: ' + label + ' — review it and press send', 'file input');
     }
     if (sendPaste(target, dt)) return after('Pasted: ' + label, 'paste');
     if (SITE === 'fb') throw new Error('Click the message box and try again, or use Alt+Shift+V for drop mode.');
+    if (findInput.gif && items.length === 1) { toast('This form takes pictures, not videos.', 10000, [{ label: 'Paste as GIF', fn: () => { try { check(); } catch (err) { return toast(err.message, 6000); } return paste(mode, fromMenu, c.id, null, { ...o, form: 'gif' }); } }]); return { ok: false, reason: 'the form takes pictures, not videos' }; }
+    if (findInput.ask) {
+      const what = findInput.ask.name, go = () => { try { check(); } catch (err) { return toast(err.message, 6000); } return paste(mode, fromMenu, null, items.map(x => x.c.id), { ...o, into: true, force: true }); };
+      toast('Is this form\'s file field meant for your clip?' + (what ? ' It is called “' + what + '”.' : ''), 12000, [{ label: 'Attach it there', fn: go }, { label: 'Cancel', fn: () => {} }]);
+      return { ok: false, reason: 'not sure that file field is for attachments — asked first' };
+    }
     toast('Paste was not accepted. Try Alt+Shift+V to drop the file.', 5000, c.src && items.length === 1 ? [{ label: 'Paste link instead', fn: () => pasteLink(target, c.id) }] : []);
     return { ok: false, reason: 'the page did not take the file' };
   }
@@ -2454,6 +2559,7 @@
   const claimPaste = token => send({ type: 'claimPaste', token }).then(r => !!(r && r.first), () => false);
   function copyHover(opt = {}) {
     if (dead) return;
+    if (!loaded) return void settled.then(() => copyHover(opt));
     let t = Date.now() - lastMove < 5000 ? targetAt(mx, my).t : null;
     if (!t && TOP) t = centeredVideo();
     if (t) start(t, false, opt); else if (TOP) toast('No video found — point at one' + (opt.form ? ' and try again' : ', then press ' + (opt.send ? 'Alt+Shift+C' : 'Alt+C')));
@@ -2473,6 +2579,7 @@
     chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.kbMissing) kbMissing = ch.kbMissing.newValue || {}; });
   } catch (_) {}
   function runShortcut(command) {
+    if (!loaded) return void settled.then(() => runShortcut(command));
     if (command === 'wipe-all') send({type:'wipeNow'}).then(() => toast('Everything wiped'), () => {});
     else if (command === 'copy-hovered') copyHover();
     else if (command === 'paste-video' || command === 'drop-video') {
@@ -2486,8 +2593,10 @@
     e.preventDefault(); e.stopImmediatePropagation();
     runShortcut(command);
   }, true);
-  const ownsFocus = () => document.hasFocus() && !(document.activeElement && /^(IFRAME|FRAME|OBJECT|EMBED)$/.test(document.activeElement.tagName));
+  const inFrame = () => /^(IFRAME|FRAME|OBJECT|EMBED)$/.test(document.activeElement?.tagName || '');
+  const ownsFocus = () => document.hasFocus() && !inFrame();
   const onMsg = (msg, _s, reply) => {
+    if (!loaded) { settled.then(() => { if (onMsg(msg, _s, reply) !== true) reply(); }); return true; }
     if (msg.type === '__bootShortcut') return runShortcut(msg.command);
     if (msg.type === '__key') return runAction(msg.action);
     if (msg.type === 'openCapture') {
@@ -2501,8 +2610,14 @@
       const go = () => paste(msg.mode, msg.fromMenu, null, null, { form: msg.form }).catch(e => toast('Paste failed: ' + e.message, 6000));
       if (msg.fromMenu) go();
       else if (msg.token) {                       // a key press: the frame you're typing in pastes; if focus slipped
-        if (ownsFocus()) claimPaste(msg.token).then(f => f && go());   // away (Alt released onto the browser menu),
-        else if (TOP) setTimeout(() => claimPaste(msg.token).then(f => f && go()), 350);   // the main page does it
+        if (msg.mine) go();                         // away (Alt released onto the browser menu), the main page does it
+        else if (ownsFocus()) claimPaste(msg.token).then(f => f && go());
+        else if (TOP) setTimeout(() => claimPaste(msg.token).then(f => {
+          if (!f) return;
+          // an embedded part of the page has the focus and did not answer: never fall back to some other box of this page
+          if (inFrame() && !(lastEditable && visible(lastEditable))) return toast('Click the message box, then press Alt+V again.', 6000);
+          go();
+        }), 350);
       } else if (ownsFocus()) go();
     } else if (msg.type === 'jobProgress') {
       const j = jobs.get(msg.job);

@@ -39,17 +39,18 @@ async function convertCopy(id, task, key, maxBytes, mb, quality, repair) {
   }
 }
 
-// H.264 video with AAC sound: the pair old players and editors accept. A file that is already that stays byte for byte the same.
-async function compatCopy(c, token) {
-  const key = 'fit:h264aac:' + c.id; touchFit(key);
+// H.264 video with AAC sound: the pair players, editors and upload forms commonly accept. A file that is already that stays byte for
+// byte the same. how: 'least' = only what is needed, 'full' = everything written anew.
+async function compatCopy(c, token, how = 'least') {
+  const key = (how === 'full' ? 'fit:h264full:' : 'fit:h264aac:') + c.id; touchFit(key);
   let task = fitting.get(key);
   if (!task) {
     task = { job: 'fit-' + rid(), listeners: new Map() }; fitting.set(key, task);
     task.promise = (async () => {
-      const old = await ClipDB.workGet(key); if (old?.size) return { key, info: '' };
+      const old = await ClipDB.workGet(key); if (old?.size) return { key, info: F.size(c.size) + ' → ' + F.size(old.size) + ' · prepared earlier' };
       const done = new Promise(resolve => saveJob(task.job, { kind: 'fit', listeners: task.listeners, resolve }));
       try {
-        await toWorker({ op: 'convert', job: task.job, id: c.id, outKey: key, to: 'mp4', compat: true, heavy: c.size || 0 });
+        await toWorker({ op: 'convert', job: task.job, id: c.id, outKey: key, to: 'mp4', compat: how, heavy: c.size || 0 });
         const r = await done; if (!r.ok) throw new Error(r.reason || 'Could not convert this clip');
         return { key, info: F.size(c.size) + ' → ' + F.size(r.size) + ' · ' + r.info };
       } finally { if (jobs.has(task.job)) forgetJob(task.job); }

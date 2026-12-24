@@ -30,6 +30,7 @@ const clips=[{id:'2',kind:'video',created:2,name:'Demo',size:10000,selected:true
 const favs=[{id:'3',kind:'video',created:3,fav:true,name:'<script>',tags:'album',size:12345}];
 const lib={clips,favs,stats:{bytes:33333,count:3}};
 global.chrome={runtime:{sendMessage:async m=>m.type==='list'?lib:{},getManifest:()=>({version:'3'})},storage:{local:{get:async()=>({})},onChanged:new El()},windows:{getCurrent:async()=>({id:12})},tabs:{query:async()=>[],onActivated:new El(),onUpdated:new El()}};
+vm.runInThisContext(fs.readFileSync("formats.js","utf8"));
 vm.runInThisContext(fs.readFileSync("filenames.js","utf8"));
 vm.runInThisContext(fs.readFileSync('focus.js','utf8'));
 vm.runInThisContext(js);

@@ -19,7 +19,8 @@ function spawn() {
     if (!pool.includes(slot)) return;
     if (data.type !== 'progress' && slot.job && data.job === slot.job.job) {
       slot.job = null;
-      slot.timer = setTimeout(() => release(slot), 90000);   // then free its decoder caches
+      // its decoder and picture memory goes back after half a minute, or at once when the work was cancelled and none is waiting
+      if (data.cancelled && !waiting.length) release(slot); else slot.timer = setTimeout(() => release(slot), 30000);
     }
     forward(data);
     next();
@@ -48,6 +49,7 @@ function next() {
 chrome.runtime.onMessage.addListener((msg, _s, send) => {
   if (msg.target !== 'offscreen') return;
   if (msg.probe) { probe(msg.probe).then(send, e => send({ ok: false, reason: String(e && e.message || e) })); return true; }
+  if (msg.running) return void send({ jobs: pool.map(s => s.job).concat(waiting).filter(Boolean).map(t => t.job) });
   const task = msg.payload;
   if (task.op === 'cancel') {
     const at = waiting.findIndex(t => t.job === task.job);
@@ -96,7 +98,7 @@ const STRIP_N = 8, STRIP_H = 128;
 function stripCanvas(w, h) {
   const fw = Math.max(40, Math.min(240, Math.round(STRIP_H * (w / h || 1))));
   const cv = document.createElement('canvas'); cv.width = fw * STRIP_N; cv.height = STRIP_H;
-  return { cv, ctx: cv.getContext('2d'), fw };
+  return { cv, ctx: cv.getContext('2d', { willReadFrequently: true }), fw };
 }
 function stripOut(cv) {
   for (const q of [0.62, 0.45, 0.3]) { const u = cv.toDataURL('image/jpeg', q); if (u.length < 300000) return u; }
@@ -112,7 +114,7 @@ async function gifStrip(data, w, h) {
     const { cv, ctx, fw } = stripCanvas(w, h);
     for (let i = 0; i < STRIP_N; i++) {
       const { image } = await dec.decode({ frameIndex: Math.min(n - 1, Math.floor((i + 0.5) * n / STRIP_N)) });
-      try { ctx.drawImage(image, i * fw, 0, fw, STRIP_H); } finally { image.close(); }
+      try { await FrameReader.still(image, ctx, i * fw, 0, fw, STRIP_H); } finally { image.close(); }
     }
     return stripOut(cv);
   } finally { dec.close(); }
@@ -124,7 +126,7 @@ async function videoStrip(v) {
   for (let i = 0; i < STRIP_N; i++) {
     v.currentTime = Math.min(d - 0.05, d * (i + 0.5) / STRIP_N);
     await until(v, 'seeked', 'error', 5000);
-    ctx.drawImage(v, i * fw, 0, fw, STRIP_H);
+    await FrameReader.still(v, ctx, i * fw, 0, fw, STRIP_H);
   }
   return stripOut(cv);
 }

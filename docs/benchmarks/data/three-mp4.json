@@ -1,0 +1,650 @@
+{
+ "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+ "cpus": 4,
+ "part": "mp4",
+ "trials": 10,
+ "raw": [
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 1403,
+   "bytes": 1865402,
+   "w": 1280,
+   "h": 720,
+   "pix": "yuv420p",
+   "range": "tv",
+   "frames": 300,
+   "dur": 10.0,
+   "sound": "aac",
+   "decodes": true,
+   "ssim": 0.92437
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 2587.6,
+   "bytes": 978642,
+   "w": 854,
+   "h": 480,
+   "pix": "yuvj420p",
+   "range": "pc",
+   "frames": 240,
+   "dur": 8.0,
+   "sound": "aac",
+   "decodes": true,
+   "ssim": 0.442897,
+   "step_ms": 0.4,
+   "flashes": 8,
+   "beeps": 8
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 1593.2,
+   "bytes": 1862930,
+   "w": 1280,
+   "h": 720,
+   "pix": "yuv420p",
+   "range": "tv",
+   "frames": 300,
+   "dur": 10.0,
+   "sound": "aac",
+   "decodes": true,
+   "ssim": 0.924343
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 2581.1,
+   "bytes": 976987,
+   "w": 854,
+   "h": 480,
+   "pix": "yuvj420p",
+   "range": "pc",
+   "frames": 240,
+   "dur": 8.0,
+   "sound": "aac",
+   "decodes": true,
+   "ssim": 0.442875,
+   "step_ms": 0.4,
+   "flashes": 8,
+   "beeps": 8
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 97.5,
+   "bytes": 67948,
+   "w": 240,
+   "h": 136,
+   "pix": "yuvj420p",
+   "range": "pc",
+   "frames": 20,
+   "dur": 2.0,
+   "sound": "",
+   "decodes": true,
+   "ssim": 0.773232
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 1372.7,
+   "bytes": 1862750,
+   "w": 1280,
+   "h": 720,
+   "pix": "yuv420p",
+   "range": "tv",
+   "frames": 300,
+   "dur": 10.0,
+   "sound": "aac",
+   "decodes": true,
+   "ssim": 0.924348
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 1783.6,
+   "bytes": 947804,
+   "w": 854,
+   "h": 480,
+   "pix": "yuv420p",
+   "range": "tv",
+   "frames": 240,
+   "dur": 8.0,
+   "sound": "aac",
+   "decodes": true,
+   "ssim": 0.742569,
+   "step_ms": 0.4,
+   "flashes": 8,
+   "beeps": 8
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 120,
+   "bytes": 64212,
+   "w": 240,
+   "h": 136,
+   "pix": "yuv420p",
+   "range": "tv",
+   "frames": 20,
+   "dur": 2.0,
+   "sound": "",
+   "decodes": true,
+   "ssim": 0.772292
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 1432.6,
+   "bytes": 1860959
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 1914.8,
+   "bytes": 951356
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 119.3,
+   "bytes": 64212
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 1524.5,
+   "bytes": 1862219
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 2591.9,
+   "bytes": 986902
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 96,
+   "bytes": 67948
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 1536.9,
+   "bytes": 1864165
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 2641.3,
+   "bytes": 987101
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 1418.2,
+   "bytes": 1862083
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 2591.9,
+   "bytes": 978450
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 1440.3,
+   "bytes": 1863759
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 2567.8,
+   "bytes": 987192
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 96.2,
+   "bytes": 67948
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 1501.9,
+   "bytes": 1861975
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 1869.1,
+   "bytes": 951667
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 119.2,
+   "bytes": 64212
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 1573.7,
+   "bytes": 1862017
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 1999.9,
+   "bytes": 951409
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 126.5,
+   "bytes": 64212
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 1549.8,
+   "bytes": 1860833
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 2583.6,
+   "bytes": 996401
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 94.6,
+   "bytes": 67948
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 1427.6,
+   "bytes": 1863469
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 2582.7,
+   "bytes": 986364
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 1452.5,
+   "bytes": 1862018
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 2618.2,
+   "bytes": 977441
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 1457.7,
+   "bytes": 1863642
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 2741.3,
+   "bytes": 978094
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 93.3,
+   "bytes": 67948
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 1468.9,
+   "bytes": 1863671
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 1785.6,
+   "bytes": 951342
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 126.6,
+   "bytes": 64212
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 5,
+   "ms": 1533.5,
+   "bytes": 1861992
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.1",
+   "trial": 5,
+   "ms": 1908.8,
+   "bytes": 951546
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.1",
+   "trial": 5,
+   "ms": 120.6,
+   "bytes": 64212
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 5,
+   "ms": 1659.9,
+   "bytes": 1861059
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.0",
+   "trial": 5,
+   "ms": 2711.7,
+   "bytes": 988162
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.0",
+   "trial": 5,
+   "ms": 95.6,
+   "bytes": 67948
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 5,
+   "ms": 1514.1,
+   "bytes": 1862496
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "4.0.0",
+   "trial": 5,
+   "ms": 2640,
+   "bytes": 996105
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 6,
+   "ms": 1626.9,
+   "bytes": 1861829
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "4.0.0",
+   "trial": 6,
+   "ms": 2645.9,
+   "bytes": 977593
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 6,
+   "ms": 1447.4,
+   "bytes": 1863443
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.0",
+   "trial": 6,
+   "ms": 2614.1,
+   "bytes": 986327
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.0",
+   "trial": 6,
+   "ms": 91.3,
+   "bytes": 67948
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 6,
+   "ms": 1555.2,
+   "bytes": 1861365
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.1",
+   "trial": 6,
+   "ms": 1986.6,
+   "bytes": 952457
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.1",
+   "trial": 6,
+   "ms": 125.2,
+   "bytes": 64212
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 7,
+   "ms": 1659.8,
+   "bytes": 1861887
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.1",
+   "trial": 7,
+   "ms": 1704.1,
+   "bytes": 951564
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.1",
+   "trial": 7,
+   "ms": 110.4,
+   "bytes": 64212
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 7,
+   "ms": 1473.5,
+   "bytes": 1863909
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.0",
+   "trial": 7,
+   "ms": 2620.2,
+   "bytes": 977749
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.0",
+   "trial": 7,
+   "ms": 98.7,
+   "bytes": 67948
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 7,
+   "ms": 1515.1,
+   "bytes": 1861495
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "4.0.0",
+   "trial": 7,
+   "ms": 2654.6,
+   "bytes": 987427
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 8,
+   "ms": 1512.4,
+   "bytes": 1862148
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "4.0.0",
+   "trial": 8,
+   "ms": 2835.2,
+   "bytes": 986736
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 8,
+   "ms": 1433.7,
+   "bytes": 1863065
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.0",
+   "trial": 8,
+   "ms": 5301.6,
+   "bytes": 861889
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.0",
+   "trial": 8,
+   "ms": 99.2,
+   "bytes": 67948
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 8,
+   "ms": 1492.5,
+   "bytes": 1863994
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.1",
+   "trial": 8,
+   "ms": 1843.4,
+   "bytes": 951651
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.1",
+   "trial": 8,
+   "ms": 117.4,
+   "bytes": 64212
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.1",
+   "trial": 9,
+   "ms": 1631.2,
+   "bytes": 1863429
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.1",
+   "trial": 9,
+   "ms": 1799,
+   "bytes": 951061
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.1",
+   "trial": 9,
+   "ms": 108.2,
+   "bytes": 64212
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "5.0.0",
+   "trial": 9,
+   "ms": 1458.5,
+   "bytes": 1863499
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "5.0.0",
+   "trial": 9,
+   "ms": 2692.7,
+   "bytes": 978696
+  },
+  {
+   "what": "GIF to MP4",
+   "build": "5.0.0",
+   "trial": 9,
+   "ms": 89.7,
+   "bytes": 67948
+  },
+  {
+   "what": "720p, 10 s, to fit 2 MB",
+   "build": "4.0.0",
+   "trial": 9,
+   "ms": 1489.9,
+   "bytes": 1861161
+  },
+  {
+   "what": "sound and picture, 8 s, to fit 1 MB",
+   "build": "4.0.0",
+   "trial": 9,
+   "ms": 2595.8,
+   "bytes": 996739
+  }
+ ],
+ "source step ms": 0.4
+}

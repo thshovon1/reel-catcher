@@ -1,0 +1,6 @@
+Test pictures from the scikit-image 0.26.0 package (skimage/data).
+astronaut.png  NASA portrait, public domain
+chelsea.png    CC0, Stefan van der Walt
+coffee.png     CC0, Rachel Michetti / Pikolo Espresso Bar
+rocket.jpg     CC0, SpaceX Photos
+They are used only to make synthetic test clips. They are not part of the extension.

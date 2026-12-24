@@ -89,14 +89,33 @@ self.fitVideo = async function fitVideo(input, job, progress, signal, media) {
   let side = ladder >= 2500000 ? 1080 : ladder >= 1200000 ? 720 : ladder >= 500000 ? 480 : ladder >= 220000 ? 360 : 240;
   if (compact) side = Math.min(720, side);
   let missed = false;
+  const encodeAt = async (width, height, label) => {
+    const video = { codec: 'avc', forceTranscode: true, bitrate: Math.round(bitrate), width, height, fit: 'fill' };
+    // The encoder makes the smaller picture itself. The library's own way goes through a canvas, which stores full-range colours that
+    // some players show with the wrong contrast; it is only used where the encoder did not scale.
+    const own = self.FrameReader && (width !== source.w || height !== source.h);
+    let blob = null;
+    if (own) {
+      const { width: _w, height: _h, fit: _f, ...rest } = video;
+      for (const way of ['resized', 'scaled']) {
+        blob = await media.encode(input, { video: { ...rest, ...self.FrameReader[way](width, height) }, audio }, report(label), signal).catch(e => { if (signal.aborted) throw e; return null; });
+        if (blob) { const got = await inspect(blob); if (got.w === width && got.h === height) break; blob = null; }
+      }
+    }
+    return blob ?? media.encode(input, { video, audio }, report(label), signal);
+  };
   for (let pass = 1; pass <= 3; pass++) {
     signal.throwIfAborted();
-    const scale = Math.min(1, side / Math.min(source.w, source.h));
+    const scale = Math.min(1, side / Math.min(source.w, source.h)), started = Date.now();
     const width = media.even(source.w * scale), height = media.even(source.h * scale);
-    const video = { codec: 'avc', forceTranscode: true, bitrate: Math.round(bitrate), width, height, fit: 'fill' };
-    const label = 'Fitting to ' + limit + ' MB' + (pass > 1 ? ' · retry ' + (pass - 1) : '');
-    const blob = await media.encode(input, { video, audio }, report(label), signal);
+    let blob = await encodeAt(width, height, 'Fitting to ' + limit + ' MB' + (pass > 1 ? ' · retry ' + (pass - 1) : ''));
     if (blob.size <= maxBytes) {
+      // a smaller picture can leave a good part of the room unused: once more with a higher bitrate, kept only if it fits. Not for long waits.
+      if (missed && !compact && blob.size < maxBytes * .8 && Date.now() - started < 12000) {
+        bitrate = Math.min(ladder, bitrate * maxBytes * .92 / blob.size);
+        const fuller = await encodeAt(width, height, 'Fitting to ' + limit + ' MB · using the free room').catch(e => { if (signal.aborted) throw e; return null; });
+        if (fuller && fuller.size <= maxBytes && fuller.size > blob.size) blob = fuller;
+      }
       const info = 'H.264' + (source.audio ? ' + ' + media.codec(reencodeAudio ? 'aac' : source.codec) : '');
       return complete(blob, source, width, height, info);
     }

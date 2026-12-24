@@ -53,8 +53,11 @@ const nearest = rgb => Object.entries(COLORS).sort((a, b) => a[1].reduce((s, v, 
   const colorOf = async cid => nearest(await extPage.evaluate(async cid => {
     const b = await ClipDB.getData(cid), v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(b);
     await new Promise(r => { v.onloadeddata = r; v.onerror = r; }); v.currentTime = 1; await new Promise(r => { v.onseeked = r; setTimeout(r, 2000); });
-    const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.drawImage(v, 0, 0, 16, 16);
-    const d = x.getImageData(8, 8, 1, 1).data; return [d[0], d[1], d[2]];
+    const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); let d;
+    for (let i = 0; i < 20; i++) {              // under load "seeked" can come before the picture is there: black, which no reel is
+      x.drawImage(v, 0, 0, 16, 16); d = x.getImageData(8, 8, 1, 1).data; if (d[0] + d[1] + d[2] > 30) break; await new Promise(r => setTimeout(r, 50));
+    }
+    return [d[0], d[1], d[2]];
   }, cid));
   const lib = () => sw.evaluate(async () => (await state()).live.sort((a, b) => b.created - a.created).map(c => ({ id: c.id, src: c.src, key: c.key, dur: c.dur })));
 

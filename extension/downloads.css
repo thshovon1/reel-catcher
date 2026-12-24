@@ -8,7 +8,8 @@ section{padding:20px;background:var(--glass);border:1px solid var(--line);border
 .row div{overflow:hidden}
 strong,small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 p,small,#total{color:var(--muted)}
-.summary{position:sticky;top:18px}
+.summary{position:sticky;top:18px;display:flex;flex-direction:column;height:min(calc(100vh - 36px),900px);padding:0}   /* the settings scroll, Download stays in place */
+.scroll{flex:1 1 auto;min-height:0;overflow:auto;padding:20px 20px 6px}.foot{flex:none;position:sticky;bottom:0;max-height:min(70%,70vh);overflow:auto;padding:14px 20px 20px;border-top:1px solid var(--line);background:var(--bg);border-radius:0 0 18px 18px}.foot h2{margin-top:0}
 .summary p{font-size:13px}
 input,select,button{font:inherit;color:inherit;border-radius:9px;border:1px solid var(--line);padding:9px;background:var(--bg);min-width:0}
 input[type=checkbox]{width:16px;height:16px;flex:none;margin:0}
@@ -19,7 +20,7 @@ button:disabled{cursor:default;opacity:.55}
 output{display:block;overflow-wrap:anywhere;color:var(--accent);font-size:13px}
 hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 #status:empty{display:none}
-@media(max-width:740px){.layout{grid-template-columns:1fr}.filters{flex-wrap:wrap}.summary{position:static}}
+@media(max-width:740px){.layout{grid-template-columns:minmax(0,1fr)}.filters{flex-wrap:wrap}.summary{position:static;height:auto}.scroll{overflow:visible}}
 #profile{display:block;width:100%;margin:8px 0 16px}#collection{margin-top:8px}.filters select{max-width:48%}
 .scan-bar{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12.5px}
 .scan-bar button{width:auto;margin:0;white-space:nowrap;color:var(--fg)}
@@ -32,3 +33,5 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 
 #form,#missing{display:block;width:100%;margin:8px 0 14px}.tokens{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0}.tokens button{width:auto;margin:0;padding:3px 9px;font-size:12px;font-weight:500}
 #preview{white-space:pre-line}#comparisons .bad{color:var(--danger)}.formats{color:var(--fg)}#more{text-align:center;color:var(--muted);padding:10px}
+#profile{margin-bottom:4px}#profileHint:empty{display:none}#profileHint{margin:4px 0 12px;font-size:12.5px;color:var(--muted)}
+#check{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:12.5px}#check p{margin:2px 0}#check p:first-child{font-weight:600}#check .bad{color:var(--danger)}#check .good,#check .note{color:var(--muted)}

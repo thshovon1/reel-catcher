@@ -3,6 +3,57 @@
 Every version of Reel Catcher, newest first. The source is [`extension/CHANGELOG.txt`](extension/CHANGELOG.txt) —
 the extension shows it on its **What's new** page. Regenerate this file with `npm run changelog`.
 
+## [5.0.1] — Faster GIFs, safer files
+
+### GIFs
+
+- The GIF maker is new inside: quicker, with far less memory on long clips and smaller files for most clips at the same size and frame rate.
+- It looks at a few pictures of the clip first and adapts to drawings, screen recordings, gradients, noise and small movements. Your own choices always win.
+- Animated GIFs keep their see-through background and their exact timing when they are edited.
+- Target size takes short samples first, then checks the finished file.
+
+### MP4
+
+- Downloads shows what is in a video and what other programs may have trouble with. Compatible MP4 changes only what is needed, or rebuilds the file if you ask.
+- Resized, cropped and captioned videos keep their colours in every player. Muting no longer touches the picture.
+- Edits keep 24, 50 or 60 pictures per second, work at every picture size and mix 5.1 sound properly.
+- Silent loops are labelled MP4, ordinary videos Video. On small players the one button names its format too.
+
+### Paste
+
+- The clip goes to the chat you are typing in, also when it is a frame inside the page.
+- Disabled, profile picture, document and folder fields are never used. If a form is unclear, or a file is already chosen there, you are asked.
+- If the conversation changes while a file is being prepared, nothing is attached and your clip is kept.
+
+### Downloads
+
+- An incomplete file is noticed when the file or the site shows it, and fetched again. Wrong or short pieces are refused.
+- The same file asked for twice travels once. Busy sites are given the time they ask for, and expired links say so.
+- Settings scroll while the Download button stays in reach.
+
+### Library and upgrade
+
+- Clips joined by the upgrade keep the tags, collection and name of every file. An undo gives each its own back.
+- Deleting a video you did not save no longer takes its saved GIF along.
+- Settings backups include the file name template and your collections.
+
+### Speed and memory
+
+- The first cards of a very large library appear at once, also after many changes. An open side panel lets the background rest.
+- Preview strips need a small part of the memory they used before.
+
+### Privacy
+
+- A web page cannot use Reel Catcher's private channel during a copy. RedGifs clips of a private window stay out of normal windows.
+
+### Interface
+
+- The first hover and the first shortcut on a page follow your settings.
+- After you press Enter on a card, the keyboard stays on that card.
+- A recorded WebM is called WebM instead of MP4, and can be pasted as a real MP4.
+- The buttons of a clip no longer cover each other in a narrow side panel.
+- Narrow windows and 125 or 150 % scaling, larger targets, visible keyboard focus and roomier messages.
+
 ## [5.0.0] — Velocity
 
 ### Formats

@@ -36,7 +36,7 @@ kbd{font:500 11px system-ui;background:var(--bg);border:1px solid var(--line);pa
 .tab{flex:1;height:38px;white-space:nowrap;padding:0;position:relative;font-size:13px}
 .tab.on,.tab:hover{background:transparent;color:var(--highlight)}
 .tab.on:after{content:"";position:absolute;bottom:-1px;inset-inline:12%;height:3px;border-radius:4px;background:var(--accent)}
-.tab i,.chip i{font:500 10px system-ui;font-variant-numeric:tabular-nums}
+.tab i,.chip i{font:500 11px system-ui;font-variant-numeric:tabular-nums}
 .tab i{color:var(--muted);padding:1px}
 .chips{overflow-x:auto;padding-block:9px 0;flex:none;scrollbar-width:thin}
 .chip{min-height:24px;white-space:nowrap;flex:none;border:1px solid var(--line);border-radius:16px;padding-inline:10px;font-size:11px}
@@ -66,7 +66,7 @@ main{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;
 }
 .tiles .thumb{width:100%;aspect-ratio:16/9}
 .thumb .pvm{animation:fade .18s ease-out;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.thumb span{position:absolute;z-index:1;bottom:4px;right:4px;color:white;background:#000a;border-radius:5px;font:600 10px system-ui;padding:2px 4px}
+.thumb span{position:absolute;z-index:1;bottom:4px;right:4px;color:white;background:#000a;border-radius:5px;font:600 11px system-ui;padding:2px 4px}
 .thumb .pv{bottom:auto;top:4px}
 .thumb .chk{display:none;inset:5px auto auto 5px;width:18px;height:18px;border:1px solid #fff;padding:0}
 .selmode .chk{display:grid;place-items:center}
@@ -161,13 +161,13 @@ footer:has(.destination:not([hidden])){padding-top:2px}
 #snack span{flex:1}
 @media(max-width:380px){
   body{--pad:9px}.tab i,.search kbd{display:none}.card{padding:7px;gap:6px}
-  .actions{gap:0}.actions .ib{min-width:25px;padding:0 4px}.actions .timer{font-size:10px}
+  .actions{gap:0}.actions .ib{min-width:25px;padding:0 4px}.actions .timer{font-size:11px}
 }
 @media(max-width:315px){.tab{font-size:11px}.card{flex-direction:column}.thumb{width:100%;aspect-ratio:16/9}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .tiles .actions{gap:1px}
 .tiles .actions .ib{min-width:25px;padding-inline:4px}
-.tiles .actions .timer{font-size:10px}
+.tiles .actions .timer{font-size:11px}
 @media(max-width:340px){
   header{gap:2px}
   header h1{font-size:14px}
@@ -184,10 +184,10 @@ footer:has(.destination:not([hidden])){padding-top:2px}
 .forms{display:flex;gap:4px;min-width:0;margin-right:auto}
 .fc{min-height:24px;min-width:0;padding:0 7px;gap:4px;border:1px solid var(--line);border-radius:8px;font-size:11px;color:var(--fg);white-space:nowrap;font-variant-numeric:tabular-nums}
 .fc:not(.add,.more)::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--f,var(--muted));flex:none}
-.fc i{font:500 10px system-ui;color:var(--muted)}body:not(.tiles) .card .fc i{display:none}.fc{flex:none}.file .use b{white-space:nowrap}
-@media(max-width:520px){.tiles .forms:has([data-file]+[data-file]) i{display:none}}
+.fc i{font:500 11px system-ui;color:var(--muted)}body:not(.tiles) .card .fc i{display:none}.fc{flex:none}.file .use b{white-space:nowrap}
+@media(max-width:520px){.tiles .forms:is(:has([data-file]+[data-file]),:has(.long),:has(.run)) i{display:none}}
 .fc[aria-pressed=true]{border-color:var(--f);background:color-mix(in srgb,var(--f) 16%,var(--card))}
-.fc.add{color:var(--muted);border-style:dashed}.fc.more{padding:0 5px;color:var(--muted)}
+.fc.add{color:var(--muted);border-style:dashed}.fc.more{padding:0 5px;min-width:24px;justify-content:center;color:var(--muted)}
 .fc.run{background:linear-gradient(90deg,color-mix(in srgb,var(--f) 30%,var(--card)) var(--p),transparent var(--p))}
 .card .meta .timer{margin:0;font-size:inherit}.labels{color:var(--highlight)}
 .actions .ib{flex:none}
@@ -197,7 +197,7 @@ footer:has(.destination:not([hidden])){padding-top:2px}
 .file,.make{display:flex;align-items:center;gap:2px}.file button:not(.use){width:auto;flex:none}
 .file .use{flex:1;min-width:0;border:1px solid transparent}.file .use[aria-pressed=true]{border-color:var(--accent)}.file .use b{color:var(--f)}.file .use span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 .make{padding:4px 8px;gap:8px}.make label{white-space:nowrap}.make select{flex:1;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:7px}.make button{width:auto}
-#filters{width:350px;margin:0;inset:104px 12px auto auto}#filters h3{font-size:12px;margin:10px 8px 6px;font-weight:650}#filters small{font-weight:400;color:var(--muted)}
+#filters{width:350px;margin:0;inset:104px 12px auto auto}#filters h3{font-size:12px;margin:10px 8px 6px;font-weight:650}#filters small{font-size:11px;font-weight:400;color:var(--muted)}
 .pills{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px}.pills button{width:auto;padding:4px 10px}.pills .chip{color:var(--fg)}.pills .chip.on{background:var(--tint);color:var(--highlight)}.pills.end{justify-content:flex-end;margin-top:12px}
 .sheet{width:min(390px,calc(100vw - 24px));padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--fg);box-shadow:0 16px 48px #0007}
 .sheet::backdrop{background:#0007}.sheet input{width:100%;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);outline-offset:1px}
@@ -211,8 +211,18 @@ footer:has(.destination:not([hidden])){padding-top:2px}
 @media(max-width:400px){.card .fc{padding:0 6px}}@media(max-width:350px){.card .fc i{display:none}}
 @media(max-width:330px){.fc.more{display:none}.actions{gap:0}.forms{gap:2px}}
 @media(max-width:305px){.actions{flex-wrap:wrap}.actions .forms{flex:1 0 100%}}
-@media(max-width:438px){body:not(.tiles) .card .fc{padding:0 6px}body:not(.tiles) .fc.more{padding:0 3px}}
+@media(max-width:438px){body:not(.tiles) .card .fc{padding:0 6px}body:not(.tiles) .fc.more{padding:0 3px}body:not(.tiles) .actions{gap:0}body:not(.tiles) .actions .ib{min-width:27px;padding:0 4px}}
 @media(min-width:351px) and (max-width:438px){body:not(.tiles) .actions .ib{width:28px;min-width:28px}}
 
 #xfers{margin:8px var(--pad) 0;background:var(--tint);border-radius:10px;font-size:12px;padding:4px 4px 4px 9px}#xfers[hidden]{display:none}
 #xfers div{display:flex;align-items:center;gap:2px}#xfers span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}#xfers button{color:var(--highlight);min-height:28px}
+.fc u{text-decoration:none}
+/* The buttons of a card never cover each other: where there is no room, first the file list goes (it is also in the ⋯ menu), then the name inside a running chip, then the coloured dot. */
+@media(max-width:430px){.tiles .forms:has(.run) .more{display:none}}@media(max-width:385px){.tiles .fc i{display:none}}
+@media(max-width:470px){body:not(.tiles) .forms:has(.run) .more,body:not(.tiles) .fc.run b{display:none}}
+@media(max-width:445px){body:not(.tiles) .forms:has(.long) .more{padding:0 3px}body:not(.tiles) .forms{gap:3px}}
+@media(max-width:412px){body:not(.tiles) .forms:has(.long) .more{display:none}body:not(.tiles) .actions .ib{width:26px;min-width:26px;padding:0 3px}}
+@media(max-width:390px){body:not(.tiles) .fc.more{display:none}}
+@media(max-width:380px){body:not(.tiles) .actions .ib{width:24px;min-width:24px;padding:0 2px}}
+@media(max-width:404px){body:not(.tiles) .forms:has(.run) .fc:not(.add,.more)::before{display:none}}
+@media(max-width:340px){body:not(.tiles) .forms{gap:2px}body:not(.tiles) .forms:has(.long) .fc:not(.add,.more)::before{display:none}body:not(.tiles) .card .fc{padding:0 5px}body:not(.tiles) .fc.run u{display:none}}

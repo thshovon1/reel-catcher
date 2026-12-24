@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Reel Catcher QA: starting</title>
+<style>:root{color-scheme:light dark;font:16px/1.6 system-ui,"Segoe UI",sans-serif}body{max-width:720px;margin:40px auto;padding:0 20px}code{display:block;padding:10px 12px;border:1px solid #8886;border-radius:6px;overflow-wrap:anywhere;user-select:all}li{margin:10px 0}[hidden]{display:none}</style></head><body>
+<h1>Reel Catcher QA</h1><p id="wait">Looking for the test copy of the extension…</p>
+<section id="manual" hidden><h2>One step needs you</h2><p>This browser does not let a program add an extension, which is a protection we leave switched on. Please add the test copy by hand. It goes into this throwaway profile only.</p>
+<ol><li>In <strong>this</strong> window, open a new tab and type this address:<code>__EXTPAGE__</code></li><li>Switch on <strong>Developer mode</strong>.</li><li>Press <strong>Load unpacked</strong> and choose this folder:<code>__EXT__</code></li><li>Come back to this tab. It continues by itself.</li></ol></section>
+<section id="stop" hidden><h2>Stopped</h2><p>This browser did not start with the throwaway profile, so nothing is tested here and you should not add the test copy. You can close this tab.</p></section>
+<script>
+const id = '__ID__', go = 'chrome-extension://' + id + '/qa/qa.html?port=__PORT__&token=__TOKEN__&clicks=__CLICKS__', t0 = Date.now();
+(async function look() {
+  try { if ((await fetch('chrome-extension://' + id + '/qa/ping.txt')).ok) { location.replace(go); return; } } catch (e) {}
+  if (Date.now() - t0 > 7000) {
+    let s = {}; try { s = await (await fetch('/state', { cache: 'no-store' })).json(); } catch (e) {}
+    document.getElementById('wait').hidden = true; document.getElementById('manual').hidden = !s.profileOk; document.getElementById('stop').hidden = !!s.profileOk;
+  }
+  setTimeout(look, 700);
+})();
+</script></body></html>

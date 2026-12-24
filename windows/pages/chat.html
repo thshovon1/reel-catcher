@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Synthetic chat</title></head><body style="font:16px system-ui;padding:20px">
+<h1>Synthetic chat</h1><p>A local test page. Nothing is sent anywhere.</p>
+<form id="f"><div id="c" contenteditable="true" role="textbox" aria-label="Message" style="border:1px solid;min-height:40px;width:320px;padding:8px">hello</div><input type="file" id="attach" multiple></form>
+<form id="other"><label>Profile photo <input type="file" id="avatar"></label></form>
+<script>
+window.hits = []; const names = l => [...l].map(f => ({ name: f.name, size: f.size, type: f.type }));
+document.addEventListener('change', e => { if (e.target.type === 'file') hits.push([e.target.id, ...names(e.target.files)]); }, true);
+document.addEventListener('submit', e => { e.preventDefault(); hits.push(['SENT']); });
+if (/one=1/.test(location.search)) document.getElementById('attach').remove();
+document.getElementById('c').focus();
+</script></body></html>

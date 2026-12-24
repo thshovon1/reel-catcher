@@ -56,5 +56,12 @@ const NOISY = { 1080: 8.0e6, 720: 4.02e6 };
   out = await fit(24.99e6, media(1280, 720, 20, { over: 1.25 }, log)).catch(e => ({ error: e.message }));
   assert(!out.error, 'failed: ' + out.error + ' ' + JSON.stringify(log));
   assert(out.blob.size <= 24.99e6);
+  // F. After a step down the room is used: one more pass at the same size, thrown away when it does not fit.
+  log = [];
+  out = await fit(10e6, media(1280, 720, 60, NOISY, log));
+  assert(out.blob.size >= 8.5e6 && out.blob.size <= 10e6 && log.length <= 4, 'used ' + out.blob.size + ' ' + JSON.stringify(log));
+  log = []; const jumpy = media(1280, 720, 60, NOISY, log), plain = jumpy.encode; let small = 0;
+  jumpy.encode = async (input, o) => { const b = await plain(input, o); if (o.video.height < 720 && small++) b.size = 10.2e6; return b; };
+  out = await fit(10e6, jumpy); assert(out.blob.size <= 10e6 && log.length === 3, JSON.stringify([out.blob.size, log]));
   console.log('PASS rate control: encoder floor handled, no overcorrection, single pass when honoured');
 })().catch(e => { console.error(e); process.exit(1); });

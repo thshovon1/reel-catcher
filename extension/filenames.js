@@ -14,8 +14,8 @@ function clipFilename(c, blob, template = DEFAULT_PATTERN, used = new Set(), seq
   let base = pattern.replace(/\{(title|site|quality|date|ext|seq|format|resolution)\}/g, (_,key) => values[key])
     .normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ')
     .replace(/\s+/g,' ').trim().replace(/\.(mp4|webm|gif|png|jpg|webp|wav|mov)$/i,'');
-  base = [...base].slice(0,60).join('').replace(/^[. ]+|[. ]+$/g,'') || 'Clip';
-  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(base)) base = '_'+base;
+  base = [...base].slice(0,60).join('').replace(/[\u200d\ufe0f]+$/,'').replace(/^[. ]+|[. ]+$/g,'') || 'Clip';
+  if (/^(con|prn|aux|nul|conin\$|conout\$|com[\d¹²³]|lpt[\d¹²³])(\.|$)/i.test(base)) base = '_'+base;
   let name = base+'.'+ext;
   for (let n=2; used.has(name.toLowerCase()); n++) name = base+' ('+n+').'+ext;
   used.add(name.toLowerCase());

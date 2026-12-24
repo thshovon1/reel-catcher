@@ -102,6 +102,9 @@ during the build, and `build-src/engine-hook.mjs` hands parts of the bundle to t
 | `library-ops.js`, `manager.html/js` | Library manager: collections, duplicates, Recently Deleted, storage, history, backup |
 | `worker.js` | Converter worker: loads `proc.js` and the engines below |
 | `clip-engine.js`, `gif-engine.js` | One path for every GIF and MP4 made from a stored clip, and the GIF encoder |
+| `frame-reader.js` | Reads the pictures of a video without filling the browser's picture cache |
+| `mp4-check.js` | What is inside a video file, and the least change that makes it a compatible MP4 |
+| `place.js` | Which conversation a message box belongs to, and which file fields are for attachments |
 | `fitting.js`, `fit-engine.js` | Smart Paste: limits and shared conversions, and the size-fitting engine |
 | `offscreen.html/js` | Hosts the converter workers; measures clips (length, size, preview strip) |
 | `proc.js` (bundle) | Media library for the converter worker, and the 4.0 operations: Telegram / size-limit fitting, cutting, thumbnails |

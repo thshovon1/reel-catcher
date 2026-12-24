@@ -3,7 +3,7 @@ const stub=new Proxy(()=>Promise.resolve([]),{get(){return stub}})
 const saved={smartRepair:false},nodes={},calls=[]
 const tab={id:7,url:'https://chat.example.org/conversation/1',windowId:42}
 const store={async get(obj){return typeof obj==='string'?{[obj]:saved[obj]}:{...obj,...saved}},async set(obj){Object.assign(saved,obj)}, async remove(keys){for(const k of [].concat(keys))delete saved[k]}}
-const runtime={id:'app',onInstalled:stub,onStartup:stub,onMessage:stub,getURL:path=>'chrome-extension://app/'+path,sendMessage:stub}
+const runtime={id:'app',onInstalled:stub,onStartup:stub,onMessage:stub,onConnect:stub,getURL:path=>'chrome-extension://app/'+path,sendMessage:stub}
 const chrome={runtime,windows:{onRemoved:stub,getCurrent:async()=>({incognito:false})},tabs:{get:async()=>tab},storage:{session:store,local:store},declarativeNetRequest:stub,scripting:stub,action:stub,commands:stub,alarms:stub,contextMenus:stub}
 const ctx={chrome,TextEncoder,TextDecoder,Blob,URL,URLSearchParams,btoa,atob,crypto,console,importScripts(...files){for(const name of files)if(name!=='idb.js')run(fs.readFileSync(name,'utf8'))},setTimeout,clearTimeout,location:{search:''},document:{getElementById:id=>nodes[id]??={style:{}}},assert}
 ctx.self=ctx

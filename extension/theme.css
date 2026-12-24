@@ -10,6 +10,7 @@
   --edge:inset 0 1px color-mix(in srgb,var(--fg) 5%,transparent);
   --primary:linear-gradient(105deg,color-mix(in srgb,var(--accent) 92%,white),var(--accent) 72%);
   accent-color:var(--accent);
+  --link:color-mix(in srgb,var(--accent) 80%,var(--fg));   /* the accent as text, also on tinted surfaces */
   font-family:system-ui,"Segoe UI",sans-serif;
 }
 /* Storage keys predate the theme names: "midnight" is shown as Obsidian and "night" as Midnight.

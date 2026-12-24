@@ -167,9 +167,11 @@
   // ---- the private channel to Reel Catcher: key.js (which runs before any page script) takes this port and hides the
   // offer from the page. Until Reel Catcher says hello on it, the page's window is used (older setups).
   const chan = typeof MessageChannel === 'function' ? new MessageChannel() : null, port = chan && chan.port1, inbound = new Set();
+  // The browser's own functions, kept before any page script runs: a page that replaces them must never get to see the port.
+  const call = Reflect.apply, post = port && MessagePort.prototype.postMessage, dataOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data')?.get;
   let locked = false;
-  const out = (msg, transfer) => (locked ? port.postMessage(msg, transfer || []) : window.postMessage(msg, '*', transfer || []));
-  if (port) port.onmessage = ev => { const d = ev.data; if (!d) return; if (d.vcp === 'hello') { locked = true; return; } inbound.forEach(f => f(d)); };
+  const out = (msg, transfer) => (locked ? call(post, port, [msg, transfer || []]) : window.postMessage(msg, '*', transfer || []));
+  if (port) port.onmessage = ev => { const d = dataOf ? call(dataOf, ev, []) : ev.data; if (!d) return; if (d.vcp === 'hello') { locked = true; return; } inbound.forEach(f => f(d)); };
   window.addEventListener('message', ev => { if (locked || ev.source !== window || !ev.data) return; return Promise.all([...inbound].map(f => f(ev.data))); });
   if (chan) try { window.postMessage({ vcp: 'rc-port' }, '*', [chan.port2]); } catch (_) {}
   const entries = core.entries, byUrl = new Map(), byId = new Map();

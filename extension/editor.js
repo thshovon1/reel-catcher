@@ -55,7 +55,7 @@
     if (TAB) { $('back').hidden = false; $('backDone').hidden = false; }
     const st = await chrome.storage.local.get({ gifEd: null, tgMode: false, privacy: false, studioPresets: [], gifLoop: 0 });
     presetsMine = Array.isArray(st.studioPresets) ? st.studioPresets : []; paintMine(); if (set.loop === undefined) set.loop = +st.gifLoop || 0;
-    if (st.gifEd) set = Object.assign(set, st.gifEd);
+    if (st.gifEd) set = Object.assign(set, modern(st.gifEd));
     else if (st.tgMode) set.limit = 'tg';
     paintSegs();
     try {
@@ -68,7 +68,7 @@
     } catch (e) { return fail('Could not open the clip: ' + e.message); }
     if (!blob || !meta) { $('clipName').textContent = ''; return fail('This clip is gone — it may have expired or been deleted. Copy the video again, then try once more.'); }
     const label = meta.incog || st.privacy ? 'Clip' : meta.name || 'Clip';
-    $('clipName').textContent = label;
+    $('clipName').textContent = $('clipName').title = label;
     document.title = 'Clip Studio — ' + label;
     source = blob;
     if (/^image\//.test(blob.type || meta.mime || '')) {   // a GIF plays here as a temporary MP4; exports still use the GIF itself
@@ -334,12 +334,18 @@
   const SEGS = { sizeSeg: 'side', fpsSeg: 'fps', limSeg: 'limit' };
   const limitBytes = () => set.limit === 'tg' ? TG : set.limit === 'none' ? 100e6 : clamp(+set.limit || 15, .5, 100) * 1e6;
   const presets = {
-    lightning: { side: 360, fps: 10, limit: '8', colors: 128, dither: 0 },
-    high: { side: 640, fps: 20, limit: '30', dither: .8 },
-    ultra: { side: 960, fps: 25, limit: '60', dither: 1 },
+    lightning: { side: 360, fps: 10, limit: '8', colors: 128, grade: 0 },
+    high: { side: 640, fps: 20, limit: '30', grade: 2 },
+    ultra: { side: 960, fps: 25, limit: '60', grade: 3 },
     compact: { side: 320, fps: 10, limit: 'tg' },
     balanced: { side: 480, fps: 15, limit: '15' },
-    detail: { side: 800, fps: 20, limit: '30' }
+    detail: { side: 800, fps: 20, limit: '30', grade: 2 }
+  };
+  // 5.0.0 stored the dithering that belonged to a preset. The same choice now means "as fits the clip".
+  const modern = s => {
+    if (!s || s.grade !== undefined || s.dither === undefined) return s;
+    const old = { 0: [360, 10, 0], .8: [640, 20, 2], 1: [960, 25, 3], .4: [0, 0, 1] }[s.dither]; if (!old || old[0] && (old[0] !== s.side || old[1] !== s.fps)) return s;
+    const { dither, ...rest } = s; return Object.assign(rest, { grade: old[2] });
   };
   function saveSettings() {
     paintSegs();
@@ -351,8 +357,9 @@
   };
   function paintSegs() {
     $('preset').value = Object.keys(presets).find(key =>
-      Object.values(SEGS).every(field => presets[key][field] === set[field]) && (set.colors ?? 255) === (presets[key].colors ?? 255) && (set.dither ?? .4) === (presets[key].dither ?? .4)) || '';
-    for (const [id, val] of [['ftSide', set.side || 1280], ['ftFps', set.fps], ['ftColors', set.colors ?? 255], ['ftDither', Math.round((set.dither ?? .4) * 100)], ['ftLimit', limitBytes() / 1e6], ['ftLoop', set.loop || 0]]) $(id).value = +(+val).toFixed(2);
+      Object.values(SEGS).every(field => presets[key][field] === set[field]) && (set.colors ?? 255) === (presets[key].colors ?? 255) && set.dither === undefined && (set.grade ?? 1) === (presets[key].grade ?? 1)) || '';
+    $('ftGrade').value = set.grade ?? 1; $('ftDither').value = set.dither === undefined ? '' : Math.round(set.dither * 100);
+    for (const [id, val] of [['ftSide', set.side || 1280], ['ftFps', set.fps], ['ftColors', set.colors ?? 255], ['ftLimit', limitBytes() / 1e6], ['ftLoop', set.loop || 0]]) $(id).value = +(+val).toFixed(2);
     for (const [seg, key] of Object.entries(SEGS)) paintSegment(seg, val => String(set[key]) === val);
     paintDims();
   }
@@ -365,9 +372,10 @@
     d.textContent = '→ ' + w + '×' + h + (w >= sw ? ' (full size)' : '');
   }
   for (const [id, k, a, b] of [['ftSide', 'side', 80, 1280], ['ftFps', 'fps', 1, 50], ['ftColors', 'colors', 8, 255], ['ftDither', 'dither', 0, 100], ['ftLimit', 'limit', .5, 100], ['ftLoop', 'loop', 0, 1000]]) $(id).onchange = () => {
-    const x = parseFloat($(id).value); if (isFinite(x)) { const y = clamp(k === 'limit' ? x : Math.round(x), a, b); set[k] = k === 'limit' ? String(y) : k === 'dither' ? y / 100 : y; }
+    const x = parseFloat($(id).value); if (k === 'dither' && !isFinite(x)) delete set.dither; else if (isFinite(x)) { const y = clamp(k === 'limit' ? x : Math.round(x), a, b); set[k] = k === 'limit' ? String(y) : k === 'dither' ? y / 100 : y; }
     saveSettings(); estimate(); checkpoint();
   };
+  $('ftGrade').onchange = () => { set.grade = +$('ftGrade').value; saveSettings(); estimate(); checkpoint(); };
   for (const [seg, k] of Object.entries(SEGS)) selectSegment(seg, value => {
     set[k] = k === 'limit' ? value : +value;
     saveSettings(); estimate(); checkpoint();
@@ -542,9 +550,9 @@
   };
   $('mineDel').onclick = () => { presetsMine.splice(+$('mine').value, 1); storeMine(); };
   $('mineUse').onclick = () => {
-    const p = presetsMine[+$('mine').value]; if (!p) return; const c = RCFormats.cleanFx(p.fx) || {}, s = p.set || {}, r = RCFormats.gifRecipe('custom', s);
+    const p = presetsMine[+$('mine').value]; if (!p) return; const c = RCFormats.cleanFx(p.fx) || {}, s = modern(p.set) || {}, r = RCFormats.gifRecipe('custom', s);
     Object.assign(fx, { aspect: clamp(+(p.fx || {}).aspect || 0, 0, 4), cx: .5, cy: .5, speed: c.speed || 1, boomerang: !!c.boomerang, reverse: !!c.reverse, mute: !!c.mute, volume: c.volume ? Math.round(c.volume * 100) : 100, rotate: c.rotate || 0, flipH: !!c.flipH, flipV: !!c.flipV });
-    set = { side: +s.side === 0 ? 0 : r.side, fps: r.fps, limit: ['tg', 'none'].includes(s.limit) ? s.limit : String(clamp(+s.limit || 15, .5, 100)), colors: r.colors, dither: r.dither, loop: r.loop }; mp4Side = [0, 1920, 1280, 854].includes(+p.mp4Side) ? +p.mp4Side : 0; $('mp4Side').value = mp4Side;
+    set = { side: +s.side === 0 ? 0 : r.side, fps: r.fps, limit: ['tg', 'none'].includes(s.limit) ? s.limit : String(clamp(+s.limit || 15, .5, 100)), colors: r.colors, grade: r.grade, loop: r.loop }; if (r.dither !== undefined) set.dither = r.dither; mp4Side = [0, 1920, 1280, 854].includes(+p.mp4Side) ? +p.mp4Side : 0; $('mp4Side').value = mp4Side;
     saveSettings(); paintStudio(); estimate(); checkpoint();
   };
   let capT = 0;
@@ -558,7 +566,7 @@
 
   // ---------------- size estimate ----------------
   let estT = 0, estJob = null, estSeq = 0;
-  const own = () => ({ side: +set.side || 1280, fps: +set.fps || 15, colors: set.colors ?? 255, dither: set.dither ?? .4, loop: set.loop || 0, maxBytes: Math.round(limitBytes()) });
+  const own = () => ({ side: +set.side || 1280, fps: +set.fps || 15, colors: set.colors ?? 255, grade: set.grade ?? 1, dither: set.dither, loop: set.loop || 0, maxBytes: Math.round(limitBytes()) });
   const span = () => inT <= .001 && outT >= dur - .001 ? {} : { start: Math.ceil(inT * 1000 - .001) / 1000, end: Math.floor(outT * 1000 + .001) / 1000 };   // rounded inwards: never one frame more than shown
   const recipe = () => RCFormats.gifRecipe('custom', own());
   function estimate() {
@@ -573,11 +581,12 @@
     e.append(sp, t);
     $('estMp4').textContent = '';
     estT = setTimeout(async () => {
+      let gifBytes = 0;
       const ask = async m => { const p = work(Object.assign({ op: 'measure', blob: source, fx: fxNow() }, span(), m)); estJob = 'w' + wseq; const r = await p; if (my === estSeq) estJob = null; return r; };
-      if (outLen() <= MAXLEN + .05) { const r = await ask({ to: 'gif', recipe: recipe() }); if (my !== estSeq) return; showEst(r); } else e.textContent = '';
+      if (outLen() <= MAXLEN + .05) { const r = await ask({ to: 'gif', recipe: recipe() }); if (my !== estSeq) return; showEst(r); if (r.ok) gifBytes = r.r.bytes; } else e.textContent = '';
       const r = await ask({ to: 'mp4', side: mp4Side || undefined }); if (my !== estSeq) return;
       const o = $('estMp4'), big = document.createElement('span'), sub = document.createElement('span'); big.className = 'big'; sub.className = 'sub'; o.textContent = '';
-      if (r.ok) { big.textContent = (r.r.exact ? '' : '≈ ') + mb(r.r.bytes); sub.textContent = r.r.w + '×' + r.r.h + ' · ' + outLen().toFixed(1) + ' s'; o.append(big, sub); } else if (!r.cancelled) { sub.textContent = r.reason; o.append(sub); }
+      if (r.ok) { big.textContent = (r.r.exact ? '' : '≈ ') + mb(r.r.bytes); sub.textContent = r.r.w + '×' + r.r.h + ' · ' + outLen().toFixed(1) + ' s'; o.append(big, sub); const x = gifBytes / r.r.bytes; if (x >= 1.5) { const t = document.createElement('span'); t.className = 'tag ok'; t.textContent = (x >= 10 ? Math.round(x) : +x.toFixed(1)) + '× smaller than the GIF'; o.append(t); } } else if (!r.cancelled) { sub.textContent = r.reason; o.append(sub); }
     }, 450);
   }
   function showEst(m) {
@@ -585,11 +594,12 @@
     const add = (cls, text, title) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; if (title) s.title = title; e.appendChild(s); return s; };
     if (!m || !m.ok) { if (!(m && m.cancelled)) add('sub', 'Could not work out the size' + (m && m.reason ? ' (' + m.reason + ')' : '') + ' — you can still make it.'); return; }
     const r = m.r, lim = set.limit;
-    add('big', (r.exact ? '' : '≈ ') + mb(r.bytes), r.exact ? '' : 'Estimated from a few sample pieces — the real size is usually within 20 %');
+    add('big', (r.exact ? '' : '≈ ') + mb(r.bytes), r.exact ? '' : 'Estimated from a few sample pieces — the real size is usually within 20 %' + (r.full && r.over ? '. Without the limit: about ' + mb(r.full) : ''));
     add('sub', r.w + '×' + r.h + ' · ' + r.fps + ' fps · ' + outLen().toFixed(1) + ' s');
     if (r.over) add('tag warn', 'Over ' + mb(limitBytes()) + ' at this size — it will be made smaller or less smooth to fit');
     else if (lim === 'tg') add('tag ok', 'Fits Telegram ✓');
     else if (r.bytes <= TG) add('tag ok', 'Small enough for Telegram ✓');
+    const like = RCFormats.looksLike(r), tip = RCFormats.gifAdvice(r, set.grade ?? 1); if (like && tip) add('note', like + ': ' + tip.charAt(0).toLowerCase() + tip.slice(1));
   }
 
   // ---------------- make it ----------------

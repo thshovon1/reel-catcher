@@ -50,6 +50,10 @@ require('node:vm').runInThisContext(fs.readFileSync('formats.js','utf8'))
 require('node:vm').runInThisContext(fs.readFileSync('content.js','utf8'))
 const move = () => events.mousemove({clientX:100,clientY:100,altKey:false})
 for(let i=0;i<120;i++) move()
+// 5.0.1: before your settings are read nothing is looked up or shown; then all those moves count as one
+assert.equal(probes,0)
+assert.equal(frames.size,0)
+setImmediate(()=>{
 tick()
 // 5.0: showing the row also checks once that it does not cover the player's controls (8 points, 2 rects).
 // The number is fixed: it must not grow with pointer samples.
@@ -71,3 +75,4 @@ move()
 events.wheel()
 assert.equal(frames.size,0)
 console.log('PASS overlay hover, 120 pointer samples coalesced into one probe and one player rect read, stationary sleep, move and scroll cleanup')
+})

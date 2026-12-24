@@ -27,7 +27,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
         assert base.startswith('chrome-extension://'), base
         page.set_viewport_size({'width':438, 'height':586})
         page.goto(base+'popup.html')
-        assert page.evaluate('chrome.runtime.getManifest().version') == '5.0.0'
+        assert page.evaluate('chrome.runtime.getManifest().version') == '5.0.1'
         page.evaluate("""async () => {
           for (let i=0;i<3;i++) {
             const canvas = document.createElement('canvas');

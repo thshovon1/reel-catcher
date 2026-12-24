@@ -1,3 +1,7 @@
 lib.js and proc.js contain Mediabunny, Copyright its contributors, under the Mozilla Public License 2.0
 (https://www.mozilla.org/MPL/2.0/). Its source is available at https://github.com/Vanilagy/mediabunny.
-Reel Catcher uses it unmodified, bundled and minified, to read and write media files on your computer.
+Reel Catcher bundles and minifies it to read and write media files on your computer, with two small changes to the library:
+1. VP9 tracks whose file gives no level (level 0, as Chromium's own recorder writes) get the level their picture size needs;
+   lib.js and proc.js, extractVideoCodecString().
+2. A video conversion passes its onEncoderConfig option on to the encoder; proc.js, Conversion.
+These changes are available under the same license; see BUILD.md in the source archive.
