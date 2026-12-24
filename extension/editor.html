@@ -109,7 +109,7 @@
     <div class="seg" id="limSeg"><button data-v="tg" title="Telegram shows GIFs up to 10 MB as GIFs">10 MB</button><button data-v="15">15 MB</button><button data-v="30">30 MB</button><button data-v="none" title="Up to 100 MB">100 MB</button></div>
     <details class="fine"><summary>Fine-tune</summary><div>
       <label>Width <input type="number" id="ftSide" min="80" max="1280"></label><label>fps <input type="number" id="ftFps" min="1" max="50"></label><label>Colours <input type="number" id="ftColors" min="8" max="255"></label>
-      <label>Dithering % <input type="number" id="ftDither" min="0" max="100" step="10"></label><label>Limit MB <input type="number" id="ftLimit" min="0.5" max="100" step="0.5"></label><label>Repeat <input type="number" id="ftLoop" min="0" max="1000" title="0 = forever"></label></div></details>
+      <label title="Empty = chosen from the clip">Dithering % <input type="number" id="ftDither" min="0" max="100" step="10" placeholder="auto"></label><label title="How exactly every picture follows the video">Detail <select id="ftGrade"><option value="0">Small file</option><option value="1">Normal</option><option value="2">Fine</option><option value="3">Finest</option></select></label><label>Limit MB <input type="number" id="ftLimit" min="0.5" max="100" step="0.5"></label><label>Repeat <input type="number" id="ftLoop" min="0" max="1000" title="0 = forever"></label></div></details>
     <div class="est" id="est"><span class="sub">Pick a part of the clip to see how big the GIF will be.</span></div>
   </div>
   <div class="panel">

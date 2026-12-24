@@ -17,7 +17,7 @@ const familyOf = (list, id) => { for (const f of families(list).values()) if (f.
 const withKin = (list, ids) => { const s = new Set(ids), out = []; for (const f of families(list).values()) if (f.some(c => s.has(c.id))) out.push(...f); return out; };
 
 const variantCard = (c, root) => ({ id: c.id, form: F.formOf(c), kind: c.kind || 'video', mime: c.mime, size: c.size, fmt: c.info || '', w: c.w || 0, h: c.h || 0, dur: c.dur || 0,
-  root: c === root, edit: c.edit || '', converting: !!c.converting, created: c.created });
+  root: c === root, name: c.name && c.name !== root.name ? c.name : '', edit: c.edit || '', converting: !!c.converting, created: c.created });
 function groupCard(fam, sel, here) {
   const [root] = fam, picked = fam.find(c => c.id === sel), pick = picked || fam.find(c => c.id === root.last) || root, o = card(root, sel, here);
   o.selected = !!picked; o.pick = pick.id;
@@ -40,7 +40,7 @@ async function findForm(key, form, priv) {
   const st = await state(), base = baseKey(key), all = st.live.concat(st.favs).filter(c => canSee(c, priv)), seed = all.filter(c => c.key && baseKey(c.key) === base);
   if (!base || !seed.length) return { found: false };
   const fam = withKin(all, seed.map(c => c.id)).filter(c => !c.edit), hit = form ? fam.filter(c => F.satisfies(c, form)).sort((a, b) => b.created - a.created)[0] : seed.find(c => c.key === key) || seed[0];
-  const touched = withKin(all, seed.map(c => c.id)), { ttlMin } = st.prefs, now = Date.now();
+  const touched = withKin(all, seed.map(c => c.id)).filter(c => !priv || c.incog), { ttlMin } = st.prefs, now = Date.now();
   for (const c of touched) if (c.expires) c.expires = ttlMin > 0 ? now + ttlMin * 60000 : null;
   if (hit) for (const c of touched) if (!c.parent) c.last = hit.id;
   await ClipDB.putMany(touched);
@@ -50,6 +50,22 @@ async function findForm(key, form, priv) {
   return { found: true, id: hit.id, name: hit.name, kind: hit.kind, mime: hit.mime, size: hit.size, form: F.formOf(hit) };
 }
 
+// ---- one capture at a time per clip, across tabs. A port belongs to a page: when the page goes, its turn ends ----
+const turns = new Map();                           // key -> ports, the first one is capturing
+const grabbing = new Set();                        // jobs whose file the background is downloading
+chrome.runtime.onConnect.addListener(port => {
+  if (!port.name.startsWith('turn:') || port.sender?.id !== chrome.runtime.id) return;
+  const key = (port.sender.tab?.incognito ? 'private|' : '') + port.name.slice(5, 300), line = turns.get(key) || []; turns.set(key, line); line.push(port);
+  let job = ''; port.onMessage.addListener(m => { job = String(m?.job || '').slice(0, 40); });
+  const next = () => { const i = line.indexOf(port), was = i === 0; line.splice(i, 1); if (!line.length) turns.delete(key); else if (was) line[0].postMessage({ go: true }); };
+  port.onDisconnect.addListener(() => {
+    void chrome.runtime.lastError; const until = Date.now() + 600000;
+    // the page is gone, but its file may still be on the way into the library: whoever waits would fetch it a second time
+    (function look() { if (line[0] === port && job && (grabbing.has(job) || jobs.has(job)) && Date.now() < until) setTimeout(look, 250); else next(); })();
+  });
+  port.postMessage(line[0] === port ? { go: true } : { wait: true });
+});
+
 // ---- conversions: the same request asked twice runs once; each asker can leave without stopping the other ----
 const making = new Map();                          // full key -> { job, watchers: Map(asker's job -> where to answer) }
 const answer = (d, msg) => {
@@ -57,33 +73,51 @@ const answer = (d, msg) => {
   if (d.ext) chrome.runtime.sendMessage(Object.assign({}, msg, { type: msg.type === 'jobDone' ? 'gifJobDone' : 'gifJob' })).catch(() => {});
   else if (d.tabId !== undefined && d.tabId !== null) tell(d.tabId, Object.assign({}, msg, d.token ? { token: d.token } : {}), d.frameId);
 };
+// the GIF settings of the moment you pressed the button; what changes meanwhile is for the next one
+const givenPrefs = p => p && typeof p === 'object' ? Object.fromEntries(['gifPreset', 'gifQ', 'gifTargetMB', 'gifLoop', 'gifCustom'].filter(k => p[k] !== undefined).map(k => [k, p[k]])) : null;
+// The background can be stopped and started again while the converter keeps running: ask it what it is working on and take that
+// over, so that a request for the same file joins it and Cancel still reaches it.
+const restored = (async () => {
+  const s = await chrome.storage.session.get(null).catch(() => ({})); if (s.lastWork) lastWork = s.lastWork;
+  const kept = Object.entries(s).filter(([k, j]) => k.startsWith('job:') && j && j.kind === 'variant' && j.full); if (!kept.length || !await chrome.offscreen.hasDocument?.().catch(() => false)) return;
+  const at = await Promise.race([chrome.runtime.sendMessage({ target: 'offscreen', running: true }).catch(() => null), new Promise(r => setTimeout(r, 1500))]);
+  for (const [k, j] of kept) {
+    const job = k.slice(4); if (!at?.jobs?.includes(job) || jobs.has(job) || making.has(j.full)) continue;
+    j.watchers = new Map(j.ext || j.tabId !== null && j.tabId !== undefined ? [[j.first, { tabId: j.tabId, frameId: j.frameId, ext: j.ext }]] : []);
+    jobs.set(job, j); making.set(j.full, { job, watchers: j.watchers, meta: j.meta });
+  }
+})().catch(() => {});
 async function makeVariant(o, dest) {
-  const form = o.form === 'gif' ? 'gif' : 'mp4', st = await serial(state), S = st.prefs, all = st.live.concat(st.favs), fam = familyOf(all, o.id), asked = fam.find(c => c.id === o.id);
+  await restored;
+  const form = o.form === 'gif' ? 'gif' : 'mp4', st = await serial(state), S = Object.assign({}, st.prefs, givenPrefs(o.prefs)), all = st.live.concat(st.favs).filter(c => canSee(c, dest.priv)), fam = familyOf(all, o.id), asked = fam.find(c => c.id === o.id);
   if (!asked || !canSee(asked, dest.priv)) return { ok: false, reason: 'that clip is gone (it may have expired)' };
-  const root = fam[0], fx = F.cleanFx(o.fx), part = o.start !== undefined || o.end !== undefined;
+  const root = fam[0], secret = !!(root.incog || dest.priv), fx = F.cleanFx(o.fx), part = o.start !== undefined || o.end !== undefined;
   if (part && !(+o.end > +o.start && +o.start >= 0)) return { ok: false, reason: 'pick a part of the clip first' };
   const own = Object.assign({ mb: S.gifTargetMB, loop: S.gifLoop }, S.gifCustom, o.own), recipe = form === 'gif' ? (o.preset || o.own ? F.gifRecipe(o.preset || F.presetOf(S), own) : F.recipeOf(S)) : null;
   const plain = !fx && !part && !o.side && !o.maxBytes, side = Math.round(F.clamp(o.side, 80, 3840, 0)) || undefined;
   if (plain && !o.again) {
-    const same = fam.filter(c => !c.edit && F.satisfies(c, form)), vk0 = F.variantKey({ priv: !!root.incog, form, recipe });
+    const same = fam.filter(c => !c.edit && F.satisfies(c, form)), vk0 = F.variantKey({ priv: secret, form, recipe });
     // a chosen preset is only met by a GIF made that way, or by a GIF that was a GIF to begin with
-    const hit = same.find(c => c.vk === vk0) || (o.preset || o.own ? same.find(c => c === root || c.native) : same.sort((a, b) => b.created - a.created)[0]);
-    if (hit) { await pick(root.id, hit.id, o.quiet); return { ok: true, existing: hit.id, id: hit.id, size: hit.size, mime: hit.mime, info: hit.info || '' }; }
+    // ... if that one is within the size limit, and settings of your own were not asked for. The two small presets also mean a small picture.
+    const mine = o.preset === 'custom' || o.own && Object.keys(o.own).some(k => k !== 'maxBytes' && k !== 'mb' && o.own[k] !== undefined);
+    const enough = c => (c === root || c.native) && (!recipe || !mine && c.size <= recipe.maxBytes && (!['lightning', 'balanced'].includes(o.preset) || !c.w || c.w * c.h <= recipe.side ** 2 * 9 / 16 * 1.1));
+    const hit = same.find(c => c.vk === vk0) || (o.preset || o.own ? same.find(enough) : same.sort((a, b) => b.created - a.created)[0]);
+    if (hit) { await pick(root.id, hit.id, o.quiet, dest.priv); return { ok: true, existing: hit.id, id: hit.id, size: hit.size, mime: hit.mime, info: hit.info || '' }; }
   }
   const from = plain && form === 'gif' ? fam.find(c => !c.edit && /^video\//.test(c.mime || '')) || asked : asked;
-  const vk = F.variantKey({ priv: !!root.incog, form, recipe, fx, start: part ? o.start : undefined, end: part ? o.end : undefined, side, maxBytes: form === 'mp4' ? o.maxBytes : undefined });
-  if (!plain && !o.again) { const hit = fam.find(c => c.vk === vk); if (hit) { await pick(root.id, hit.id, o.quiet); return { ok: true, existing: hit.id, id: hit.id, size: hit.size, mime: hit.mime, info: hit.info || '' }; } }
+  const vk = F.variantKey({ priv: secret, form, recipe, fx, start: part ? o.start : undefined, end: part ? o.end : undefined, side, maxBytes: form === 'mp4' ? o.maxBytes : undefined });
+  if (!plain && !o.again) { const hit = fam.find(c => c.vk === vk); if (hit) { await pick(root.id, hit.id, o.quiet, dest.priv); return { ok: true, existing: hit.id, id: hit.id, size: hit.size, mime: hit.mime, info: hit.info || '' }; } }
   const full = root.id + '|' + from.id + '|' + vk, running = making.get(full);
   if (running) { running.watchers.set(o.job, dest); if (!o.quiet) running.meta.quiet = false; return { ok: true, joined: true }; }
   const job = 'v-' + rid(), label = [fx && F.fxLabel(fx), part && (+o.start).toFixed(1) + '–' + (+o.end).toFixed(1) + ' s', side && !fx && !part ? 'up to ' + side : ''].filter(Boolean).join(', ');
-  const meta = { name: String(o.name || root.name || 'Clip').slice(0, 80), src: root.src || '', rg: '', key: plain && root.key ? baseKey(root.key) + '#' + form : '', incog: !!root.incog,
-    parent: root.id, vk, edit: label, quiet: !!o.quiet, only: !!o.only, from: F.formOf(from), inSize: from.size || 0, preset: recipe ? recipe.id : '', at: Date.now(), alone: !!o.alone };
+  const meta = { name: String(o.name || root.name || 'Clip').slice(0, 80), src: root.src || '', rg: '', key: plain && root.key ? baseKey(root.key) + '#' + form : '', incog: secret,
+    parent: root.id, vk, edit: label, quiet: !!o.quiet, only: !!o.only, from: F.formOf(from), inSize: from.size || 0, preset: recipe ? recipe.id : '', at: Date.now(), alone: !!o.alone, batch: !!o.batch || undefined };
   const task = { job, watchers: new Map([[o.job, dest]]), meta };
   making.set(full, task);
   const j = { tabId: dest.tabId ?? null, frameId: dest.frameId || 0, ext: !!dest.ext, kind: 'variant', full, first: o.job, meta, watchers: task.watchers };
   try {
     await saveJob(job, j);
-    await toWorker({ op: 'convert', job, id: from.id, outKey: 'out:' + job, to: form, recipe, fx, start: part ? +o.start : undefined, end: part ? +o.end : undefined, side, bitrate: undefined, urgent: !o.batch, heavy: from.size || 0 });
+    await toWorker({ op: 'convert', job, id: from.id, outKey: 'out:' + job, to: form, recipe, fx, force: form === 'gif' && plain || undefined, start: part ? +o.start : undefined, end: part ? +o.end : undefined, side, bitrate: undefined, urgent: !o.batch, heavy: from.size || 0 });
   } catch (e) { if (making.get(full) === task) making.delete(full); forgetJob(job); throw e; }
   return { ok: true, started: true };
 }
@@ -116,8 +150,8 @@ async function variantMessage(j, m) {
   refresh(); bumpRev();
   for (const [job, d] of watchers) answer(d, Object.assign({ type: 'jobDone', job, info: m.info || '', kind: m.kind, mime: m.mime, size: m.size, note: m.note, facts: m.facts, times: m.times }, res));
 }
-const pick = (rootId, id, quiet) => quiet ? null : serial(async () => {
-  const c = await ClipDB.getMeta(rootId); if (c && c.last !== id) { c.last = id; await ClipDB.putMeta(c); }
+const pick = (rootId, id, quiet, priv) => quiet ? null : serial(async () => {
+  const c = await ClipDB.getMeta(rootId); if (c && c.last !== id && (!priv || c.incog)) { c.last = id; await ClipDB.putMeta(c); }
   await chrome.storage.local.set({ selId: id }); bumpRev();
 });
 
@@ -125,10 +159,10 @@ const pick = (rootId, id, quiet) => quiet ? null : serial(async () => {
 async function removeVariant(id, priv, hard) {
   const all = (await ClipDB.allMeta()).filter(c => !c.deletedAt && !c.expiredAt), fam = familyOf(all, id), c = fam.find(x => x.id === id);
   if (!c || !canSee(c, priv)) return { ok: false, reason: 'already gone' };
-  const rest = fam.filter(x => x !== c), changed = [];
+  const rest = fam.filter(x => x !== c && !!x.incog === !!c.incog), changed = [];   // a private file never takes over a normal clip
   if (!c.parent && rest.length) {
     const next = rest.find(x => /^video\//.test(x.mime || '') && !x.edit) || rest.find(x => !x.edit) || rest[0];
-    for (const k of ['name', 'collection', 'tags', 'fav', 'expires', 'src', 'rg', 'incog', 'sent', 'sentN', 'sentLast']) if (c[k] !== undefined) next[k] = c[k];
+    if (!next.name) next.name = c.name; for (const k of ['collection', 'tags', 'fav', 'expires', 'src', 'rg', 'incog', 'sent', 'sentN', 'sentLast']) if (c[k] !== undefined) next[k] = c[k];
     if (!next.thumb) next.thumb = c.thumb; delete next.parent; delete next.last;
     for (const x of rest) if (x !== next) x.parent = next.id;
     c.parent = next.id;                              // undo brings it back as a file of the same clip
@@ -168,6 +202,7 @@ function measureClip(o, priv) {
     try {
       const c = await ClipDB.getMeta(o.id), S = await settings();
       if (!canSee(c, priv)) { asking.get(job)({ ok: false, reason: 'that clip is gone' }); return; }
+      if (o.look) return void await toWorker({ op: 'look', job, id: o.id, urgent: true });
       const recipe = o.form === 'gif' ? (o.preset || o.own ? F.gifRecipe(o.preset || F.presetOf(S), Object.assign({ mb: S.gifTargetMB }, S.gifCustom, o.own)) : F.recipeOf(S)) : null;
       await toWorker({ op: 'measure', job, id: o.id, to: o.form === 'gif' ? 'gif' : 'mp4', recipe, fx: F.cleanFx(o.fx), start: o.start, end: o.end, side: o.side, urgent: true });
     } catch (e) { clearTimeout(timer); asking.delete(job); reject(e); }
@@ -220,7 +255,7 @@ async function batchOp(msg, priv) {
   await batchLoad();
   if (msg.op === 'start') return batchStart(msg, priv);
   if (!batch || batch.priv && !priv) return { ok: true, batch: null };
-  if (msg.op === 'cancel') { for (const i of batch.items) if (i.state === 'waiting') i.state = 'cancelled'; for (const c of batchCtl.values()) c.abort(); await batchSave(true); }
+  if (msg.op === 'cancel') { for (const i of batch.items) if (i.state === 'waiting') i.state = 'cancelled'; for (const c of batchCtl.values()) c.abort(); await restored; for (const [full, t] of making) if (t.meta.batch && !t.watchers.size) { making.delete(full); cancelJob(t.job); } await batchSave(true); }
   if (msg.op === 'retry') { let n = 0; for (const i of batch.items) if (i.state === 'failed' || i.state === 'cancelled') { i.state = 'waiting'; n++; } await batchSave(true); if (n) batchRun(); }
   if (msg.op === 'clear' && !batchCtl.size) { const priv = !!batch.priv; batch = null; await chrome.storage.session.remove('batch').catch(() => {}); chrome.runtime.sendMessage({ type: 'batchState', priv, batch: null }).catch(() => {}); }
   return { ok: true, batch: batchView(batch) };

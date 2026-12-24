@@ -94,8 +94,8 @@ function formChips(c) {
   const files = c.variants || [c], plain = ['mp4', 'gif'].map(form => files.find(v => v.id === c.pick && formOf(v) === form) || files.filter(v => formOf(v) === form).sort((a, b) => !!a.edit - !!b.edit)[0]);
   const b = busy.get(c.id), extra = files.length - plain.filter(Boolean).length;
   const chip = (form, v) => {
-    if (b && b.form === form) return `<button class="fc f-${form} run" data-act="stop" style="--p:${Math.round(b.p * 100)}%" title="Cancel">${FORM[form]} ${Math.round(b.p * 100)}% ✕</button>`;
-    if (v) return `<button class="fc f-${form}" data-file="${esc(v.id)}" aria-pressed="${v.id === act(c).id}" title="${FORM[form]} · ${small(v.size)}${v.edit ? ' · ' + esc(v.edit) : ''}. Click to use it for pasting">${FORM[form]}<i>${small(v.size)}</i></button>`;
+    if (b && b.form === form) return `<button class="fc f-${form} run" data-act="stop" style="--p:${Math.round(b.p * 100)}%" title="Cancel making the ${FORM[form]}"><b>${FORM[form]}</b> ${Math.round(b.p * 100)}%<u> ✕</u></button>`;
+    if (v) return `<button class="fc f-${form}${RCFormats.typeName(v).length > 3 ? ' long' : ''}" data-file="${esc(v.id)}" aria-pressed="${v.id === act(c).id}" title="${RCFormats.typeName(v)} · ${small(v.size)}${v.edit ? ' · ' + esc(v.edit) : ''}. Click to use it for pasting">${RCFormats.typeName(v)}<i>${small(v.size)}</i></button>`;
     return files.every(x => formOf(x) === 'other') ? '' : `<button class="fc add" data-make="${form}" title="Make ${form === 'gif' ? 'an animated GIF' : 'an MP4'} from the saved file">+ ${FORM[form]}</button>`;
   };
   return `<span class="forms" role="group" aria-label="Formats">${chip('mp4', plain[0])}${chip('gif', plain[1])}<button class="fc more" data-act="forms" title="All files and formats" aria-label="All files and formats" aria-haspopup="true">${extra > 0 ? '+' + extra : '▾'}</button></span>`;
@@ -105,7 +105,7 @@ function cardNode(c) {
   card.className = 'card';
   card.dataset.id = c.id;
   const a = act(c), thumb = okThumb(c.thumb);
-  const info = [c.site, resLabel(c), FORM[formOf(a)]].filter(Boolean).join(' · ');
+  const info = [c.site, resLabel(c), RCFormats.typeName(a)].filter(Boolean).join(' · ');
   const labels = [c.collection, ...splitTags(c.tags).map(t => '#' + t)].filter(Boolean).join(' ');
   card.innerHTML = `
     <div class="thumb" draggable="true" role="button" tabindex="0" aria-label="Open in Focus" title="Open in Focus or drag to export">
@@ -115,7 +115,7 @@ function cardNode(c) {
     </div>
     <div class="body">
       <div class="top">
-        <input class="name" value="${esc(c.name)}" maxlength="80" spellcheck="false" title="Click to rename" aria-label="Clip name">
+        <input class="name" dir="auto" value="${esc(c.name)}" maxlength="80" spellcheck="false" title="Click to rename" aria-label="Clip name">
         <span class="pill" title="Selected" hidden>✓</span>
       </div>
       <div class="meta" title="${esc([a.fmt || c.fmt || info, labels].filter(Boolean).join(' · '))}">
@@ -165,9 +165,9 @@ function openMenu(card,c) {
     button.append(text);
     menu.append(button);
   }
-  add('save',I.save,'Download ' + FORM[formOf(act(c))]);
+  add('save',I.save,'Download ' + RCFormats.typeName(act(c)));
   if (formOf(act(c)) !== 'gif') add('asgif',I.paste,'Paste as GIF');
-  if (formOf(act(c)) === 'gif') add('asmp4',I.paste,'Paste as MP4');
+  if (/^(?:gif|webm)$/.test(RCFormats.formOf(act(c)))) add('asmp4',I.paste,'Paste as MP4');
   add('forms',I.box,'Files and formats…');
   add('label',I.tag,'Collection and tags…');
   if (chat) add('send',I.send,'Send to ' + chat.name);
@@ -199,7 +199,7 @@ function openForms(card, c) {
   const menu = document.createElement('div'); menu.className = 'menu wide'; menu.popover = 'auto';
   const files = c.variants || [c], on = act(c).id;
   menu.innerHTML = '<h2>Files of this clip</h2>' + files.map(v => `<div class="file" data-file="${esc(v.id)}">
-      <button class="use" aria-pressed="${v.id === on}" title="Use this file for pasting"><b class="f-${formOf(v)}">${FORM[formOf(v)]}</b><span>${small(v.size)}${v.h ? ' · ' + Math.min(v.w, v.h) + 'p' : ''}${v.edit ? ' · ' + esc(v.edit) : ''}</span></button>
+      <button class="use" aria-pressed="${v.id === on}" title="Use this file for pasting"><b class="f-${formOf(v)}">${RCFormats.typeName(v)}</b><span>${small(v.size)}${v.h ? ' · ' + Math.min(v.w, v.h) + 'p' : ''}${v.edit ? ' · ' + esc(v.edit) : ''}${v.name ? ' · ' + esc(v.name) : ''}</span></button>
       <button data-do="save" title="Download this file" aria-label="Download this file">${I.save}</button>
       <button data-do="edit" title="Edit this file" aria-label="Edit this file">${I.cut}</button>
       ${files.length > 1 ? `<button data-do="drop" class="del" title="Remove only this file (you can undo)" aria-label="Remove only this file">${I.del}</button>` : ''}</div>`).join('') +
@@ -263,7 +263,22 @@ function geometry() {
   const w = $('list').clientWidth || 410, cols = tilesOn ? Math.max(1, Math.floor((w + GAP) / (168 + GAP))) : 1, cw = (w - GAP * (cols - 1)) / cols;
   return geo = { cols, cw, h: tilesOn ? Math.round((cw - 14) * 9 / 16) + 116 : w < 285 ? Math.round((w - 16) * 9 / 16) + 122 : ROW_H, w };
 }
+// Redrawing replaces cards. The keyboard stays where it was: on the same button of the same clip, else on the clip that took its place.
+function focusSpot() {
+  const el = document.activeElement, card = el?.closest?.('.card'); if (!card || el.matches('input')) return null;
+  return { id: card.dataset.id, i: +card.dataset.i || 0, sel: el.closest('.menu') ? '.dots' : el.dataset.file ? `[data-file="${CSS.escape(el.dataset.file)}"]` : el.dataset.make ? `[data-make="${CSS.escape(el.dataset.make)}"]` : ['fav', 'dots', 'paste', 'mkgif', 'thumb'].filter(k => el.classList.contains(k)).map(k => '.' + k)[0] };
+}
+function refocus(at) {
+  if (!at || document.activeElement && document.activeElement !== document.body) return;
+  const same = cards.get(at.id), card = same?.isConnected ? same : cards.get(shown[Math.min(at.i, shown.length - 1)]?.id);
+  ((same === card && at.sel && card?.querySelector(at.sel)) || card?.querySelector('.dots') || $('tab' + tab[0].toUpperCase() + tab.slice(1)))?.focus({ preventScroll: true });
+}
 function drawCards(q) {
+  const at = focusSpot() || leaving; leaving = null;
+  paintCards(q); refocus(at);
+}
+let leaving = null;                                // where the keyboard was when a clip was deleted
+function paintCards(q) {
   const list = $('list');
   rendered = shown;
   for (const id of cards.keys()) if (!current.has(id)) { cards.get(id).remove(); cards.delete(id); }
@@ -370,7 +385,7 @@ function indexLibrary(result) {
     const old = before.get(c.id); if (!c.thumb && old?.thumb && old.thumbId === c.thumbId) c.thumb = old.thumb;
     current.set(c.id,c); owner.set(c.id,c);
     for (const v of c.variants || []) owner.set(v.id,c);
-    c.searchText = [c.name,c.collection,c.tags,c.fmt,c.site].join(' ').toLowerCase();
+    c.searchText = [c.name,...(c.variants || []).map(v => v.name),c.collection,c.tags,c.fmt,c.site].join(' ').toLowerCase();
   }
   groups = {all,video:[],gif:[],fav:data.favs};
   // a clip saved in both formats is listed under both
@@ -388,6 +403,7 @@ function indexLibrary(result) {
 
 // Storage events and the originating action often invalidate the same snapshot.
 // Allow only one large message in flight, with one trailing refresh if necessary.
+let whole = false;                                // the whole library has been shown once. Until then a reading that is under way anyway will do (join)
 function load() {
   if (loading) { refresh = true; return loading; }
   loading = (async () => {
@@ -395,8 +411,9 @@ function load() {
       const incog = await privP;
       do {
         refresh = false;
-        const result = await send({type:'list',incog,lean:true});
-        if (!refresh && result?.stats) indexLibrary(result);
+        // the browser may end the background in the middle of an answer: ask again, which starts it anew
+        const ask = () => send({type:'list',incog,lean:true,join:!whole}), result = await ask().catch(() => new Promise(r => setTimeout(r, 150)).then(ask)).catch(() => null);
+        if (!refresh && result?.stats) { whole = true; indexLibrary(result); }
       } while (refresh);
     } finally { loading = null; }
   })();
@@ -438,7 +455,7 @@ function render() {
   if (!data) return;
   document.body.classList.toggle('priv', !!S.privacy);
   if (editing) {
-    if (S.privacy && !$('pasteSelected').hidden) $('pasteName').textContent = 'Paste clip';
+    if (S.privacy && !$('pasteSelected').hidden) $('pasteName').textContent = $('pasteSelected').title = 'Paste clip';
     return;
   }
   const max = data.max || S.slots;
@@ -474,7 +491,7 @@ function render() {
     $('filterBtn').classList.toggle('on', filtersOn());
   }
   $('count').textContent = tab === 'gif' || tab === 'video' ? base.length+' / '+max : '';
-  $('meter').textContent = data.stats.count + ' clip' + (data.stats.count === 1 ? '' : 's') + ' · ' + mb(data.stats.bytes) + diskText;
+  if (!data.stats) $('meter').textContent = 'Loading your clips…'; else $('meter').textContent = data.stats.count + ' clip' + (data.stats.count === 1 ? '' : 's') + ' · ' + mb(data.stats.bytes) + diskText;
   document.body.classList.toggle('selmode', selMode);
   $('selBtn').classList.toggle('on', selMode);
   $('bulk').hidden = !selMode;
@@ -489,7 +506,8 @@ function render() {
   const target = pasteTarget();
   $('pasteSelected').hidden = !target || selMode;
   $('pasteSelected').dataset.id = target ? act(target).id : '';
-  $('pasteName').textContent = !target ? '' : (S.privacy ? 'Paste clip' : 'Paste ' + (target.name || 'clip')) + (target.variants?.length > 1 ? ' · ' + FORM[formOf(act(target))] : '');
+  $('pasteName').textContent = !target ? '' : (S.privacy ? 'Paste clip' : 'Paste ' + (target.name || 'clip')) + (target.variants?.length > 1 ? ' · ' + RCFormats.typeName(act(target)) : '');
+  $('pasteSelected').title = $('pasteName').textContent;
   paintDestination($('destination'),selMode ? null : target && asFile(target));
   drawCards(q);
   if (viewing) focusView.refresh();
@@ -533,7 +551,7 @@ async function makeGif(id) {
   const r = await send({ type: 'openEditor', id });
   if (r && r.ok) closeUi(); else snack('Could not open the GIF maker: ' + ((r && r.reason) || 'unknown error'));
 }
-async function del(id) { await send({ type: 'discard', id }); snack('Clip deleted', [id]); load(); }
+async function del(id) { leaving = focusSpot(); await send({ type: 'discard', id }); snack('Clip deleted', [id]); load(); }
 async function toggleFav(c) { await send({ type: 'fav', id: c.id, on: !c.fav }); if (!c.fav) snack('★ Added to favourites — it won\'t expire'); load(); }
 
 // ---------------- select several clips ----------------
@@ -670,7 +688,7 @@ const mediaEl = (c, u, full) => {
   return m;
 };
 let hov = null, hovT = 0;
-function stopHover() { clearTimeout(hovT); if (hov) { const m = hov.querySelector('.pvm'); if (m) { if (m.pause) m.pause(); m.remove(); } hov = null; } }
+function stopHover() { clearTimeout(hovT); if (hov) { const m = hov.querySelector('.pvm'); if (m) { if (m.pause) { m.pause(); m.removeAttribute('src'); m.load(); } m.remove(); } hov = null; } }   // without a source the player lets go of its decoder at once
 $('list').addEventListener('mouseover', e => {
   const th = e.target.closest('.thumb');
   if (!th || th === hov || selMode || matchMedia('(prefers-reduced-motion: reduce)').matches || S.hoverPreview === false) return;
@@ -686,9 +704,9 @@ $('list').addEventListener('mouseout', e => { if (hov && !hov.contains(e.related
 let viewing = null;
 const focusView = createFocus({
   $, I, stopHover, fileUrl:id=>fileUrl(act(current.get(id) || {id}).id), mediaEl:(c,u,f)=>mediaEl(asFile(c),u,f), trimPreviews, makeGif:id=>makeGif(act(current.get(id) || {id}).id), toggleFav, paintDestination:(b,c)=>paintDestination(b,c && asFile(c)),
-  files:c=>c.variants || [c], active:act, formOf, small, FORM, use:usePick, need:list=>fillThumbs(list), snack, name:c=>clipFilename(Object.assign({},c,{mime:'image/png'}),{type:'image/png'},S.downloadPattern), save:saveBlob,
+  files:c=>c.variants || [c], active:act, formOf, small, type:RCFormats.typeName, use:usePick, need:list=>fillThumbs(list), snack, name:c=>clipFilename(Object.assign({},c,{mime:'image/png'}),{type:'image/png'},S.downloadPattern), save:saveBlob,
   clips:()=>shown, privacy:()=>S.privacy, current:()=>viewing, setCurrent:c=>{viewing=c},
-  describe:x=>{const c=asFile(x);return [FORM[formOf(c)],resLabel(c),fmtLen(c.dur),mb(c.size)].filter(Boolean).join(' · ')},
+  describe:x=>{const c=asFile(x);return [RCFormats.typeName(c),resLabel(c),fmtLen(c.dur),mb(c.size)].filter(Boolean).join(' · ')},
   thumb:c=>okThumb(c.thumb) ? c.thumb : '',
   paste:id=>pasteHere(act(current.get(id) || {id}).id,'paste')
 });
@@ -966,7 +984,7 @@ async function running() {
   try {
     if (!activeTab) [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const r = activeTab && await chrome.tabs.sendMessage(activeTab.id, { type: 'jobs' }).catch(() => null);
-    paintTransfers();
+    if (await paintTransfers() || r && r.n) lively = Date.now() + 6000;
     $('running').hidden = !(r && r.n);
     if (r && r.n) { $('runText').textContent = r.n + (r.n > 1 ? ' copies' : ' copy') + ' running: ' + r.list.join(' · '); $('runText').title = r.list.join('\n'); }
   } catch (_) { $('running').hidden = true; }
@@ -988,12 +1006,12 @@ async function firstScreen(v) {
   if (data || await privP) return false;
   if (!v || data || !v.cards?.length) return false;
   const now = Date.now(), ok = v.cards.filter(c => c.fav || !c.expires || c.expires > now); if (!ok.length) return false;
-  indexLibrary({ clips: ok.filter(c => !c.fav), favs: ok.filter(c => c.fav), counts: v.counts, max: v.max, stats: v.stats, basket: [] });
+  indexLibrary({ clips: ok.filter(c => !c.fav), favs: ok.filter(c => c.fav), counts: v.counts || { all: '…', video: '…', gif: '…', fav: '…' }, max: v.max, stats: v.stats, basket: [] });
   return true;
 }
 // Asking for the whole list keeps the extension busy for a moment, so the saved first screen is read and painted before that.
 Promise.all([loadSettings(), Promise.race([typeof ClipDB === 'undefined' ? null : ClipDB.workGet('view:first').catch(() => null), new Promise(r => setTimeout(r, 400))])])
-  .then(([, v]) => firstScreen(v)).catch(() => {}).then(drawn => drawn && new Promise(r => { setTimeout(r, 100); requestAnimationFrame(() => setTimeout(r, 0)); })).then(() => load());
+  .then(async ([, v]) => v || await privP ? v : send({ type: 'first' }).catch(() => null)).then(firstScreen).catch(() => {}).then(drawn => drawn && new Promise(r => { setTimeout(r, 100); requestAnimationFrame(() => setTimeout(r, 0)); })).then(() => load());
 running();
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) { load(); running(); }
@@ -1004,7 +1022,10 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 setInterval(() => { if (!document.hidden) load(); }, 60000);
-setInterval(() => { if (!document.hidden) running(); }, 1500);
+// Follow copies closely only while something runs. An open side panel would otherwise keep the extension awake all day.
+let lively = 0;
+setInterval(() => { if (!document.hidden && Date.now() < lively) running(); }, 1500);
+chrome.runtime.onMessage?.addListener(m => { if (m?.type !== 'jobTick' && m?.type !== 'transferNew') return; const calm = Date.now() >= lively; lively = Date.now() + 6000; if (calm && !document.hidden) running(); });
 
 
 // ---------------- filters: collection, tags (all of them must match) and format, on top of search and site ----------------
@@ -1033,10 +1054,12 @@ async function paintFilters() {
   for (const n of saved.collections || []) colls.set(n, 0);
   for (const c of groups.all) { if (c.collection) colls.set(c.collection, (colls.get(c.collection) || 0) + 1); for (const t of splitTags(c.tags)) { const k = t.toLowerCase(); tags.set(k, { n: (tags.get(k)?.n || 0) + 1, name: tags.get(k)?.name || t }); } }
   const pill = (on, attr, text, n) => `<button class="chip ${on ? 'on' : ''}" aria-pressed="${on}" ${attr}>${esc(text)}${n === undefined ? '' : `<i>${n}</i>`}</button>`;
+  const was = $('filterBody').contains(document.activeElement) && Object.entries(document.activeElement.dataset)[0];
   $('filterBody').innerHTML = `<h3>Format</h3><div class="pills">${Object.entries(FORM_FILTERS).map(([k, n]) => pill(more.form === k, `data-form="${k}"`, n)).join('')}</div>
     <h3>Collection</h3><div class="pills">${[...colls].sort((a, b) => a[0].localeCompare(b[0])).map(([n, k]) => pill(more.coll === n, `data-coll="${esc(n)}"`, n, k)).join('')}${pill(more.coll === '', 'data-coll=""', 'No collection')}</div>
     <h3>Tags <small>clips must have all of them</small></h3><div class="pills">${[...tags].sort((a, b) => b[1].n - a[1].n).slice(0, 60).map(([k, t]) => pill(more.tags.has(k), `data-tag="${esc(k)}"`, '#' + t.name, t.n)).join('') || '<small>No tags yet. Add them from a clip\'s menu.</small>'}</div>
     <div class="pills end"><button data-clear>Clear filters</button><button data-manage>Manage collections</button></div>`;
+  if (was) [...$('filterBody').querySelectorAll('button')].find(b => b.dataset[was[0]] === was[1])?.focus({ preventScroll: true });
 }
 $('filters').addEventListener('toggle', () => { if ($('filters').matches(':popover-open')) paintFilters(); });
 $('filterBody').addEventListener('click', e => {
@@ -1134,7 +1157,7 @@ $('tools').addEventListener('click', e => { const b = e.target.closest('[data-to
 
 // ---------------- more quick settings ----------------
 for (const [id, key, dflt] of [['qForm', 'defForm', 'auto'], ['qGif', 'gifPreset', ''], ['qMode', 'workMode', 'balanced'], ['qStyle', 'ctrlStyle', 'dual']]) {
-  $('settings').addEventListener('toggle', () => { $(id).value = S[key] ?? dflt; });
+  $('settings').addEventListener('toggle', () => { if (id === 'qGif') $(id).options[0].textContent = RCFormats.olderName(S).replace(/ · .*\(/, ' ('); $(id).value = S[key] ?? dflt; });
   $(id).onchange = () => save(key, $(id).value);
 }
 
@@ -1142,10 +1165,11 @@ for (const [id, key, dflt] of [['qForm', 'defForm', 'auto'], ['qGif', 'gifPreset
 const XSTATE = { waiting: 'Waiting', running: 'Downloading', paused: 'Paused', retrying: 'Trying again' };
 async function paintTransfers(op, id) {
   const r = await send({ type: 'transfers', op, id, incog: await privP }).catch(() => null), list = r?.list || [];
-  $('xfers').hidden = !list.length; if (!list.length) { $('xfers').innerHTML = ''; return; }
+  $('xfers').hidden = !list.length; if (!list.length) { $('xfers').innerHTML = ''; return 0; }
   const at = document.activeElement?.dataset?.x;
   $('xfers').innerHTML = list.slice(0, 4).map(t => `<div><span>${XSTATE[t.state] || ''} · ${S.privacy ? '' : esc(t.host) + ' · '}${small(t.got)}${t.len ? ' of ' + small(t.len) : ''}${t.state === 'running' && t.speed ? ' · ' + small(t.speed) + '/s' + (t.eta ? ' · ' + t.eta + ' s left' : '') : ''}</span>
     <button data-x="${t.id}-p" data-op="${t.state === 'paused' ? 'resume' : 'pause'}" data-id="${t.id}">${t.state === 'paused' ? 'Resume' : 'Pause'}</button><button data-x="${t.id}-c" data-op="cancel" data-id="${t.id}" aria-label="Cancel this download">✕</button></div>`).join('') + (list.length > 4 ? `<span>+ ${list.length - 4} more</span>` : '');
   if (at) $('xfers').querySelector(`[data-x="${at}"]`)?.focus();
+  return list.length;
 }
 $('xfers').addEventListener('click', e => { const b = e.target.closest('button'); if (b) paintTransfers(b.dataset.op, b.dataset.id); });

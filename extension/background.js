@@ -1,6 +1,6 @@
 // Reel Catcher — background service worker
 // clip library · auto-delete · undo · shortcuts · downloads (chunked, cancellable) · conversions (offscreen) · RedGifs
-const BUILD = '5.0.0';
+const BUILD = '5.0.1';
 importScripts('idb.js', 'formats.js', 'library.js', 'transfers.js', 'sharing.js', 'variants.js', 'library-ops.js');
 const DEF = self.VCP_DEFAULTS;
 const MB = 1048576, CHUNK = 8 * MB, MAX_FILE = 200 * MB;
@@ -145,15 +145,19 @@ chrome.runtime.onInstalled.addListener(d => {
   setup(); setupMenus(); startupCleanup(false); ensureHook().then(adoptOpenTabs);
 });
 async function startupCleanup(browserStarted) {
+  let wiped = true;                               // unless we know better, look at the library again afterwards
   try {
-    if (browserStarted && (await settings()).wipeOnClose) await serial(() => wipe(false));
+    wiped = !!(browserStarted && (await settings()).wipeOnClose);
+    if (wiped) await serial(() => wipe(false));
     await purgePrivate();
     await serial(() => cleanWork(true));
-  } catch (e) { console.warn('[Reel Catcher] Storage cleanup deferred', e.name); }
-  refresh();
+  } catch (e) { console.warn('[Reel Catcher] Storage cleanup deferred', e.name); wiped = true; }
+  if (wiped) refresh();                           // otherwise the refresh at the end of this file is enough: each one reads the whole library
 }
 // Not every way of updating fires onInstalled (a replaced folder, an update while the browser was closed): look at the journal too.
-chrome.storage.local.get('rcMigration').then(r => { if (!r.rcMigration || r.rcMigration.state === 'running') return migrate(); }).catch(() => {});
+chrome.storage.local.get(['rcMigration', 'healed']).then(r => {
+  if (r.healed && r.healed.v === chrome.runtime.getManifest().version && parseInt(r.healed.from) < 5) return migrate(r.healed.from);   // 4.0 ran in this profile until a moment ago
+  if (!r.rcMigration || r.rcMigration.state === 'running' || (r.rcMigration.state === 'done' && !r.rcMigration.carried)) return migrate(); }).catch(() => {});
 chrome.runtime.onStartup.addListener(() => { migrate().catch(() => {}); setup(); startupCleanup(true); });
 chrome.alarms.onAlarm.addListener(a => {
   if (a.name === 'update') { checkUpdate(false).catch(() => {}); return; }
@@ -161,7 +165,7 @@ chrome.alarms.onAlarm.addListener(a => {
   refresh(); sweep();
   // Wall clock survives service-worker suspension between alarms.
   if (Math.floor(a.scheduledTime / 60000) % 10 === 0) serial(() => cleanWork()).catch(() => {});
-  if (!jobs.size && Date.now() - lastWork > 5 * 60000) chrome.offscreen.closeDocument().catch(() => {});
+  restored.then(() => { if (!jobs.size && Date.now() - lastWork > 5 * 60000) chrome.offscreen.closeDocument().catch(() => {}); });
 });
 
 const tell = (tabId, msg, frameId) =>
@@ -209,7 +213,8 @@ chrome.commands.onCommand.addListener(async (cmd, cmdTab) => {
 // ================= conversions (offscreen document → worker; never on the website's page) =================
 const jobs = new Map();        // job -> { tabId, frameId, meta, kind: 'process' | 'fit' | 'upgrade', resolve? }
 const claims = new Map();      // paste key-press token -> time
-let lastWork = Date.now(), offP = null;          // a conversion may still be running from before a restart
+let lastWork = Date.now(), workSaved = 0, offP = null;
+const working = () => { lastWork = Date.now(); if (lastWork - workSaved > 20000) { workSaved = lastWork; chrome.storage.session.set({ lastWork }).catch(() => {}); } };
 async function ensureOffscreen() {
   if (chrome.offscreen.hasDocument && await chrome.offscreen.hasDocument()) return;
   if (!offP) offP = chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: ['WORKERS', 'BLOBS'],
@@ -230,7 +235,7 @@ async function toWorker(payload) {
   }
 }
 async function dispatchWorker(payload) {
-  lastWork = Date.now();
+  working();
   if (payload.op !== 'cancel') { payload.workers = await workerCount(); if (payload.op !== 'upgrade') payload.urgent ??= true; }
   await ensureOffscreen();
   for (let i = 0; i < 20; i++) {                 // the page may need a moment to start listening
@@ -282,7 +287,7 @@ async function storeResult(j, r) {
       incog: !!m.incog || undefined, native: m.native || undefined, w: r.w || 0, h: r.h || 0, dur: r.dur || 0,
       parent: root ? root.id : undefined, vk: m.vk || undefined, edit: m.edit || undefined, fav: root && root.fav || undefined,
       expires: root ? root.expires : S.ttlMin > 0 ? Date.now() + S.ttlMin * 60000 : null }, blob);
-    if (root && !m.quiet) { root.last = id; await ClipDB.putMeta(root); }
+    if (root && !m.quiet && (!m.incog || root.incog)) { root.last = id; await ClipDB.putMeta(root); }
     if (!m.quiet) await chrome.storage.local.set({ selId: id });
     if (r.upgrade) setTimeout(() => upgrade(id).catch(() => {}), 0);
     else { setTimeout(() => prepareFits(id), 0); probeMissing([{ id }]); }
@@ -293,7 +298,7 @@ async function storeResult(j, r) {
 // ---- length and picture size of stored clips (badges in the popup and the Alt+G picker), measured off the page ----
 const probed = new Set(), PROBE_V = 2;            // 2: also the moving preview strip for the Alt+G picker
 let probeQ = Promise.resolve(), revT = 0;
-const bumpRev = () => { clearTimeout(revT); revT = setTimeout(() => chrome.storage.local.set({ libRev: Date.now() }).catch(() => {}), 150); };
+const bumpRev = () => { counting = null; clearTimeout(revT); revT = setTimeout(() => chrome.storage.local.set({ libRev: Date.now() }).catch(() => {}), 150); };
 function probeMissing(list) {
   for (const c of list) {
     if (c.probed >= PROBE_V || c.converting || c.expiredAt || probed.has(c.id)) continue;
@@ -302,7 +307,7 @@ function probeMissing(list) {
   }
 }
 async function probeClip(id) {
-  lastWork = Date.now();
+  working();
   await ensureOffscreen();
   let r = null;
   for (let i = 0; i < 20 && !r; i++) {
@@ -361,7 +366,7 @@ async function applyUpgrade(id, r) {
 // clips left half-converted (the browser stopped the background meanwhile): carry on with them
 async function resumeUpgrades() {
   try {
-    const st = await serial(state);
+    const st = await serial(() => state(true));
     const interrupted = st.live.concat(st.favs).filter(c => c.converting && !upgrades.has(c.id));
     if (!interrupted.length) return;
     const keys = interrupted.map(c => 'job:up-' + c.id);
@@ -385,7 +390,7 @@ async function whenConverted(c, tabId, frameId) {
 }
 
 async function onWorker(m) {
-  lastWork = Date.now();
+  working(); await restored;
   if (m.type === 'measure') { asking.get(m.job)?.(m); return; }
   const j = await loadJob(m.job);
   if (j && j.kind === 'variant') return variantMessage(j, m);
@@ -492,13 +497,13 @@ async function rgResolve({ id, url }) {
   if (!id2) throw new Error(real ? 'that link does not lead to a RedGifs post' : 'could not open that link');
   return id2;
 }
-async function rgFile(gif, job) {
+async function rgFile(gif, job, incog) {
   const u = gif.urls || {}, { rgLinkQ } = await settings();
   const tries = (rgLinkQ === 'hd' ? [[u.hd, 'HD'], [u.sd, 'SD']] : [[u.sd, 'SD'], [u.hd, 'HD']]).concat([[u.vthumbnail, 'small']]).filter(x => x[0]);
   if (!tries.length) throw new Error('RedGifs has no video file for this post');
   let got = null, quality = '', why = '';
   for (const [src, q] of tries) {
-    const d = await download(src, { job });
+    const d = await download(src, { job, incog });
     if (d.reason === 'Cancelled') throw new Error('Cancelled');
     if (d.ok && d.size > 1000) { got = d.blob; quality = q; break; }
     why = (why ? why + '; ' : '') + q + ': ' + (d.reason || 'empty file');
@@ -506,14 +511,14 @@ async function rgFile(gif, job) {
   if (!got) throw new Error('could not download the RedGifs file (' + why + ')');
   let poster = '';
   const p = u.poster || u.thumbnail;
-  if (p) { const d = await download(p, { limit: 3 * MB, timeout: 15000, job }); if (d.ok) poster = b64(new Uint8Array(await d.blob.arrayBuffer())); }
+  if (p) { const d = await download(p, { limit: 3 * MB, timeout: 15000, job, incog }); if (d.ok) poster = b64(new Uint8Array(await d.blob.arrayBuffer())); }
   const tags = Array.isArray(gif.tags) ? gif.tags.slice(0, 3).join(', ') : '';
   const title = (gif.description && String(gif.description).trim()) || [gif.userName, tags].filter(Boolean).join(' – ') || ('RedGifs ' + gif.id);
   return { got, poster, quality, hdWhy: why, title: title.slice(0, 70), duration: +gif.duration || NaN, id: gif.id };
 }
 // keep: the file stays inside the extension (ready for the converter) instead of travelling to the page and back
-async function rgDownload(gif, job, keep) {
-  const f = await rgFile(gif, job);
+async function rgDownload(gif, job, keep, incog) {
+  const f = await rgFile(gif, job, incog);
   const base = { ok: true, poster: f.poster, quality: f.quality, hdWhy: f.hdWhy, title: f.title, duration: f.duration };
   if (keep && job) {
     if (dead.has(job)) return { ok: false, cancelled: true, reason: 'Cancelled' };
@@ -529,7 +534,7 @@ async function refetch(id) {
   if (!c) return { ok: false, reason: 'not found' };
   if (c.rg) {
     const S = await settings(), job = 'rf-' + rid();
-    const f = await rgFile(await rgInfo(c.rg, job), job);
+    const f = await rgFile(await rgInfo(c.rg, job), job, !!c.incog);
     await ClipDB.workPut('in:' + job, new Blob([f.got], { type: 'video/mp4' }));
     await saveJob(job, { tabId: null, kind: 'process', meta: { name: c.name, thumb: c.thumb, src: c.src, key: c.key, rg: c.rg, incog: !!c.incog } });
     await toWorker({ op: 'process', job, inKey: 'in:' + job, outKey: 'out:' + job,
@@ -606,7 +611,7 @@ function onMessage(msg, sender, send) {
       }
       case 'loadFull':                           // the small starter script asks for the full page script
         if (!sender.tab) return send({ ok: false, reason: 'no tab' });
-        await chrome.scripting.executeScript({ target: { tabId: sender.tab.id, frameIds: [sender.frameId || 0] }, files: ['formats.js', 'm3u8.js', 'mpd.js', 'filenames.js', 'zipstore.js', 'capture.js', 'dock.js', 'content.js'] });
+        await chrome.scripting.executeScript({ target: { tabId: sender.tab.id, frameIds: [sender.frameId || 0] }, files: ['formats.js', 'm3u8.js', 'mpd.js', 'filenames.js', 'zipstore.js', 'capture.js', 'dock.js', 'place.js', 'content.js'] });
         return send({ ok: true });
       case 'version': return send({ v: BUILD });                // the version of this script, not of the folder
       case 'poke': refresh(); return send({ ok: true });
@@ -623,6 +628,7 @@ function onMessage(msg, sender, send) {
       }
       case 'grab': {                             // the extension downloads the file itself: the bytes never pass through the page
         const job = msg.job, tabId = sender.tab ? sender.tab.id : null, frameId = sender.frameId || 0;
+        grabbing.add(job); try {
         const prog = (p, t) => tabId !== null && tell(tabId, { type: 'jobProgress', job, text: '⬇ Downloading' + (t ? rateText(t) : ''), p: p * 0.45, abs: true }, frameId);
         let got = null, why = '';
         for (const url of (msg.urls || []).slice(0, 3)) {
@@ -635,9 +641,10 @@ function onMessage(msg, sender, send) {
         if (!got) return send({ ok: false, reason: why || 'nothing to download' });
         const inKey = 'in:' + job;
         await ClipDB.workPut(inKey, new Blob([got.blob], { type: got.head[0] === 0x1A ? 'video/webm' : 'video/mp4' }));
-        await saveJob(job, { tabId, frameId, kind: 'process', meta: Object.assign({}, msg.meta, { incog: isPriv(sender) }) });
+        await saveJob(job, { tabId, frameId, kind: 'process', meta: Object.assign({}, msg.meta, { incog: isPriv(sender) }, got.partial && { infoSuffix: (msg.meta?.infoSuffix || '') + ' · incomplete: the site sent only part of it' }) });
         await toWorker({ op: 'process', job, inKey, outKey: 'out:' + job, opts: msg.opts || {} });
         return send({ ok: true, size: got.size });
+        } finally { grabbing.delete(job); }
       }
       case 'warm':                               // a copy button just appeared: start the converter now, not on click
         if (Date.now() - lastWork > 20000) ensureOffscreen().then(() => toWorker({ op: 'ping', job: 'ping' })).catch(() => {});
@@ -657,7 +664,7 @@ function onMessage(msg, sender, send) {
         const st = await state(), priv = isPriv(sender), c = st.live.concat(st.favs).find(x => x.key && x.key === msg.key && canSee(x, priv));
         if (!c) return { found: false };
         const { ttlMin } = await settings();
-        if (c.expires) { c.expires = ttlMin > 0 ? Date.now() + ttlMin * 60000 : null; await ClipDB.putMeta(c); }
+        if (c.expires && (!priv || c.incog)) { c.expires = ttlMin > 0 ? Date.now() + ttlMin * 60000 : null; await ClipDB.putMeta(c); }
         await chrome.storage.local.set({ selId: c.id });
         refresh();
         return { found: true, id: c.id, name: c.name, kind: c.kind, mime: c.mime, size: c.size };
@@ -703,7 +710,7 @@ function onMessage(msg, sender, send) {
           fitted = mb ? 'size' : 'tg';
           ref = { store: 'work', key: f.key };
         };
-        if (exporting && msg.compat) { try { const f = await compatCopy(c, msg.token); return send({ ref: { store: 'work', key: f.key }, comparison: f.info }); } catch (e) { return send({ clip: null, fitError: e.message }); } }
+        if (exporting && msg.compat) { try { const f = await compatCopy(c, msg.token, msg.compat === 'full' ? 'full' : 'least'); return send({ ref: { store: 'work', key: f.key }, comparison: f.info }); } catch (e) { return send({ clip: null, fitError: e.message }); } }
         try {
           if (want !== 'original' && !(await pasteReady(c, want, lim, blob))) return send({ clip: null, fitError: 'Could not prepare the ' + want + ' version' });
           if (msg.fit === 'tg' && !/^(mp4|muted)$/.test(want) && c.kind === 'gif' && (!/gif/.test(c.mime) || blob.size > TG_GIF_MAX)) await fit(0);
@@ -746,7 +753,7 @@ function onMessage(msg, sender, send) {
               if (k) c.sent = [{ k, at: Date.now() }].concat((c.sent || []).filter(x => x.k !== k)).slice(0, 30);
             }
             if (how !== 'keep' && !c.fav && c.expires) {   // favourites and kept clips stay
-              if (how === 'now') { c.deletedAt = Date.now(); c.quick = 1; removed = true; }
+              if (how === 'now') { c.deletedAt = Date.now(); if (msg.proven) c.quick = 1; removed = true; }   // a page that only answered the event may not have kept the file: normal time to undo
               else { c.expires = Math.min(c.expires, Date.now() + +how * 60000); leavesIn = Math.max(leavesIn, Math.max(1, Math.round((c.expires - Date.now()) / 60000))); }
             }
             await ClipDB.putMeta(c);
@@ -783,8 +790,9 @@ function onMessage(msg, sender, send) {
       case 'copyDone': notifyDone(msg, sender).catch(() => {}); return send({ ok: true });
       case 'pull': return send({ ok: true, data: await piece(msg.big, msg.off, msg.len || CHUNK) });
       case 'drop': bigs.delete(msg.big); return send({ ok: true });
+      case 'first': return send(await quickFirst().catch(() => null));
       case 'list': {
-        const st = await serial(state), priv = isPriv(sender, msg), sel = await selectedId(st, priv), { slots } = st.prefs;
+        const st = await ((msg.join && counting) || serial(state)), priv = isPriv(sender, msg), sel = await selectedId(st, priv), { slots } = st.prefs;
         const see = c => canSee(c, priv), live = st.live.filter(see), favs = st.favs.filter(see);
         const bytes = live.concat(favs, st.trash.filter(see)).reduce((a, c) => a + (c.size || 0), 0);
         probeMissing(live.concat(favs));
@@ -884,19 +892,20 @@ function onMessage(msg, sender, send) {
         if (!/^https?:/i.test(String(msg.url))) return send({ ok: false, reason: 'bad address' });
         const d = await download(msg.url, { range: msg.range, job: msg.job, incog: isPriv(sender), timeout: msg.piece ? 45000 : 180000 });
         if (!d.ok) return send({ ok: false, reason: d.reason });
-        return send(d.size <= 4 * MB ? { ok: true, data: b64(new Uint8Array(await d.blob.arrayBuffer())), size: d.size } : Object.assign({ ok: true }, offer(d.blob)));
+        if (msg.media && !/^(?:video|audio)\/|^application\/(?:octet-stream|mp4|vnd\.yt-ump)$|^binary\/octet-stream$/.test(d.type)) return send({ ok: false, reason: 'not a media file' });
+        return send(Object.assign({ ok: true, partial: d.partial }, d.size <= 4 * MB ? { data: b64(new Uint8Array(await d.blob.arrayBuffer())), size: d.size } : offer(d.blob)));
       }
       case 'transfers': return send({ ok: true, done: msg.op ? transferOp(msg.id, msg.op, isPriv(sender, msg)) : undefined, list: transferList(isPriv(sender, msg)) });
-      case 'abort': if (leaveVariant(msg.job)) return send({ ok: true }); cancelJob(msg.job); ClipDB.workDel(['in:' + msg.job]).catch(() => {}); return send({ ok: true });
+      case 'abort': await restored; if (leaveVariant(msg.job)) return send({ ok: true }); cancelJob(msg.job); ClipDB.workDel(['in:' + msg.job]).catch(() => {}); return send({ ok: true });
       case 'redgifs': {
         const id = await rgResolve(msg);
         let gif;
         try { gif = await rgInfo(id, msg.job); }
         catch (e) { if (msg.id && msg.url && e.gone) gif = await rgInfo(await rgResolve({ url: msg.url }), msg.job); else throw e; }
-        return send(Object.assign(await rgDownload(gif, msg.job, msg.keep), { id: gif.id }));
+        return send(Object.assign(await rgDownload(gif, msg.job, msg.keep, isPriv(sender)), { id: gif.id }));
       }
       case 'rgResolve': return send({ ok: true, id: await rgResolve(msg) });
-      case 'rgDownload': return send(await rgDownload(msg.gif, msg.job, msg.keep));
+      case 'rgDownload': return send(await rgDownload(msg.gif, msg.job, msg.keep, isPriv(sender)));
       case 'loadLib':
         if (!sender.tab) return send({ ok: false, reason: 'no tab' });
         await chrome.scripting.executeScript({ target: { tabId: sender.tab.id, frameIds: [sender.frameId || 0] }, files: ['lib.js'] });
@@ -918,6 +927,7 @@ function onMessage(msg, sender, send) {
         await pick(fam[0].id, msg.id); return send({ ok: true });
       }
       case 'measure': return send(await measureClip(msg, isPriv(sender, msg)));
+      case 'look': return send(await measureClip({ id: msg.id, look: true }, isPriv(sender, msg)));   // what is in a stored video, and whether other programs commonly accept it
       case 'batch': return send(await batchOp(msg, isPriv(sender, msg)));
       default: { const f = Object.hasOwn(LIBRARY_OPS, msg.type) && fromOurPage(sender) && LIBRARY_OPS[msg.type]; return send(f ? await f(msg, sender) : { ok: false, reason: 'unknown request' }); }
     }

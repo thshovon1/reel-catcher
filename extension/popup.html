@@ -31,7 +31,7 @@
   <button class="tab" id="tabAll" data-k="all">Recent</button>
   <button class="tab" id="tabVideo" data-k="video">Videos</button>
   <button class="tab" id="tabGif" data-k="gif">GIFs</button>
-  <button class="tab" id="tabFav" data-k="fav" title="Favourites never expire and don't use slots">Favourites</button>
+  <button class="tab" id="tabFav" data-k="fav" title="Favourites never expire and don't use slots">Saved</button>
 </nav>
 <div class="chips" id="chips" hidden></div>
 <div class="basket" id="basketBar" hidden>
@@ -73,7 +73,7 @@
     <div class="grid">
       <label for="appearance">Appearance</label><select id="appearance"><option value="system">Match system</option><option value="velocity">Velocity</option><option value="midnight">Obsidian</option><option value="night">Midnight</option><option value="graphite">Graphite</option><option value="aurora">Aurora</option><option value="frost">Porcelain</option><option value="oled">OLED Black</option><option value="original">Original</option></select>
       <label for="qForm" title="What Alt+C and the single button save. MP4 and GIF buttons always save exactly what they say.">Default capture</label><select id="qForm"><option value="auto">Automatic</option><option value="mp4">MP4</option><option value="gif">GIF</option><option value="both">Both</option></select>
-      <label for="qGif">GIF quality</label><select id="qGif"><option value="">As set before 5.0</option><option value="lightning">Lightning</option><option value="balanced">Balanced</option><option value="high">High quality</option><option value="ultra">Ultra</option><option value="target">Target size</option><option value="custom">Custom</option></select>
+      <label for="qGif">GIF quality</label><select id="qGif"><option value="">Standard</option><option value="lightning">Lightning</option><option value="balanced">Balanced</option><option value="high">High quality</option><option value="ultra">Ultra</option><option value="target">Target size</option><option value="custom">Custom</option></select>
       <label for="qStyle">Buttons on videos</label><select id="qStyle"><option value="dual">Dual (MP4 + GIF)</option><option value="compact">Compact</option><option value="adaptive">Adaptive</option><option value="classic">Classic (4.0)</option></select>
       <label for="qMode">Performance</label><select id="qMode"><option value="eco">Eco</option><option value="balanced">Balanced</option><option value="performance">Performance</option></select>
       <label for="ttl">Auto-delete after</label>
@@ -152,6 +152,6 @@
 <script src="idb.js"></script>
 <script src="zipstore.js"></script>
 <script src="filenames.js"></script>
-<script src="focus.js"></script>
+<script src="formats.js"></script><script src="focus.js"></script>
 <script src="popup.js"></script>
 </body></html>

@@ -1,0 +1,167 @@
+[
+ {
+  "build": "4.0.0",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 70421504,
+  "peak": 632251392,
+  "after": 613915648,
+  "ms": 5841.400000002235,
+  "error": null
+ },
+ {
+  "build": "5.0.0",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 69278720,
+  "peak": 629182464,
+  "after": 603467776,
+  "ms": 6495.599999997765,
+  "error": null
+ },
+ {
+  "build": "5.0.1",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 69888000,
+  "peak": 215833600,
+  "after": 203362304,
+  "ms": 4530.39999999851,
+  "error": null
+ },
+ {
+  "build": "5.0.1",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 69381120,
+  "peak": 212110336,
+  "after": 206358528,
+  "ms": 4915.60000000149,
+  "error": null
+ },
+ {
+  "build": "5.0.0",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 70234112,
+  "peak": 624783360,
+  "after": 613844992,
+  "ms": 6858.599999997765,
+  "error": null
+ },
+ {
+  "build": "4.0.0",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 70211584,
+  "peak": 608190464,
+  "after": 600669184,
+  "ms": 5413.10000000149,
+  "error": null
+ },
+ {
+  "build": "4.0.0",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 69805056,
+  "peak": 617913344,
+  "after": 618003456,
+  "ms": 5516.300000000745,
+  "error": null
+ },
+ {
+  "build": "5.0.0",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 69212160,
+  "peak": 629235712,
+  "after": 617522176,
+  "ms": 7245.699999999255,
+  "error": null
+ },
+ {
+  "build": "5.0.1",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 70612992,
+  "peak": 257690624,
+  "after": 232985600,
+  "ms": 4520.60000000149,
+  "error": null
+ },
+ {
+  "build": "5.0.1",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 69737472,
+  "peak": 208855040,
+  "after": 153838592,
+  "ms": 4375.79999999702,
+  "error": null
+ },
+ {
+  "build": "5.0.0",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 70608896,
+  "peak": 635399168,
+  "after": 615323648,
+  "ms": 6685.79999999702,
+  "error": null
+ },
+ {
+  "build": "4.0.0",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 69921792,
+  "peak": 607704064,
+  "after": 601968640,
+  "ms": 5399.20000000298,
+  "error": null
+ },
+ {
+  "build": "4.0.0",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 69892096,
+  "peak": 641211392,
+  "after": 611313664,
+  "ms": 5717.800000000745,
+  "error": null
+ },
+ {
+  "build": "5.0.0",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 69959680,
+  "peak": 617038848,
+  "after": 617204736,
+  "ms": 7072.5,
+  "error": null
+ },
+ {
+  "build": "5.0.1",
+  "clip": "long",
+  "side": 480,
+  "fps": 15,
+  "before": 70152192,
+  "peak": 214651904,
+  "after": 214644736,
+  "ms": 4670.89999999851,
+  "error": null
+ }
+]

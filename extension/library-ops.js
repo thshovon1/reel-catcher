@@ -7,7 +7,7 @@ async function noteCollection(c) {
 const liveNow = async () => { const st = await state(); return st.live.concat(st.favs); };
 // ---- upgrade from 4.0. Only adds: copies of one post saved in several formats become one clip (`parent`, which 4.0 ignores).
 // The journal is written before anything changes, so an interrupted upgrade continues, a finished one never runs twice,
-// and it can be undone. Files, names, tags and expiry are not touched.
+// and it can be undone. Files and names are not touched; the tags and the collection of a second file are added to its clip.
 const MIGRATION = 5;
 const legacyGroups = all => {
   const by = new Map(), out = [];
@@ -16,29 +16,53 @@ const legacyGroups = all => {
   for (const l of by.values()) if (l.length > 1) { l.sort((a, b) => (b.key === baseKey(b.key)) - (a.key === baseKey(a.key)) || a.created - b.created); const [root, ...rest] = l, kids = rest.filter(c => !has.has(c.id)); if (kids.length) out.push([root, kids]); }
   return out;
 };
+// 4.0 kept every file with its own labels. As one clip they share them, so nothing may get lost: tags are joined, a collection
+// is taken over, and if one file was saved for good the clip is. Files filed in two different collections stay two clips.
+// Changes the records in place; returns what they were before, for undo.
+function carryLabels(all) {
+  const was = {}, note = (c, set) => { const k = Object.keys(set).filter(n => (c[n] ?? '') !== (set[n] ?? '')); if (!k.length) return; const w = was[c.id] ||= { from: {}, to: {} }; for (const n of k) { if (!(n in w.from)) w.from[n] = c[n] ?? null; w.to[n] = set[n]; c[n] = set[n]; } };
+  for (const [root, ...rest] of families(all.filter(c => !c.deletedAt && !c.expiredAt)).values()) {
+    const kids = rest.filter(c => { if (!c.edit && c.collection && root.collection && c.collection !== root.collection) { note(c, { parent: '' }); delete c.parent; return false; } return !!c.incog === !!root.incog; });
+    if (!kids.length) continue;
+    const tags = F.splitTags([root, ...kids].map(c => c.tags || '').join(',')).filter((t, i, l) => l.findIndex(x => x.toLowerCase() === t.toLowerCase()) === i), coll = root.collection || (kids.find(c => c.collection) || {}).collection || '';
+    const same = new Set([root, ...kids].map(c => F.splitTags(c.tags).join().toLowerCase())).size === 1;
+    if (!same) note(root, { tags: tags.join(', ') }); if (coll) note(root, { collection: coll });
+    if ([root, ...kids].some(c => c.fav)) for (const c of [root, ...kids]) if (!c.fav) note(c, { fav: true, expires: null });
+  }
+  return was;
+}
 function migrate(from) {
   return serial(async () => {
     const { rcMigration: j } = await chrome.storage.local.get('rcMigration');
     const again = j && j.state === 'done' && parseInt(from) < 5;       // went back to 4.x for a while: group what was saved there
-    if (j && j.v >= MIGRATION && j.state !== 'running' && !again) return j;
-    const all = await ClipDB.allMeta(), groups = legacyGroups(all), doneBefore = (j && j.links) || [];
-    const links = doneBefore.concat(groups.flatMap(([root, kids]) => kids.map(c => [c.id, root.id]))), log = { v: MIGRATION, from: (j && j.from) || from || '', state: 'running', started: (j && j.started) || Date.now(), clips: all.length, links };
+    const labels = j && j.state === 'done' && !j.carried;              // grouped by 5.0.0, which did not take the labels along
+    if (j && j.v >= MIGRATION && j.state !== 'running' && !again && !labels) return j;
+    const all = await ClipDB.allMeta(), groups = labels && !again ? [] : legacyGroups(all), doneBefore = (j && j.links) || [];
+    const edit = new Set(); for (const [root, kids] of groups) for (const c of kids) { c.parent = root.id; edit.add(c); }
+    const was = carryLabels(all); for (const c of all) if (was[c.id]) edit.add(c);
+    const links = [...new Map(doneBefore.concat(groups.flatMap(([root, kids]) => kids.map(c => [c.id, root.id]))))],   // after a crash some are noted already
+       log = { v: MIGRATION, from: (j && j.from) || from || '', state: 'running', started: (j && j.started) || Date.now(), clips: all.length, links, carried: 1, was: Object.assign(was, j && j.was) };
     await chrome.storage.local.set({ rcMigration: log });
-    const edit = []; for (const [root, kids] of groups) for (const c of kids) { c.parent = root.id; edit.push(c); }
-    if (edit.length) await ClipDB.putMany(edit);
+    if (edit.size) await ClipDB.putMany([...edit]);
     Object.assign(log, { state: 'done', finished: Date.now(), clips: all.length });
     await chrome.storage.local.set({ rcMigration: log });
-    if (edit.length) { refresh(); bumpRev(); }
+    if (edit.size) { for (const c of all) if (was[c.id]?.to.collection) await noteCollection(c); refresh(); bumpRev(); }
     return log;
   });
 }
 const LIBRARY_OPS = {
   // what the upgrade did, and undo for it
-  upgrade: msg => msg.op !== 'undo' ? chrome.storage.local.get('rcMigration').then(r => ({ ok: true, log: r.rcMigration ? Object.assign({}, r.rcMigration, { links: undefined, grouped: (r.rcMigration.links || []).length }) : null })) : serial(async () => {
+  upgrade: msg => msg.op !== 'undo' ? chrome.storage.local.get('rcMigration').then(r => ({ ok: true, log: r.rcMigration ? Object.assign({}, r.rcMigration, { links: undefined, was: undefined, grouped: (r.rcMigration.links || []).length }) : null })) : serial(async () => {
     const { rcMigration: j } = await chrome.storage.local.get('rcMigration'); if (!j || !j.links) return { ok: false, reason: 'Nothing to undo.' };
     const by = new Map((await ClipDB.allMeta()).map(c => [c.id, c])), back = j.links.map(([id, p]) => by.get(id)?.parent === p ? by.get(id) : null).filter(Boolean);
-    for (const c of back) delete c.parent; if (back.length) await ClipDB.putMany(back);
-    await chrome.storage.local.set({ rcMigration: Object.assign({}, j, { state: 'undone', links: [], undone: back.length }) }); refresh(); bumpRev(); return { ok: true, n: back.length };
+    const edit = new Set(back); for (const c of back) delete c.parent;
+    for (const [id, w] of Object.entries(j.was || {})) {               // labels go back too, unless they were changed since
+      const c = by.get(id); if (!c || w.to.parent !== undefined) continue;
+      for (const k of ['tags', 'collection']) if (k in w.to && (c[k] ?? '') === w.to[k]) { c[k] = w.from[k] ?? ''; edit.add(c); }
+      if (w.to.fav && c.fav) { c.fav = false; c.expires = w.from.expires ? Math.max(w.from.expires, Date.now() + 3600000) : null; edit.add(c); }
+    }
+    if (edit.size) await ClipDB.putMany([...edit]);
+    await chrome.storage.local.set({ rcMigration: Object.assign({}, j, { state: 'undone', links: [], was: {}, undone: back.length }) }); refresh(); bumpRev(); return { ok: true, n: back.length };
   }),
   // create, rename or remove a collection. Removing one never removes a clip.
   collections: (msg, sender) => serial(async () => {

@@ -5,7 +5,7 @@
 <br><br>
 
 [![Download](https://img.shields.io/badge/Download-latest_release-7752ed?style=for-the-badge&logo=github&logoColor=white)](https://github.com/thshovon1/reel-catcher/releases/latest)
-[![Version 5.0.0](https://img.shields.io/badge/version-5.0.0-ff6fae?style=for-the-badge)](CHANGELOG.md)
+[![Version 5.0.1](https://img.shields.io/badge/version-5.0.1-ff6fae?style=for-the-badge)](CHANGELOG.md)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-38c6d9?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/manifest.json)
 [![MIT License](https://img.shields.io/badge/license-MIT-ffb56b?style=for-the-badge)](LICENSE)
 
@@ -71,9 +71,24 @@ Export clips as a ZIP or straight to a folder, with filename templates and colle
 
 Every video shows both buttons, and each one saves exactly the format it names. A clip keeps all its versions together, so you can switch between MP4 and GIF without reloading the page, changing a setting or downloading again.
 
+<p align="center"><img src="assets/screens/formats.webp" alt="One clip with its MP4 and its GIF, each with its own size and buttons" width="42%"></p>
+
+### ⚡ Faster GIFs, lighter library
+
+| Median, same computer and clips | 4.0.0 | 5.0.0 | 5.0.1 |
+|---|---|---|---|
+| GIF of a clip with much motion | 1.03 s | 1.20 s | **0.82 s** |
+| GIF of a 20-second clip | 6.38 s | 8.16 s | **5.31 s** |
+| Size of a GIF with a slow gradient | **0.65 MB** | 1.34 MB | 0.72 MB |
+| Browser memory after 20 GIFs | 774 MB | 774 MB | **272 MB** |
+| 5,000 clips: first card | 927 ms | 77 ms | **69 ms** |
+| 5,000 clips: scrolling | 14 fps | 60 fps | **60 fps** |
+
+Measured in Chromium on Linux with made-up clips, so your computer will show other numbers. [All results](docs/benchmarks/README.md), including [where 5.0.1 is worse](docs/benchmarks/README.md#where-501-is-worse).
+
 ### 🎬 Clip Studio
 
-<img src="assets/screens/studio.webp" alt="Reel Studio with a square crop, 1.5× speed and a caption on the video" width="100%">
+<img src="assets/screens/studio.webp" alt="Clip Studio with a clip, its timeline, and the adjustments beside it" width="100%">
 
 Trim by frame, crop to 1:1, 4:5, 9:16 or 16:9, turn, mirror, change the speed, reverse, loop with Boomerang and add up to eight texts. Export a GIF or an MP4, both with a measured size. **Montage** joins several ranges with music, titles, colour and a watermark.
 
@@ -89,7 +104,7 @@ Velocity, OLED Black, Graphite, Aurora, Midnight, Original, Obsidian and Porcela
 
 Reel Catcher isn't in a web store yet, so you load it yourself. It takes about a minute.
 
-1. Download **`reel-catcher-5.0.0.zip`** from the [latest release](https://github.com/thshovon1/reel-catcher/releases/latest) and unzip it into a folder you'll keep.
+1. Download **`reel-catcher-5.0.1.zip`** from the [latest release](https://github.com/thshovon1/reel-catcher/releases/latest) and unzip it into a folder you'll keep.
 2. Open your browser's extensions page: `chrome://extensions`, `edge://extensions`, `brave://extensions`, `opera://extensions` or `vivaldi://extensions`.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and choose the folder that contains `manifest.json`.
@@ -111,7 +126,7 @@ A different folder counts as a separate installation with an empty library.
 Each release has a `.sha256` file next to the zip. In PowerShell:
 
 ```powershell
-Get-FileHash .\reel-catcher-5.0.0.zip -Algorithm SHA256
+Get-FileHash .\reel-catcher-5.0.1.zip -Algorithm SHA256
 ```
 </details>
 
@@ -190,7 +205,8 @@ npm run package         # dist/reel-catcher-<version>.zip and its SHA-256
 | [`extension/`](extension) | The extension, exactly as it ships |
 | [`build-src/`](build-src) | Sources of the two media bundles, unit tests and end-to-end suites |
 | [`tests/`](tests) | Regression checks, interface tests and real encoder tests |
-| [`docs/`](docs) | [Architecture](docs/ARCHITECTURE.md) and [testing](docs/TESTING.md) |
+| [`docs/`](docs) | [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [benchmarks](docs/benchmarks/README.md) |
+| [`windows/`](windows) | A check to run on a Windows computer |
 
 The automated tests run in Chromium on Linux with made-up pages. Live websites, other browsers and Windows video encoders aren't covered, and sites change often. If one stops working, a [bug report](https://github.com/thshovon1/reel-catcher/issues/new/choose) helps a lot. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send a change.
 
@@ -228,7 +244,7 @@ Open **Library tools → Debug report** in the popup. It copies your last attemp
 
 ## 🙏 Credits
 
-[Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0) reads and encodes the video. [gifenc](https://github.com/mattdesl/gifenc) (MIT) wrote the GIFs up to 4.0.0 and is still in the bundle. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0) reads and encodes the video. [gifenc](https://github.com/mattdesl/gifenc) (MIT) made the GIFs up to 4.0.0 and is still in the bundle. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Reel Catcher is released under the [MIT License](LICENSE).
 

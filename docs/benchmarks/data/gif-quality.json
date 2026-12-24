@@ -1,0 +1,5759 @@
+{
+ "browser": "159.0.8154.112",
+ "cpus": 4,
+ "recipe": {
+  "4.0.0": {
+   "id": "custom",
+   "side": 480,
+   "fps": 15,
+   "colors": 255,
+   "dither": 0.4,
+   "keep": 16,
+   "maxSec": 120,
+   "maxBytes": 200000000.0,
+   "loop": 0
+  },
+  "5.0.0": {
+   "id": "custom",
+   "side": 480,
+   "fps": 15,
+   "colors": 255,
+   "dither": 0.4,
+   "keep": 16,
+   "maxSec": 120,
+   "maxBytes": 200000000.0,
+   "loop": 0
+  },
+  "5.0.1": {
+   "id": "custom",
+   "side": 480,
+   "fps": 15,
+   "colors": 255,
+   "maxSec": 120,
+   "maxBytes": 200000000.0,
+   "loop": 0,
+   "grade": 1
+  }
+ },
+ "raw": [
+  {
+   "clip": "motion",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 792.6,
+   "bytes": 477047,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 966.9,
+   "bytes": 523101,
+   "times": {
+    "convert": 967
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 666.4,
+   "bytes": 475672,
+   "times": {
+    "convert": 666
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 260,
+     "palette": 95,
+     "map": 107,
+     "lzw": 106
+    }
+   }
+  },
+  {
+   "clip": "gradient",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 770.5,
+   "bytes": 648087,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 998.2,
+   "bytes": 1340547,
+   "times": {
+    "convert": 995
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 659.1,
+   "bytes": 717662,
+   "times": {
+    "convert": 659
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 30,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 215,
+     "palette": 51,
+     "map": 143,
+     "lzw": 124
+    }
+   }
+  },
+  {
+   "clip": "skin",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 762.7,
+   "bytes": 416815,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 867.4,
+   "bytes": 743467,
+   "times": {
+    "convert": 867
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 582.7,
+   "bytes": 449835,
+   "times": {
+    "convert": 583
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 18,
+    "dither": 0.4,
+    "frames": 59,
+    "merged": 1,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 238,
+     "palette": 18,
+     "map": 122,
+     "lzw": 108
+    }
+   }
+  },
+  {
+   "clip": "noisy",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 3481.1,
+   "bytes": 5553025,
+   "times": {
+    "write": 4
+   },
+   "facts": null
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 3764.4,
+   "bytes": 6489440,
+   "times": {
+    "convert": 3764
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 2040.9,
+   "bytes": 4915430,
+   "times": {
+    "convert": 2041
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "noisy",
+    "motion": "high",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 1183,
+     "palette": 98,
+     "map": 306,
+     "lzw": 344
+    }
+   }
+  },
+  {
+   "clip": "still",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 444.1,
+   "bytes": 10614,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "still",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 469.7,
+   "bytes": 8647,
+   "times": {
+    "convert": 469
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "still",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 347.4,
+   "bytes": 7294,
+   "times": {
+    "convert": 347
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 4,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 193,
+     "palette": 19,
+     "map": 54,
+     "lzw": 6
+    }
+   }
+  },
+  {
+   "clip": "long",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 5361.2,
+   "bytes": 10464579,
+   "times": {
+    "write": 4
+   },
+   "facts": null
+  },
+  {
+   "clip": "long",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 6743.2,
+   "bytes": 11556413,
+   "times": {
+    "convert": 6743
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 300,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "long",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 4451.9,
+   "bytes": 11442131,
+   "times": {
+    "convert": 4452
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 300,
+    "merged": 0,
+    "palettes": 4,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 1149,
+     "palette": 324,
+     "map": 1157,
+     "lzw": 1004
+    }
+   }
+  },
+  {
+   "clip": "vfr",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 703.7,
+   "bytes": 396526,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 897.9,
+   "bytes": 421732,
+   "times": {
+    "convert": 898
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 49,
+    "merged": 10,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 500.8,
+   "bytes": 392246,
+   "times": {
+    "convert": 500
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 49,
+    "merged": 10,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 177,
+     "palette": 36,
+     "map": 82,
+     "lzw": 86
+    }
+   }
+  },
+  {
+   "clip": "photo",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 1731.7,
+   "bytes": 2793990,
+   "times": {
+    "write": 3
+   },
+   "facts": null
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 2066.7,
+   "bytes": 3432828,
+   "times": {
+    "convert": 2066
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 1086.1,
+   "bytes": 2652502,
+   "times": {
+    "convert": 1086
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "high",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 522,
+     "palette": 38,
+     "map": 190,
+     "lzw": 222
+    }
+   }
+  },
+  {
+   "clip": "portrait",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 1366.2,
+   "bytes": 1433540,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 1485.9,
+   "bytes": 1853161,
+   "times": {
+    "convert": 1486
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 834.4,
+   "bytes": 1403048,
+   "times": {
+    "convert": 834
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 425,
+     "palette": 34,
+     "map": 127,
+     "lzw": 150
+    }
+   }
+  },
+  {
+   "clip": "still_photo",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 788.6,
+   "bytes": 149827,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 960.9,
+   "bytes": 191986,
+   "times": {
+    "convert": 960
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 605.9,
+   "bytes": 108600,
+   "times": {
+    "convert": 606
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 294,
+     "palette": 44,
+     "map": 102,
+     "lzw": 66
+    }
+   }
+  },
+  {
+   "clip": "screen",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 619,
+   "bytes": 556460,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 717.5,
+   "bytes": 582855,
+   "times": {
+    "convert": 717
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 476.2,
+   "bytes": 529475,
+   "times": {
+    "convert": 476
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 224,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 236,
+     "palette": 28,
+     "map": 77,
+     "lzw": 55
+    }
+   }
+  },
+  {
+   "clip": "cartoon",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 602.6,
+   "bytes": 185096,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 653.7,
+   "bytes": 233374,
+   "times": {
+    "convert": 653
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 452.3,
+   "bytes": 185100,
+   "times": {
+    "convert": 452
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 224,
+     "palette": 31,
+     "map": 61,
+     "lzw": 42
+    }
+   }
+  },
+  {
+   "clip": "cuts",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 1185.9,
+   "bytes": 1764246,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 1520.4,
+   "bytes": 2309625,
+   "times": {
+    "convert": 1520
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 3,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 947.3,
+   "bytes": 1748441,
+   "times": {
+    "convert": 946
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 2,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 275,
+     "palette": 75,
+     "map": 194,
+     "lzw": 199
+    }
+   }
+  },
+  {
+   "clip": "night",
+   "build": "4.0.0",
+   "trial": 0,
+   "ms": 880.1,
+   "bytes": 324723,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "night",
+   "build": "5.0.0",
+   "trial": 0,
+   "ms": 1034.8,
+   "bytes": 485054,
+   "times": {
+    "convert": 1034
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "night",
+   "build": "5.0.1",
+   "trial": 0,
+   "ms": 616.7,
+   "bytes": 327715,
+   "times": {
+    "convert": 616
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 10,
+    "dither": 0.4,
+    "frames": 59,
+    "merged": 1,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 320,
+     "palette": 12,
+     "map": 109,
+     "lzw": 74
+    }
+   }
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 609.3,
+   "bytes": 475672,
+   "times": {
+    "convert": 609
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 291,
+     "palette": 39,
+     "map": 107,
+     "lzw": 92
+    }
+   }
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 1088.5,
+   "bytes": 523101,
+   "times": {
+    "convert": 1088
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "motion",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 813.2,
+   "bytes": 477047,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 591.7,
+   "bytes": 717662,
+   "times": {
+    "convert": 591
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 30,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 218,
+     "palette": 13,
+     "map": 135,
+     "lzw": 107
+    }
+   }
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 912.9,
+   "bytes": 1340547,
+   "times": {
+    "convert": 912
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "gradient",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 675.1,
+   "bytes": 648087,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 518.9,
+   "bytes": 449835,
+   "times": {
+    "convert": 518
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 18,
+    "dither": 0.4,
+    "frames": 59,
+    "merged": 1,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 221,
+     "palette": 12,
+     "map": 96,
+     "lzw": 87
+    }
+   }
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 838.7,
+   "bytes": 743467,
+   "times": {
+    "convert": 838
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "skin",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 651.4,
+   "bytes": 416815,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 1991,
+   "bytes": 4915430,
+   "times": {
+    "convert": 1990
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "noisy",
+    "motion": "high",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 1165,
+     "palette": 93,
+     "map": 309,
+     "lzw": 319
+    }
+   }
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 3863.8,
+   "bytes": 6489440,
+   "times": {
+    "convert": 3863
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "noisy",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 3631,
+   "bytes": 5553025,
+   "times": {
+    "write": 4
+   },
+   "facts": null
+  },
+  {
+   "clip": "still",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 371.5,
+   "bytes": 7294,
+   "times": {
+    "convert": 371
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 4,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 222,
+     "palette": 15,
+     "map": 48,
+     "lzw": 13
+    }
+   }
+  },
+  {
+   "clip": "still",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 501.7,
+   "bytes": 8647,
+   "times": {
+    "convert": 501
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "still",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 485,
+   "bytes": 10614,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "long",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 4427.5,
+   "bytes": 11442131,
+   "times": {
+    "convert": 4427
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 300,
+    "merged": 0,
+    "palettes": 4,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 1239,
+     "palette": 287,
+     "map": 1166,
+     "lzw": 990
+    }
+   }
+  },
+  {
+   "clip": "long",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 6607.9,
+   "bytes": 11556413,
+   "times": {
+    "convert": 6608
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 300,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "long",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 5793.9,
+   "bytes": 10464579,
+   "times": {
+    "write": 5
+   },
+   "facts": null
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 567.9,
+   "bytes": 392246,
+   "times": {
+    "convert": 567
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 49,
+    "merged": 10,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 201,
+     "palette": 48,
+     "map": 95,
+     "lzw": 88
+    }
+   }
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 957.2,
+   "bytes": 421732,
+   "times": {
+    "convert": 957
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 49,
+    "merged": 10,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "vfr",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 681.8,
+   "bytes": 396526,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 1131.7,
+   "bytes": 2652502,
+   "times": {
+    "convert": 1131
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "high",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 556,
+     "palette": 49,
+     "map": 182,
+     "lzw": 228
+    }
+   }
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 1992.8,
+   "bytes": 3432828,
+   "times": {
+    "convert": 1992
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "photo",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 1718.5,
+   "bytes": 2793990,
+   "times": {
+    "write": 3
+   },
+   "facts": null
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 924.4,
+   "bytes": 1403048,
+   "times": {
+    "convert": 924
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 434,
+     "palette": 41,
+     "map": 156,
+     "lzw": 191
+    }
+   }
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 1490.8,
+   "bytes": 1853161,
+   "times": {
+    "convert": 1491
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "portrait",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 1299.5,
+   "bytes": 1433540,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 557,
+   "bytes": 108600,
+   "times": {
+    "convert": 557
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 283,
+     "palette": 32,
+     "map": 100,
+     "lzw": 38
+    }
+   }
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 1092.3,
+   "bytes": 191986,
+   "times": {
+    "convert": 1092
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "still_photo",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 849.2,
+   "bytes": 149827,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 464.7,
+   "bytes": 529475,
+   "times": {
+    "convert": 464
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 224,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 214,
+     "palette": 25,
+     "map": 81,
+     "lzw": 57
+    }
+   }
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 672.8,
+   "bytes": 582855,
+   "times": {
+    "convert": 672
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "screen",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 574.3,
+   "bytes": 556460,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 408.6,
+   "bytes": 185100,
+   "times": {
+    "convert": 408
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 188,
+     "palette": 29,
+     "map": 50,
+     "lzw": 44
+    }
+   }
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 667,
+   "bytes": 233374,
+   "times": {
+    "convert": 667
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "cartoon",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 544.2,
+   "bytes": 185096,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 899.3,
+   "bytes": 1748441,
+   "times": {
+    "convert": 899
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 2,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 273,
+     "palette": 70,
+     "map": 194,
+     "lzw": 166
+    }
+   }
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 1466.3,
+   "bytes": 2309625,
+   "times": {
+    "convert": 1466
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 3,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "cuts",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 1221.6,
+   "bytes": 1764246,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "night",
+   "build": "5.0.1",
+   "trial": 1,
+   "ms": 577.6,
+   "bytes": 327715,
+   "times": {
+    "convert": 577
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 10,
+    "dither": 0.4,
+    "frames": 59,
+    "merged": 1,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 294,
+     "palette": 12,
+     "map": 96,
+     "lzw": 73
+    }
+   }
+  },
+  {
+   "clip": "night",
+   "build": "5.0.0",
+   "trial": 1,
+   "ms": 959.3,
+   "bytes": 485054,
+   "times": {
+    "convert": 959
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "night",
+   "build": "4.0.0",
+   "trial": 1,
+   "ms": 845.2,
+   "bytes": 324723,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "motion",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 798.2,
+   "bytes": 477047,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 951.1,
+   "bytes": 523101,
+   "times": {
+    "convert": 950
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 541.4,
+   "bytes": 475672,
+   "times": {
+    "convert": 541
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 253,
+     "palette": 34,
+     "map": 91,
+     "lzw": 86
+    }
+   }
+  },
+  {
+   "clip": "gradient",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 678.3,
+   "bytes": 648087,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 900,
+   "bytes": 1340547,
+   "times": {
+    "convert": 899
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 560.7,
+   "bytes": 717662,
+   "times": {
+    "convert": 560
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 30,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 222,
+     "palette": 12,
+     "map": 123,
+     "lzw": 103
+    }
+   }
+  },
+  {
+   "clip": "skin",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 638.7,
+   "bytes": 416815,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 803.1,
+   "bytes": 743467,
+   "times": {
+    "convert": 803
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 465.6,
+   "bytes": 449835,
+   "times": {
+    "convert": 465
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 18,
+    "dither": 0.4,
+    "frames": 59,
+    "merged": 1,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 195,
+     "palette": 12,
+     "map": 96,
+     "lzw": 85
+    }
+   }
+  },
+  {
+   "clip": "noisy",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 3336.4,
+   "bytes": 5553025,
+   "times": {
+    "write": 4
+   },
+   "facts": null
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 3701.1,
+   "bytes": 6489440,
+   "times": {
+    "convert": 3701
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 2011.5,
+   "bytes": 4915430,
+   "times": {
+    "convert": 2011
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "noisy",
+    "motion": "high",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 1167,
+     "palette": 92,
+     "map": 318,
+     "lzw": 314
+    }
+   }
+  },
+  {
+   "clip": "still",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 471.2,
+   "bytes": 10614,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "still",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 473.2,
+   "bytes": 8647,
+   "times": {
+    "convert": 473
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "still",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 324.8,
+   "bytes": 7294,
+   "times": {
+    "convert": 324
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 4,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 193,
+     "palette": 11,
+     "map": 34,
+     "lzw": 5
+    }
+   }
+  },
+  {
+   "clip": "long",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 5334.7,
+   "bytes": 10464579,
+   "times": {
+    "write": 4
+   },
+   "facts": null
+  },
+  {
+   "clip": "long",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 6514.5,
+   "bytes": 11556413,
+   "times": {
+    "convert": 6514
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 300,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "long",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 4298.7,
+   "bytes": 11442131,
+   "times": {
+    "convert": 4298
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 300,
+    "merged": 0,
+    "palettes": 4,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 1032,
+     "palette": 340,
+     "map": 1155,
+     "lzw": 951
+    }
+   }
+  },
+  {
+   "clip": "vfr",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 752.3,
+   "bytes": 396526,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 910.7,
+   "bytes": 421732,
+   "times": {
+    "convert": 910
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 49,
+    "merged": 10,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 516.6,
+   "bytes": 392246,
+   "times": {
+    "convert": 516
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 49,
+    "merged": 10,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 195,
+     "palette": 43,
+     "map": 85,
+     "lzw": 73
+    }
+   }
+  },
+  {
+   "clip": "photo",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 1812.4,
+   "bytes": 2793990,
+   "times": {
+    "write": 3
+   },
+   "facts": null
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 2101.5,
+   "bytes": 3432828,
+   "times": {
+    "convert": 2101
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 1141.7,
+   "bytes": 2652502,
+   "times": {
+    "convert": 1141
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "high",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 534,
+     "palette": 42,
+     "map": 188,
+     "lzw": 246
+    }
+   }
+  },
+  {
+   "clip": "portrait",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 1293.3,
+   "bytes": 1433540,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 1463.3,
+   "bytes": 1853161,
+   "times": {
+    "convert": 1463
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 858.3,
+   "bytes": 1403048,
+   "times": {
+    "convert": 858
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 434,
+     "palette": 42,
+     "map": 133,
+     "lzw": 146
+    }
+   }
+  },
+  {
+   "clip": "still_photo",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 837.1,
+   "bytes": 149827,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 1125.7,
+   "bytes": 191986,
+   "times": {
+    "convert": 1125
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 543.6,
+   "bytes": 108600,
+   "times": {
+    "convert": 543
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 294,
+     "palette": 26,
+     "map": 98,
+     "lzw": 39
+    }
+   }
+  },
+  {
+   "clip": "screen",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 571.1,
+   "bytes": 556460,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 775.5,
+   "bytes": 582855,
+   "times": {
+    "convert": 775
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 494.6,
+   "bytes": 529475,
+   "times": {
+    "convert": 494
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 224,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 237,
+     "palette": 23,
+     "map": 89,
+     "lzw": 64
+    }
+   }
+  },
+  {
+   "clip": "cartoon",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 609.4,
+   "bytes": 185096,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 747.3,
+   "bytes": 233374,
+   "times": {
+    "convert": 747
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 403.8,
+   "bytes": 185100,
+   "times": {
+    "convert": 403
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 207,
+     "palette": 22,
+     "map": 51,
+     "lzw": 44
+    }
+   }
+  },
+  {
+   "clip": "cuts",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 1245.1,
+   "bytes": 1764246,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 1696.1,
+   "bytes": 2309625,
+   "times": {
+    "convert": 1696
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 3,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 904,
+   "bytes": 1748441,
+   "times": {
+    "convert": 904
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 2,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 295,
+     "palette": 67,
+     "map": 189,
+     "lzw": 163
+    }
+   }
+  },
+  {
+   "clip": "night",
+   "build": "4.0.0",
+   "trial": 2,
+   "ms": 894.3,
+   "bytes": 324723,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "night",
+   "build": "5.0.0",
+   "trial": 2,
+   "ms": 1028.5,
+   "bytes": 485054,
+   "times": {
+    "convert": 1028
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "night",
+   "build": "5.0.1",
+   "trial": 2,
+   "ms": 583.8,
+   "bytes": 327715,
+   "times": {
+    "convert": 583
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 10,
+    "dither": 0.4,
+    "frames": 59,
+    "merged": 1,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 319,
+     "palette": 12,
+     "map": 93,
+     "lzw": 71
+    }
+   }
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 598.1,
+   "bytes": 475672,
+   "times": {
+    "convert": 598
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 290,
+     "palette": 40,
+     "map": 91,
+     "lzw": 86
+    }
+   }
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 1007.4,
+   "bytes": 523101,
+   "times": {
+    "convert": 1006
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "motion",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 829.4,
+   "bytes": 477047,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 553.4,
+   "bytes": 717662,
+   "times": {
+    "convert": 552
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 30,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 223,
+     "palette": 13,
+     "map": 119,
+     "lzw": 97
+    }
+   }
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 892.5,
+   "bytes": 1340547,
+   "times": {
+    "convert": 892
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "gradient",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 661.7,
+   "bytes": 648087,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 488.9,
+   "bytes": 449835,
+   "times": {
+    "convert": 489
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 18,
+    "dither": 0.4,
+    "frames": 59,
+    "merged": 1,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 220,
+     "palette": 11,
+     "map": 97,
+     "lzw": 82
+    }
+   }
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 785.5,
+   "bytes": 743467,
+   "times": {
+    "convert": 785
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "skin",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 637.5,
+   "bytes": 416815,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 2008.3,
+   "bytes": 4915430,
+   "times": {
+    "convert": 2008
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "noisy",
+    "motion": "high",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 1143,
+     "palette": 95,
+     "map": 325,
+     "lzw": 334
+    }
+   }
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 3777.9,
+   "bytes": 6489440,
+   "times": {
+    "convert": 3777
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "noisy",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 3439.8,
+   "bytes": 5553025,
+   "times": {
+    "write": 4
+   },
+   "facts": null
+  },
+  {
+   "clip": "still",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 352.4,
+   "bytes": 7294,
+   "times": {
+    "convert": 352
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 4,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 212,
+     "palette": 15,
+     "map": 51,
+     "lzw": 11
+    }
+   }
+  },
+  {
+   "clip": "still",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 471.4,
+   "bytes": 8647,
+   "times": {
+    "convert": 471
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "still",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 452.3,
+   "bytes": 10614,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "long",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 4310.2,
+   "bytes": 11442131,
+   "times": {
+    "convert": 4309
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 300,
+    "merged": 0,
+    "palettes": 4,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 1120,
+     "palette": 268,
+     "map": 1189,
+     "lzw": 962
+    }
+   }
+  },
+  {
+   "clip": "long",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 6865.6,
+   "bytes": 11556413,
+   "times": {
+    "convert": 6865
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 300,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "long",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 5658.8,
+   "bytes": 10464579,
+   "times": {
+    "write": 5
+   },
+   "facts": null
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 533.3,
+   "bytes": 392246,
+   "times": {
+    "convert": 533
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 49,
+    "merged": 10,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 194,
+     "palette": 45,
+     "map": 87,
+     "lzw": 83
+    }
+   }
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 919.2,
+   "bytes": 421732,
+   "times": {
+    "convert": 919
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 49,
+    "merged": 10,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "vfr",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 707,
+   "bytes": 396526,
+   "times": {
+    "write": 3
+   },
+   "facts": null
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 1182.8,
+   "bytes": 2652502,
+   "times": {
+    "convert": 1182
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "high",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 551,
+     "palette": 56,
+     "map": 202,
+     "lzw": 247
+    }
+   }
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 2092.1,
+   "bytes": 3432828,
+   "times": {
+    "convert": 2092
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "photo",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 1763.9,
+   "bytes": 2793990,
+   "times": {
+    "write": 3
+   },
+   "facts": null
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 836.7,
+   "bytes": 1403048,
+   "times": {
+    "convert": 836
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 434,
+     "palette": 38,
+     "map": 129,
+     "lzw": 142
+    }
+   }
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 1559.3,
+   "bytes": 1853161,
+   "times": {
+    "convert": 1559
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "portrait",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 1361.4,
+   "bytes": 1433540,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 574.4,
+   "bytes": 108600,
+   "times": {
+    "convert": 574
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 312,
+     "palette": 31,
+     "map": 104,
+     "lzw": 39
+    }
+   }
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 1166.6,
+   "bytes": 191986,
+   "times": {
+    "convert": 1166
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "still_photo",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 865,
+   "bytes": 149827,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 499.6,
+   "bytes": 529475,
+   "times": {
+    "convert": 499
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 224,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 221,
+     "palette": 39,
+     "map": 78,
+     "lzw": 67
+    }
+   }
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 695.5,
+   "bytes": 582855,
+   "times": {
+    "convert": 695
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "screen",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 594,
+   "bytes": 556460,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 475.9,
+   "bytes": 185100,
+   "times": {
+    "convert": 476
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 213,
+     "palette": 37,
+     "map": 68,
+     "lzw": 56
+    }
+   }
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 694.5,
+   "bytes": 233374,
+   "times": {
+    "convert": 694
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "cartoon",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 568.8,
+   "bytes": 185096,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 886.2,
+   "bytes": 1748441,
+   "times": {
+    "convert": 885
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 2,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 295,
+     "palette": 65,
+     "map": 179,
+     "lzw": 166
+    }
+   }
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 1588.3,
+   "bytes": 2309625,
+   "times": {
+    "convert": 1588
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 3,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "cuts",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 1189.4,
+   "bytes": 1764246,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "night",
+   "build": "5.0.1",
+   "trial": 3,
+   "ms": 650.2,
+   "bytes": 327715,
+   "times": {
+    "convert": 650
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 10,
+    "dither": 0.4,
+    "frames": 59,
+    "merged": 1,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 353,
+     "palette": 22,
+     "map": 109,
+     "lzw": 83
+    }
+   }
+  },
+  {
+   "clip": "night",
+   "build": "5.0.0",
+   "trial": 3,
+   "ms": 1012.8,
+   "bytes": 485054,
+   "times": {
+    "convert": 1012
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "night",
+   "build": "4.0.0",
+   "trial": 3,
+   "ms": 874.2,
+   "bytes": 324723,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "motion",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 820.2,
+   "bytes": 477047,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 960.2,
+   "bytes": 523101,
+   "times": {
+    "convert": 959
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 603.6,
+   "bytes": 475672,
+   "times": {
+    "convert": 603
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 278,
+     "palette": 42,
+     "map": 101,
+     "lzw": 92
+    }
+   }
+  },
+  {
+   "clip": "gradient",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 757.5,
+   "bytes": 648087,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 1010,
+   "bytes": 1340547,
+   "times": {
+    "convert": 1009
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 644.7,
+   "bytes": 717662,
+   "times": {
+    "convert": 644
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 30,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 231,
+     "palette": 24,
+     "map": 141,
+     "lzw": 117
+    }
+   }
+  },
+  {
+   "clip": "skin",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 711.7,
+   "bytes": 416815,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 832.4,
+   "bytes": 743467,
+   "times": {
+    "convert": 832
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 534.3,
+   "bytes": 449835,
+   "times": {
+    "convert": 534
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 18,
+    "dither": 0.4,
+    "frames": 59,
+    "merged": 1,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 230,
+     "palette": 16,
+     "map": 102,
+     "lzw": 98
+    }
+   }
+  },
+  {
+   "clip": "noisy",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 3672.7,
+   "bytes": 5553025,
+   "times": {
+    "write": 4
+   },
+   "facts": null
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 3860.5,
+   "bytes": 6489440,
+   "times": {
+    "convert": 3860
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 2138.5,
+   "bytes": 4915430,
+   "times": {
+    "convert": 2138
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "noisy",
+    "motion": "high",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 1231,
+     "palette": 97,
+     "map": 339,
+     "lzw": 351
+    }
+   }
+  },
+  {
+   "clip": "still",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 485.9,
+   "bytes": 10614,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "still",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 457.2,
+   "bytes": 8647,
+   "times": {
+    "convert": 457
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "still",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 377.2,
+   "bytes": 7294,
+   "times": {
+    "convert": 377
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 4,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 215,
+     "palette": 16,
+     "map": 55,
+     "lzw": 12
+    }
+   }
+  },
+  {
+   "clip": "long",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 5804.2,
+   "bytes": 10464579,
+   "times": {
+    "write": 4
+   },
+   "facts": null
+  },
+  {
+   "clip": "long",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 6928.6,
+   "bytes": 11556413,
+   "times": {
+    "convert": 6928
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 300,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "long",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 4285.7,
+   "bytes": 11442131,
+   "times": {
+    "convert": 4285
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 300,
+    "merged": 0,
+    "palettes": 4,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 1093,
+     "palette": 269,
+     "map": 1127,
+     "lzw": 967
+    }
+   }
+  },
+  {
+   "clip": "vfr",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 690.4,
+   "bytes": 396526,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 780,
+   "bytes": 421732,
+   "times": {
+    "convert": 779
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 49,
+    "merged": 10,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 579.3,
+   "bytes": 392246,
+   "times": {
+    "convert": 579
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 49,
+    "merged": 10,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 193,
+     "palette": 36,
+     "map": 116,
+     "lzw": 97
+    }
+   }
+  },
+  {
+   "clip": "photo",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 1727.6,
+   "bytes": 2793990,
+   "times": {
+    "write": 3
+   },
+   "facts": null
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 2049.1,
+   "bytes": 3432828,
+   "times": {
+    "convert": 2049
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 1093.9,
+   "bytes": 2652502,
+   "times": {
+    "convert": 1093
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "high",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 525,
+     "palette": 42,
+     "map": 192,
+     "lzw": 216
+    }
+   }
+  },
+  {
+   "clip": "portrait",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 1383.6,
+   "bytes": 1433540,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 1565.6,
+   "bytes": 1853161,
+   "times": {
+    "convert": 1565
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 826.9,
+   "bytes": 1403048,
+   "times": {
+    "convert": 826
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 445,
+     "palette": 33,
+     "map": 129,
+     "lzw": 135
+    }
+   }
+  },
+  {
+   "clip": "still_photo",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 845.8,
+   "bytes": 149827,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 1188.9,
+   "bytes": 191986,
+   "times": {
+    "convert": 1189
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 605,
+   "bytes": 108600,
+   "times": {
+    "convert": 604
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 322,
+     "palette": 33,
+     "map": 102,
+     "lzw": 58
+    }
+   }
+  },
+  {
+   "clip": "screen",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 599.2,
+   "bytes": 556460,
+   "times": {
+    "write": 1
+   },
+   "facts": null
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 680.2,
+   "bytes": 582855,
+   "times": {
+    "convert": 680
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 468.1,
+   "bytes": 529475,
+   "times": {
+    "convert": 468
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 224,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 211,
+     "palette": 25,
+     "map": 92,
+     "lzw": 63
+    }
+   }
+  },
+  {
+   "clip": "cartoon",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 547.5,
+   "bytes": 185096,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 718.9,
+   "bytes": 233374,
+   "times": {
+    "convert": 718
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 434.9,
+   "bytes": 185100,
+   "times": {
+    "convert": 435
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "graphics",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 224,
+     "palette": 30,
+     "map": 47,
+     "lzw": 42
+    }
+   }
+  },
+  {
+   "clip": "cuts",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 1128.5,
+   "bytes": 1764246,
+   "times": {
+    "write": 3
+   },
+   "facts": null
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 1546,
+   "bytes": 2309625,
+   "times": {
+    "convert": 1545
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 3,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 965.5,
+   "bytes": 1748441,
+   "times": {
+    "convert": 965
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 2,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "natural",
+    "motion": "normal",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 333,
+     "palette": 64,
+     "map": 203,
+     "lzw": 188
+    }
+   }
+  },
+  {
+   "clip": "night",
+   "build": "4.0.0",
+   "trial": 4,
+   "ms": 852.9,
+   "bytes": 324723,
+   "times": {
+    "write": 2
+   },
+   "facts": null
+  },
+  {
+   "clip": "night",
+   "build": "5.0.0",
+   "trial": 4,
+   "ms": 1014.8,
+   "bytes": 485054,
+   "times": {
+    "convert": 1015
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "dither": 0.4,
+    "frames": 60,
+    "merged": 0,
+    "palettes": 1,
+    "preset": "custom",
+    "steps": 0
+   }
+  },
+  {
+   "clip": "night",
+   "build": "5.0.1",
+   "trial": 4,
+   "ms": 638.2,
+   "bytes": 327715,
+   "times": {
+    "convert": 638
+   },
+   "facts": {
+    "width": 480,
+    "height": 270,
+    "fps": 15,
+    "colors": 255,
+    "used": 10,
+    "dither": 0.4,
+    "frames": 59,
+    "merged": 1,
+    "palettes": 1,
+    "preset": "custom",
+    "grade": 1,
+    "kind": "smooth",
+    "motion": "low",
+    "tries": 1,
+    "smaller": 0,
+    "stages": {
+     "wait": 321,
+     "palette": 13,
+     "map": 119,
+     "lzw": 79
+    }
+   }
+  }
+ ],
+ "quality": [
+  {
+   "clip": "motion",
+   "build": "4.0.0",
+   "psnr": 34.3349,
+   "ssim": 0.9885,
+   "seen_ssim": 0.9979,
+   "seen_psnr": 40.5024,
+   "bands": 44.2995,
+   "flicker": 0.4579,
+   "bytes": 477047,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.0",
+   "psnr": 34.312,
+   "ssim": 0.9895,
+   "seen_ssim": 0.9982,
+   "seen_psnr": 40.4029,
+   "bands": 43.9661,
+   "flicker": 0.4361,
+   "bytes": 523101,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "motion",
+   "build": "5.0.1",
+   "psnr": 37.4842,
+   "ssim": 0.9927,
+   "seen_ssim": 0.999,
+   "seen_psnr": 42.896,
+   "bands": 45.4679,
+   "flicker": 0.3455,
+   "bytes": 475672,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "gradient",
+   "build": "4.0.0",
+   "psnr": 35.2092,
+   "ssim": 0.9578,
+   "seen_ssim": 0.986,
+   "seen_psnr": 36.0351,
+   "bands": 36.8332,
+   "flicker": 1.6946,
+   "bytes": 648087,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    52
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.0",
+   "psnr": 37.1528,
+   "ssim": 0.9619,
+   "seen_ssim": 0.9932,
+   "seen_psnr": 38.4938,
+   "bands": 39.0744,
+   "flicker": 1.1892,
+   "bytes": 1340547,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    120
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "gradient",
+   "build": "5.0.1",
+   "psnr": 36.8146,
+   "ssim": 0.9611,
+   "seen_ssim": 0.9899,
+   "seen_psnr": 37.9644,
+   "bands": 38.8513,
+   "flicker": 1.554,
+   "bytes": 717662,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    31
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "skin",
+   "build": "4.0.0",
+   "psnr": 35.255,
+   "ssim": 0.9642,
+   "seen_ssim": 0.988,
+   "seen_psnr": 35.8525,
+   "bands": 36.4245,
+   "flicker": 0.9302,
+   "bytes": 416815,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    30
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.0",
+   "psnr": 37.0012,
+   "ssim": 0.9676,
+   "seen_ssim": 0.9936,
+   "seen_psnr": 37.8419,
+   "bands": 38.2866,
+   "flicker": 0.7647,
+   "bytes": 743467,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    82
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "skin",
+   "build": "5.0.1",
+   "psnr": 36.6432,
+   "ssim": 0.9534,
+   "seen_ssim": 0.9912,
+   "seen_psnr": 37.8812,
+   "bands": 38.5382,
+   "flicker": 0.8842,
+   "bytes": 449835,
+   "frames": 59,
+   "dur": 4.0,
+   "colours": [
+    19
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "noisy",
+   "build": "4.0.0",
+   "psnr": 29.42,
+   "ssim": 0.8677,
+   "seen_ssim": 0.9866,
+   "seen_psnr": 36.2301,
+   "bands": 38.2328,
+   "flicker": 2.2659,
+   "bytes": 5553025,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.0",
+   "psnr": 29.804,
+   "ssim": 0.893,
+   "seen_ssim": 0.99,
+   "seen_psnr": 36.5169,
+   "bands": 38.4236,
+   "flicker": 2.0895,
+   "bytes": 6489440,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "noisy",
+   "build": "5.0.1",
+   "psnr": 30.4242,
+   "ssim": 0.8737,
+   "seen_ssim": 0.989,
+   "seen_psnr": 37.1196,
+   "bands": 39.1663,
+   "flicker": 2.1271,
+   "bytes": 4915430,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "still",
+   "build": "4.0.0",
+   "psnr": 46.482,
+   "ssim": 1.0,
+   "seen_ssim": 1.0,
+   "seen_psnr": 46.7991,
+   "bands": 46.8815,
+   "flicker": 0.0104,
+   "bytes": 10614,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    17
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "still",
+   "build": "5.0.0",
+   "psnr": 46.3599,
+   "ssim": 0.9999,
+   "seen_ssim": 1.0,
+   "seen_psnr": 46.7512,
+   "bands": 46.8588,
+   "flicker": 0.0122,
+   "bytes": 8647,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    17
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "still",
+   "build": "5.0.1",
+   "psnr": 46.5485,
+   "ssim": 1.0,
+   "seen_ssim": 1.0,
+   "seen_psnr": 46.8113,
+   "bands": 46.8822,
+   "flicker": 0.0107,
+   "bytes": 7294,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    5
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "long",
+   "build": "4.0.0",
+   "psnr": 30.1722,
+   "ssim": 0.9449,
+   "seen_ssim": 0.9835,
+   "seen_psnr": 34.0058,
+   "bands": 35.4258,
+   "flicker": 2.378,
+   "bytes": 10464579,
+   "frames": 300,
+   "dur": 20.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "long",
+   "build": "5.0.0",
+   "psnr": 31.2557,
+   "ssim": 0.9357,
+   "seen_ssim": 0.9899,
+   "seen_psnr": 36.4935,
+   "bands": 38.1342,
+   "flicker": 1.8737,
+   "bytes": 11556413,
+   "frames": 300,
+   "dur": 20.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "long",
+   "build": "5.0.1",
+   "psnr": 32.2766,
+   "ssim": 0.9353,
+   "seen_ssim": 0.9909,
+   "seen_psnr": 36.0703,
+   "bands": 37.1761,
+   "flicker": 1.6884,
+   "bytes": 11442131,
+   "frames": 300,
+   "dur": 20.0,
+   "colours": [
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "vfr",
+   "build": "4.0.0",
+   "psnr": 34.0092,
+   "ssim": 0.9875,
+   "seen_ssim": 0.9969,
+   "seen_psnr": 40.0826,
+   "bands": 43.8317,
+   "flicker": 0.5436,
+   "bytes": 396526,
+   "frames": 49,
+   "dur": 3.93,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.0",
+   "psnr": 33.9964,
+   "ssim": 0.9886,
+   "seen_ssim": 0.9971,
+   "seen_psnr": 39.9875,
+   "bands": 43.5491,
+   "flicker": 0.5321,
+   "bytes": 421732,
+   "frames": 49,
+   "dur": 3.93,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "vfr",
+   "build": "5.0.1",
+   "psnr": 37.1688,
+   "ssim": 0.9914,
+   "seen_ssim": 0.9978,
+   "seen_psnr": 42.538,
+   "bands": 45.1218,
+   "flicker": 0.4587,
+   "bytes": 392246,
+   "frames": 49,
+   "dur": 3.93,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "photo",
+   "build": "4.0.0",
+   "psnr": 34.5276,
+   "ssim": 0.9185,
+   "seen_ssim": 0.9907,
+   "seen_psnr": 38.8619,
+   "bands": 40.3661,
+   "flicker": 1.3012,
+   "bytes": 2793990,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.0",
+   "psnr": 36.0441,
+   "ssim": 0.9412,
+   "seen_ssim": 0.9948,
+   "seen_psnr": 40.2121,
+   "bands": 41.4983,
+   "flicker": 1.1139,
+   "bytes": 3432828,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "photo",
+   "build": "5.0.1",
+   "psnr": 35.1781,
+   "ssim": 0.9296,
+   "seen_ssim": 0.9927,
+   "seen_psnr": 39.2581,
+   "bands": 40.5153,
+   "flicker": 1.2108,
+   "bytes": 2652502,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "portrait",
+   "build": "4.0.0",
+   "psnr": 36.0297,
+   "ssim": 0.9219,
+   "seen_ssim": 0.9788,
+   "seen_psnr": 40.5489,
+   "bands": 42.734,
+   "flicker": 0.6824,
+   "bytes": 1433540,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.0",
+   "psnr": 37.7854,
+   "ssim": 0.9508,
+   "seen_ssim": 0.993,
+   "seen_psnr": 42.8107,
+   "bands": 45.0372,
+   "flicker": 0.6251,
+   "bytes": 1853161,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "portrait",
+   "build": "5.0.1",
+   "psnr": 36.7367,
+   "ssim": 0.9361,
+   "seen_ssim": 0.9878,
+   "seen_psnr": 41.6761,
+   "bands": 43.9054,
+   "flicker": 0.6599,
+   "bytes": 1403048,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "still_photo",
+   "build": "4.0.0",
+   "psnr": 35.4283,
+   "ssim": 0.9607,
+   "seen_ssim": 0.9957,
+   "seen_psnr": 40.2111,
+   "bands": 41.7019,
+   "flicker": 0.2725,
+   "bytes": 149827,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.0",
+   "psnr": 37.8715,
+   "ssim": 0.9733,
+   "seen_ssim": 0.9978,
+   "seen_psnr": 42.852,
+   "bands": 44.3128,
+   "flicker": 0.2723,
+   "bytes": 191986,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "still_photo",
+   "build": "5.0.1",
+   "psnr": 36.5354,
+   "ssim": 0.9593,
+   "seen_ssim": 0.9961,
+   "seen_psnr": 41.9875,
+   "bands": 43.811,
+   "flicker": 0.2684,
+   "bytes": 108600,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "screen",
+   "build": "4.0.0",
+   "psnr": 31.2883,
+   "ssim": 0.987,
+   "seen_ssim": 0.9963,
+   "seen_psnr": 39.7458,
+   "bands": 43.4874,
+   "flicker": 0.7406,
+   "bytes": 556460,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    191
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.0",
+   "psnr": 31.3824,
+   "ssim": 0.9869,
+   "seen_ssim": 0.9965,
+   "seen_psnr": 40.3394,
+   "bands": 44.8735,
+   "flicker": 0.743,
+   "bytes": 582855,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "screen",
+   "build": "5.0.1",
+   "psnr": 35.3201,
+   "ssim": 0.9925,
+   "seen_ssim": 0.9982,
+   "seen_psnr": 42.9019,
+   "bands": 46.5965,
+   "flicker": 0.5251,
+   "bytes": 529475,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    225
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "cartoon",
+   "build": "4.0.0",
+   "psnr": 40.8239,
+   "ssim": 0.9948,
+   "seen_ssim": 0.9997,
+   "seen_psnr": 43.5496,
+   "bands": 44.27,
+   "flicker": 0.1202,
+   "bytes": 185096,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.0",
+   "psnr": 40.1783,
+   "ssim": 0.9822,
+   "seen_ssim": 0.9996,
+   "seen_psnr": 43.8411,
+   "bands": 44.6115,
+   "flicker": 0.1165,
+   "bytes": 233374,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "cartoon",
+   "build": "5.0.1",
+   "psnr": 42.5728,
+   "ssim": 0.9987,
+   "seen_ssim": 0.9999,
+   "seen_psnr": 44.128,
+   "bands": 44.5593,
+   "flicker": 0.0918,
+   "bytes": 185100,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "cuts",
+   "build": "4.0.0",
+   "psnr": 33.2491,
+   "ssim": 0.9267,
+   "seen_ssim": 0.9837,
+   "seen_psnr": 35.9814,
+   "bands": 37.0249,
+   "flicker": 1.3433,
+   "bytes": 1764246,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193,
+    193
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.0",
+   "psnr": 36.9543,
+   "ssim": 0.948,
+   "seen_ssim": 0.9899,
+   "seen_psnr": 41.2384,
+   "bands": 42.7473,
+   "flicker": 1.0144,
+   "bytes": 2309625,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "cuts",
+   "build": "5.0.1",
+   "psnr": 36.0072,
+   "ssim": 0.9357,
+   "seen_ssim": 0.9897,
+   "seen_psnr": 40.3973,
+   "bands": 41.9235,
+   "flicker": 1.0349,
+   "bytes": 1748441,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "night",
+   "build": "4.0.0",
+   "psnr": 35.5638,
+   "ssim": 0.9652,
+   "seen_ssim": 0.9891,
+   "seen_psnr": 36.1626,
+   "bands": 36.5701,
+   "flicker": 0.5138,
+   "bytes": 324723,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    20
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "night",
+   "build": "5.0.0",
+   "psnr": 37.8548,
+   "ssim": 0.9696,
+   "seen_ssim": 0.9938,
+   "seen_psnr": 38.8201,
+   "bands": 39.2107,
+   "flicker": 0.462,
+   "bytes": 485054,
+   "frames": 60,
+   "dur": 4.0,
+   "colours": [
+    41
+   ],
+   "w": 480,
+   "h": 270
+  },
+  {
+   "clip": "night",
+   "build": "5.0.1",
+   "psnr": 37.3343,
+   "ssim": 0.9511,
+   "seen_ssim": 0.9926,
+   "seen_psnr": 38.9694,
+   "bands": 39.5676,
+   "flicker": 0.5017,
+   "bytes": 327715,
+   "frames": 59,
+   "dur": 4.0,
+   "colours": [
+    11
+   ],
+   "w": 480,
+   "h": 270
+  }
+ ]
+}

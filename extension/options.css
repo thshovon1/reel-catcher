@@ -69,3 +69,4 @@ kbd{font:600 12px ui-monospace,monospace;background:var(--bg);padding:2px 6px;bo
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--fg);padding:20px;width:min(560px,calc(100vw - 32px));box-shadow:0 20px 60px #0008}dialog::backdrop{background:#0008}dialog h2{padding:0 0 6px}
 .diff{max-height:46vh;overflow:auto;margin:12px 0;border:1px solid var(--line);border-radius:12px}.diff:empty{display:none}.diff div{padding:8px 12px;font-size:13px;overflow-wrap:anywhere}.diff div+div{border-top:1px solid var(--line)}.diff b{font-weight:600}.diff .risk b::after{content:" · check this one";color:var(--danger);font-weight:500}
 @media(max-width:560px){.sites div{grid-template-columns:1fr auto}.sites span{grid-column:1/3}.sites select{width:100%}}
+.inline .txt{flex:1 1 160px;min-width:0}.inline>button{flex:none;white-space:nowrap}

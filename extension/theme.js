@@ -29,16 +29,18 @@
   });
 })();
 // When the files were replaced without pressing Reload, the browser can keep running the previous background script.
-// Pages are always the new ones, so they notice and reload the extension, at most once an hour if it does not help.
+// Pages are always the new ones, so they notice and reload the extension, at most three times an hour if it does not help
+// (the browser can end between the note and the restart, so one try is not enough; the pause keeps it from going round in circles).
 if (typeof window !== 'undefined' && chrome.runtime?.getManifest && chrome.runtime.sendMessage) (() => {
   const now = chrome.runtime.getManifest()?.version; if (!now) return;
-  const heal = () => chrome.storage.local.get({healed:null}).then(r => {
-    if (r.healed && r.healed.v === now && Date.now() - r.healed.at < 3600000) return;
-    chrome.storage.local.set({healed:{v:now,at:Date.now()}}).then(() => chrome.runtime.reload());
+  const heal = from => chrome.storage.local.get({healed:null}).then(r => {
+    const h = r.healed && r.healed.v === now && Date.now() - r.healed.at < 3600000 ? r.healed : null, n = h ? h.n || 1 : 0;
+    if (h && (n >= 3 || Date.now() - (h.last || h.at) < 3000)) return;
+    chrome.storage.local.set({healed:{v:now,at:h ? h.at : Date.now(),last:Date.now(),n:n + 1,from}}).then(() => chrome.runtime.reload());
   }).catch(() => {});
   try { chrome.runtime.sendMessage({type:'version'}, r => {
     const lost = chrome.runtime.lastError?.message || '';
-    if (r ? r.v ? r.v !== now : r.reason === 'unknown request' : /port closed before a response/i.test(lost)) heal();
+    if (r ? r.v ? r.v !== now : r.reason === 'unknown request' : /port closed before a response/i.test(lost)) heal(r && r.v || '4');
     else if (r && r.v === now) chrome.storage.local.remove?.('healed');
   }); } catch (_) {}
 })();

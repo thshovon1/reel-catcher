@@ -64,8 +64,23 @@
   }
 
   root.ClipDB = {
-    fitKey: /^fit:(?:tg|h264aac|b[0-9]{1,9}-(?:balanced|detail|compact)-[01]):[\w-]{2,60}$/,
-    allMeta: () => tx('meta', 'readonly', m => m.getAll()).then(a => a || []),
+    fitKey: /^fit:(?:tg|h264aac|h264full|b[0-9]{1,9}-(?:balanced|detail|compact)-[01]):[\w-]{2,60}$/,
+    // gentle: in portions inside one transaction (so still one consistent picture), for housekeeping. It takes a fifth longer, but the
+    // panel's saved first screen can be read in between; with 10,000 clips one big read keeps it waiting for up to half a second.
+    allMeta: gentle => tx('meta', 'readonly', m => {
+      if (gentle !== true) return m.getAll();
+      const out = [], N = 500, more = after => { m.getAll(after === null ? null : IDBKeyRange.lowerBound(after, true), N).onsuccess = e => {
+        const a = e.target.result, last = a.length === N ? a[N - 1]?.id : null; for (const c of a) out.push(c);
+        if (a.length < N) return;
+        if (typeof last === 'string' && (after === null || last > after)) more(last); else { out.length = 0; m.getAll().onsuccess = r => { for (const c of r.target.result) out.push(c); }; }
+      }; };
+      more(null); return { result: out };
+    }).then(a => a || []),
+    // the n records with the highest ids, newest ids first; reads nothing else
+    newest: n => open().then(d => new Promise((res, rej) => {
+      const out = [], rq = d.transaction('meta').objectStore('meta').openCursor(null, 'prev');
+      rq.onsuccess = () => { const c = rq.result; if (!c || out.length >= n) return res(out); out.push(c.value); c.continue(); }; rq.onerror = () => rej(rq.error);
+    })),
     getMeta: id => tx('meta', 'readonly', m => m.get(id)),
     getMany: ids => open().then(d => new Promise((res, rej) => {
       const t = d.transaction('meta'), s = t.objectStore('meta'), out = []; ids.forEach((id, k) => { s.get(id).onsuccess = e => { out[k] = e.target.result; }; });

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-require('../extension/montage.js');
+require(require('node:path').resolve(process.env.REEL_APP || __dirname + '/../extension', 'montage.js'));
 const { dimensions, region, peaks, seconds, compositor } = ReelMontage;
 assert.deepEqual(dimensions(1920,1080,1280),[1280,720]);
 assert.deepEqual(dimensions(721,1281,1280),[720,1280]);

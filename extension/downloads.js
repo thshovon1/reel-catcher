@@ -1,19 +1,18 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const selected = new Set();
-const size = bytes => (bytes/1e6).toFixed(2)+' MB';
 let matches;
-const audioMode = () => $('profile').value === 'audio', F = RCFormats, NAME = { mp4: 'MP4', gif: 'GIF', other: 'picture' };
+const audioMode = () => $('profile').value === 'audio', asMp4 = () => /^(compat|full|muted)$/.test($('profile').value), F = RCFormats, size = F.size;
 const formOf = v => /^image\/gif/.test(v.mime || '') ? 'gif' : /^video\//.test(v.mime || '') ? 'mp4' : 'other';
 const picked = c => (c.variants || []).find(v => v.id === c.pick) || c;
 const asFile = (c, v) => v === c ? c : Object.assign({}, c, { id: v.id, kind: v.kind, mime: v.mime, size: v.size, w: v.w || c.w, h: v.h || c.h, dur: v.dur || c.dur });
 // which files an export takes from a clip: { clip, file } or { clip, make } when that format has to be made first
 function wanted(c) {
-  const files = c.variants || [c], pick = picked(c), want = audioMode() || $('profile').value === 'compat' ? 'pick' : $('form').value, one = form => {
+  const files = c.variants || [c], pick = picked(c), want = audioMode() || asMp4() ? 'pick' : $('form').value, one = form => {
     const v = [pick, ...files.filter(v => !v.edit), ...files].find(v => formOf(v) === form); if (v) return [{ clip: c, file: v }];
     return $('missing').value === 'make' && formOf(pick) !== 'other' ? [{ clip: c, make: form }] : $('missing').value === 'other' ? [{ clip: c, file: pick }] : [];
   };
-  if (want === 'pick') { const v = (audioMode() || $('profile').value === 'compat') && formOf(pick) !== 'mp4' && files.find(v => formOf(v) === 'mp4') || pick; return [{ clip: c, file: v }]; }
+  if (want === 'pick') { const v = (audioMode() || asMp4()) && formOf(pick) !== 'mp4' && files.find(v => formOf(v) === 'mp4') || pick; return [{ clip: c, file: v }]; }
   if (want === 'all') return files.map(v => ({ clip: c, file: v }));
   if (want === 'both') { const l = one('mp4').concat(one('gif')); return l.filter((x, i) => x.make || l.findIndex(y => y.file && y.file.id === x.file.id) === i); }
   return one(want);
@@ -30,15 +29,25 @@ function update() {
   const plan = list.flatMap(wanted), make = plan.filter(p => p.make).length, skipped = list.filter(c => !wanted(c).length).length;
   $('count').textContent = list.length ? list.length+' selected · '+size(plan.reduce((a,p) => a+(p.file ? p.file.size : 0),0)) : 'No selection';
   $('plan').textContent = !list.length ? '' : [plan.length + (plan.length === 1 ? ' file' : ' files'), make && make + ' to make first', skipped && skipped + (skipped === 1 ? ' clip' : ' clips') + ' skipped'].filter(Boolean).join(' · ');
-  $('missBox').hidden = !['mp4','gif','both'].includes($('form').value); $('form').disabled = !!task || audioMode() || $('profile').value === 'compat'; $('missing').disabled = !!task;
+  $('missBox').hidden = audioMode() || asMp4() || !['mp4','gif','both'].includes($('form').value); $('form').disabled = !!task || audioMode() || asMp4(); $('missing').disabled = !!task;
   $('scan').disabled = !!task || clips.length < 2;
   $('audioHint').hidden = !audioMode();
+  $('profileHint').textContent = { compat:'Changes only what is needed and says what it did. Check the result where you upload it: no program can promise that a site takes a file.', full:'The last resort when a site still refuses the file: pictures and sound are written anew, evenly timed and turned the right way up. Slower, and slightly less sharp.', muted:'The pictures are copied without loss, the sound is left out. The clip in your library keeps its sound.' }[$('profile').value] || '';
+  look(list.length === 1 ? wanted(list[0]).find(p => p.file && formOf(p.file) === 'mp4')?.file.id : '');
   $('preview').textContent = privacy ? 'Preview hidden for privacy' : names(plan.slice(0,3)) + (plan.length > 3 ? '\n…' : '');
   $('save').textContent = plan.length > 1 ? 'Download ZIP' : 'Download';
   $('move').disabled = $('save').disabled = $('folder').disabled = !plan.length || !!task;
   $('move').disabled = !list.length || !!task;
 }
-const mimeOf = p => audioMode() ? 'audio/wav' : $('profile').value !== '0' && formOf(p.file || {}) !== 'gif' ? 'video/mp4' : p.make ? (p.make === 'gif' ? 'image/gif' : 'video/mp4') : p.file.mime;
+// one clip selected: what is really in its video, and what other programs may not like about it
+let looked = '';
+async function look(id) {
+  if (id === looked) return; looked = id; const box = $('check'); box.hidden = true; if (!id) return;
+  const m = await chrome.runtime.sendMessage({type:'look',id}).catch(() => null); if (looked !== id || !m?.ok) return;
+  const r = m.r, line = (text,cls) => { const p = document.createElement('p'); p.textContent = text; if (cls) p.className = cls; return p; };
+  box.replaceChildren(line(r.label),...r.issues.map(i => line(i.text,'bad')),...(r.issues.length ? [] : [line('Commonly accepted format. Nothing to change.','good')]),...r.notes.map(n => line(n,'note'))); box.hidden = false;
+}
+const mimeOf = p => audioMode() ? 'audio/wav' : asMp4() ? 'video/mp4' : $('profile').value !== '0' && formOf(p.file || {}) !== 'gif' ? 'video/mp4' : p.make ? (p.make === 'gif' ? 'image/gif' : 'video/mp4') : p.file.mime;
 const names = plan => { const used = new Set(); return plan.map((p,i) => clipFilename(p.file ? asFile(p.clip,p.file) : p.clip,{type:mimeOf(p)},$('pattern').value,used,i+1)).join('\n'); };
 const PAGE = 200;
 let drawn = [], limit = PAGE;
@@ -50,7 +59,7 @@ function render() {
     if (filter === 'fav' && !c.fav) return false;
     if (filter === 'large' && c.size <= 25000000) return false;
     if (filter.startsWith('#') && c.collection !== filter.slice(1)) return false;
-    return !q || [c.name,c.collection,c.tags,c.site,c.fmt].join(' ').toLowerCase().includes(q);
+    return !q || [c.name,...(c.variants || []).map(v => v.name),c.collection,c.tags,c.site,c.fmt].join(' ').toLowerCase().includes(q);
   });
   if (groups) visible.sort((a,b) => groups.get(a.id) - groups.get(b.id));
   drawn = visible.slice(0,limit);
@@ -61,8 +70,9 @@ function render() {
     row.className = 'row';
     check.type = 'checkbox'; check.checked = selected.has(c.id); check.disabled = !!task;
     check.onchange = () => { if (check.checked) selected.add(c.id); else selected.delete(c.id); update(); };
-    name.textContent = privacy ? 'Private clip' : c.name || 'Untitled';
-    meta.textContent = [(c.variants || [c]).map(v => (NAME[formOf(v)] || 'File')+' '+F.size(v.size)).join(' + '),privacy ? '' : c.site,privacy ? '' : c.collection,c.h && Math.min(c.w || c.h,c.h)+'p',c.fav && 'Favourite'].filter(Boolean).join(' · ');
+    name.dir = 'auto'; name.textContent = name.title = privacy ? 'Private clip' : c.name || 'Untitled';
+    meta.textContent = [(c.variants || [c]).map(v => F.typeName(v)+' '+F.size(v.size)).join(' + '),privacy ? '' : c.site,privacy ? '' : c.collection,c.h && Math.min(c.w || c.h,c.h)+'p',c.fav && 'Favourite'].filter(Boolean).join(' · ');
+    meta.title = meta.textContent;
     bytes.textContent = size((c.variants || [c]).reduce((n,v) => n+v.size,0));
     info.append(name,meta);
     if (matches) {
@@ -192,15 +202,21 @@ async function prepared(p, mode, signal, note) {
   const own = mb && gif ? {preset:'target',own:{mb:Math.floor(mb*98)/100}} : {};
   if (mode === 'audio') return {blob:await ClipTools.audio(asFile(p.clip,p.file),signal),comparison};
   if (p.make || mb && gif && p.file.size > mb*1e6) { id = await convert(p.clip,p.make || 'gif',own,signal,note); const m = await ClipDB.getMeta(id); if (p.file) comparison = F.size(p.file.size)+' → '+F.size(m?.size || 0); }
-  if (!gif && (mb || mode === 'compat')) {
+  if (mode === 'muted') {                          // the copy is kept with the clip, like every file made from it
+    const heard = !gif && (await chrome.runtime.sendMessage({type:'look',id}).catch(() => null))?.r;
+    if (gif) id = await convert(p.clip,'mp4',{id},signal,note); else if (!heard || heard.audio || !/mp4/.test(p.file.mime)) id = await convert(p.clip,'mp4',{id,fx:{mute:true}},signal,note);
+    const m = await ClipDB.getMeta(id); return {blob:await ClipDB.getData(id),comparison:(gif ? 'made from the GIF, which has no sound' : heard && !heard.audio ? 'had no sound already' : 'sound removed')+' · '+F.size(m?.size || 0),meta:m};
+  }
+  const compat = /^(compat|full)$/.test(mode) && mode;
+  if (compat || !gif && mb) {
     const token = crypto.randomUUID(), stop = () => chrome.runtime.sendMessage({type:'cancelFit',token}).catch(()=>{});
     signal.addEventListener('abort',stop,{once:true});
-    const r = await chrome.runtime.sendMessage({type:'get',fit:'export',id,limit:mb,compat:mode === 'compat',token}).finally(() => signal.removeEventListener('abort',stop));
+    const r = await chrome.runtime.sendMessage({type:'get',fit:'export',id,limit:mb,compat,token}).finally(() => signal.removeEventListener('abort',stop));
     signal.throwIfAborted();
     if (!r?.ref) throw new Error(r?.fitError || 'Could not prepare this file.');
     const blob = await (r.ref.store === 'work' ? ClipDB.workGet(r.ref.key) : ClipDB.getData(r.ref.key));
     if (!blob?.size || mb && blob.size > Math.floor(mb*1e6)) throw new Error('This file failed its size check.');
-    return {blob:mode === 'compat' ? new Blob([blob],{type:'video/mp4'}) : blob,comparison:r.comparison};
+    return {blob:compat ? new Blob([blob],{type:'video/mp4'}) : blob,comparison:r.comparison};
   }
   const blob = await ClipDB.getData(id);
   if (!blob?.size) throw new Error('This clip has expired. Refresh your selection and try again.');

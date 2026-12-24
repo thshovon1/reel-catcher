@@ -33,6 +33,7 @@
   };
   const isEditable = el => !!el && el.nodeType === 1 && (el.isContentEditable || el.tagName === 'TEXTAREA' ||
     (el.tagName === 'INPUT' && /^(text|search|url|email|)$/i.test(el.type || '')));
+  const deep = () => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; };
   const first = e => (e.composedPath ? e.composedPath()[0] : e.target);
   // A plain article, form or background frame only needs this starter.
   // Keep coordinates current for shortcuts. Probe overlays once per target
@@ -117,7 +118,12 @@
     if (B.fails >= 3) { if(msg.fromPopup) reply({ok:false,reason:'Reload this page to try again.'}); return; }
     if (t === 'jobs' || t === 'cancelAll' || t === 'jobProgress' || t === 'jobDone') return;   // nothing runs here yet
     const aimed = msg.fromMenu || msg.fromPopup || t === 'copyAt' || t === 'copyFrameAt' || t === 'grabLink' || t === 'toast';
-    if (!TOP && !aimed) return;                    // key presses go to every frame: an untouched embed stays asleep
+    // Key presses go to every frame. An untouched embed stays asleep, but the frame you are typing in takes the paste at once.
+    if (!TOP && t === 'paste' && msg.token && document.hasFocus() && !/^(?:IFRAME|FRAME|OBJECT|EMBED)$/.test(document.activeElement?.tagName || '') && (msg.mode === 'drop' || B.lastEditable?.isConnected || isEditable(deep()))) {
+      chrome.runtime.sendMessage({ type: 'claimPaste', token: msg.token }).then(r => { if (r?.first) { B.pending.push({ msg: { ...msg, mine: true } }); load(); } }, () => {});
+      return;
+    }
+    if (!TOP && !aimed) return;
     B.pending.push({ msg, reply });
     load();
     if (msg.fromPopup || t === 'toast') return true;

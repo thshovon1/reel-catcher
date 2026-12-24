@@ -1,0 +1,521 @@
+{
+ "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+ "browser": "159.0.8154.112",
+ "trials": 3,
+ "raw": [
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "m": {
+    "firstCardMs": 80.30000000074506,
+    "wholeLibraryMs": 1438.4000000022352,
+    "mounted": 9,
+    "nodes": 608,
+    "keystrokeMs": 12.049999998882413,
+    "keystrokeMaxMs": 15.300000000745058,
+    "clearMs": 17.900000002235174,
+    "scrollFps": 60.001348344906624,
+    "scrollP95FrameMs": 16.799999999999727,
+    "heapMB": 15.21882
+   }
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "m": {
+    "firstCardMs": 78.80000000074506,
+    "wholeLibraryMs": 1503.8999999985099,
+    "mounted": 9,
+    "nodes": 609,
+    "keystrokeMs": 11.100000001490116,
+    "keystrokeMaxMs": 16.099999997764826,
+    "clearMs": 17.300000000745058,
+    "scrollFps": 60.00539374325783,
+    "scrollP95FrameMs": 16.700000000000273,
+    "heapMB": 15.358368
+   }
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "m": {
+    "firstCardMs": 55.69999999925494,
+    "wholeLibraryMs": 1529.1000000014901,
+    "mounted": 9,
+    "nodes": 609,
+    "keystrokeMs": 9.099999999627471,
+    "keystrokeMaxMs": 13.399999998509884,
+    "clearMs": 17.899999998509884,
+    "scrollFps": 60.001348344906624,
+    "scrollP95FrameMs": 16.800000000000182,
+    "heapMB": 15.357684
+   }
+  },
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "m": {
+    "firstCardMs": 63.899999998509884,
+    "wholeLibraryMs": 1416.8999999985099,
+    "mounted": 9,
+    "nodes": 608,
+    "keystrokeMs": 13.850000001490116,
+    "keystrokeMaxMs": 16.699999999254942,
+    "clearMs": 17.5,
+    "scrollFps": 60.001348344906624,
+    "scrollP95FrameMs": 16.700000000000273,
+    "heapMB": 15.219604
+   }
+  },
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "m": {
+    "firstCardMs": 66.80000000074506,
+    "wholeLibraryMs": 1266.3999999985099,
+    "mounted": 9,
+    "nodes": 608,
+    "keystrokeMs": 13.799999998882413,
+    "keystrokeMaxMs": 17.200000002980232,
+    "clearMs": 17.800000000745058,
+    "scrollFps": 60.001348344906624,
+    "scrollP95FrameMs": 16.800000000000182,
+    "heapMB": 15.219536
+   }
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "m": {
+    "firstCardMs": 64.20000000298023,
+    "wholeLibraryMs": 1382.2000000029802,
+    "mounted": 9,
+    "nodes": 609,
+    "keystrokeMs": 13.549999997019768,
+    "keystrokeMaxMs": 16.900000002235174,
+    "clearMs": 17.599999997764826,
+    "scrollFps": 60.001348344906624,
+    "scrollP95FrameMs": 16.700000000000273,
+    "heapMB": 15.357844
+   }
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "m": {
+    "firstCardMs": 81.5,
+    "wholeLibraryMs": 2797.5,
+    "mounted": 9,
+    "nodes": 608,
+    "keystrokeMs": 10.650000000372529,
+    "keystrokeMaxMs": 13.800000000745058,
+    "clearMs": 18,
+    "scrollFps": 60.001348344906624,
+    "scrollP95FrameMs": 16.700000000000728,
+    "heapMB": 29.90504
+   }
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "m": {
+    "firstCardMs": 68.09999999776483,
+    "wholeLibraryMs": 2514.599999997765,
+    "mounted": 9,
+    "nodes": 609,
+    "keystrokeMs": 11.650000000372529,
+    "keystrokeMaxMs": 17.5,
+    "clearMs": 17.900000002235174,
+    "scrollFps": 60.005393743257805,
+    "scrollP95FrameMs": 16.700000000000273,
+    "heapMB": 30.063384
+   }
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "m": {
+    "firstCardMs": 61.899999998509884,
+    "wholeLibraryMs": 2449.5,
+    "mounted": 9,
+    "nodes": 609,
+    "keystrokeMs": 10.099999999627471,
+    "keystrokeMaxMs": 15,
+    "clearMs": 17.400000002235174,
+    "scrollFps": 60.00539374325783,
+    "scrollP95FrameMs": 16.799999999999272,
+    "heapMB": 30.063492
+   }
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "m": {
+    "firstCardMs": 64.39999999850988,
+    "wholeLibraryMs": 2614.199999999255,
+    "mounted": 9,
+    "nodes": 608,
+    "keystrokeMs": 12.049999998882413,
+    "keystrokeMaxMs": 15.100000001490116,
+    "clearMs": 17.800000000745058,
+    "scrollFps": 60.00539374325783,
+    "scrollP95FrameMs": 16.700000000000728,
+    "heapMB": 29.810792
+   }
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "m": {
+    "firstCardMs": 70.69999999925494,
+    "wholeLibraryMs": 3043.099999997765,
+    "mounted": 9,
+    "nodes": 608,
+    "keystrokeMs": 8.950000001117587,
+    "keystrokeMaxMs": 14,
+    "clearMs": 18.199999999254942,
+    "scrollFps": 60.001348344906624,
+    "scrollP95FrameMs": 16.700000000000728,
+    "heapMB": 29.809416
+   }
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "m": {
+    "firstCardMs": 74.69999999925494,
+    "wholeLibraryMs": 2885.599999997765,
+    "mounted": 9,
+    "nodes": 609,
+    "keystrokeMs": 14.5,
+    "keystrokeMaxMs": 21.399999998509884,
+    "clearMs": 17.699999999254942,
+    "scrollFps": 60.00134834490664,
+    "scrollP95FrameMs": 16.700000000000728,
+    "heapMB": 30.063616
+   }
+  }
+ ],
+ "summary": [
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "metric": "clearMs",
+   "median": 17.8,
+   "p95": 17.9,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "metric": "firstCardMs",
+   "median": 66.8,
+   "p95": 80.3,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "metric": "heapMB",
+   "median": 15.22,
+   "p95": 15.22,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "metric": "keystrokeMaxMs",
+   "median": 16.7,
+   "p95": 17.2,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "metric": "keystrokeMs",
+   "median": 13.8,
+   "p95": 13.85,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "metric": "mounted",
+   "median": 9,
+   "p95": 9,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "metric": "nodes",
+   "median": 608,
+   "p95": 608,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "metric": "scrollFps",
+   "median": 60.0,
+   "p95": 60.0,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "metric": "scrollP95FrameMs",
+   "median": 16.8,
+   "p95": 16.8,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 25000,
+   "metric": "wholeLibraryMs",
+   "median": 1416.9,
+   "p95": 1438.4,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "metric": "clearMs",
+   "median": 18,
+   "p95": 18.2,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "metric": "firstCardMs",
+   "median": 70.7,
+   "p95": 81.5,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "metric": "heapMB",
+   "median": 29.81,
+   "p95": 29.91,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "metric": "keystrokeMaxMs",
+   "median": 14,
+   "p95": 15.1,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "metric": "keystrokeMs",
+   "median": 10.65,
+   "p95": 12.05,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "metric": "mounted",
+   "median": 9,
+   "p95": 9,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "metric": "nodes",
+   "median": 608,
+   "p95": 608,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "metric": "scrollFps",
+   "median": 60.0,
+   "p95": 60.01,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "metric": "scrollP95FrameMs",
+   "median": 16.7,
+   "p95": 16.7,
+   "samples": 3
+  },
+  {
+   "build": "5.0.0",
+   "n": 50000,
+   "metric": "wholeLibraryMs",
+   "median": 2797.5,
+   "p95": 3043.1,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "metric": "clearMs",
+   "median": 17.6,
+   "p95": 17.9,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "metric": "firstCardMs",
+   "median": 64.2,
+   "p95": 78.8,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "metric": "heapMB",
+   "median": 15.36,
+   "p95": 15.36,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "metric": "keystrokeMaxMs",
+   "median": 16.1,
+   "p95": 16.9,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "metric": "keystrokeMs",
+   "median": 11.1,
+   "p95": 13.55,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "metric": "mounted",
+   "median": 9,
+   "p95": 9,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "metric": "nodes",
+   "median": 609,
+   "p95": 609,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "metric": "scrollFps",
+   "median": 60.0,
+   "p95": 60.01,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "metric": "scrollP95FrameMs",
+   "median": 16.7,
+   "p95": 16.8,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 25000,
+   "metric": "wholeLibraryMs",
+   "median": 1503.9,
+   "p95": 1529.1,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "metric": "clearMs",
+   "median": 17.7,
+   "p95": 17.9,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "metric": "firstCardMs",
+   "median": 68.1,
+   "p95": 74.7,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "metric": "heapMB",
+   "median": 30.06,
+   "p95": 30.06,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "metric": "keystrokeMaxMs",
+   "median": 17.5,
+   "p95": 21.4,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "metric": "keystrokeMs",
+   "median": 11.65,
+   "p95": 14.5,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "metric": "mounted",
+   "median": 9,
+   "p95": 9,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "metric": "nodes",
+   "median": 609,
+   "p95": 609,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "metric": "scrollFps",
+   "median": 60.01,
+   "p95": 60.01,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "metric": "scrollP95FrameMs",
+   "median": 16.7,
+   "p95": 16.8,
+   "samples": 3
+  },
+  {
+   "build": "5.0.1",
+   "n": 50000,
+   "metric": "wholeLibraryMs",
+   "median": 2514.6,
+   "p95": 2885.6,
+   "samples": 3
+  }
+ ]
+}

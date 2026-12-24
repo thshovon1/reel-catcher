@@ -1,6 +1,6 @@
 // Run node tests/dock.cjs from the project root. Isolated-world DOM test doubles.
 const assert = require('node:assert/strict');
-const file = require('node:path').resolve(__dirname,'../extension/dock.js');
+const file = require('node:path').resolve(process.env.REEL_APP || __dirname + '/../extension', 'dock.js');
 class ElementStub {
   constructor() {
     this.children = []; this.style = {}; this.events = {};

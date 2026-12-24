@@ -21,7 +21,7 @@ body:
     id: version
     attributes:
       label: Reel Catcher version
-      placeholder: 5.0.0
+      placeholder: 5.0.1
     validations:
       required: true
   - type: input
