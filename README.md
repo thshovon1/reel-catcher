@@ -1,5 +1,3 @@
-# Reel Catcher 4.0.0 alpha 1
+# Reel Catcher archive
 
-An earlier test build, kept for reference. Load the `extension/` folder with **Load unpacked**.
-
-For everyday use, get the [latest release](https://github.com/thshovon1/reel-catcher/releases/latest).
+Earlier versions, one commit each. `releases/` holds their original packages and notes. The **Publish releases** workflow on `main` reads it.
