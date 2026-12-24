@@ -8,6 +8,8 @@ Written by `tests/velocity/bench_report.py` from the raw samples in [`data/`](da
 
 **With 10 trials or fewer the 95th percentile is the largest value.**
 
+The [engineering report](engineering-report.html) has charts and pictures: download it and open it in a browser.
+
 The other reports: [GIF maker](GIF-ENGINE-REPORT.md) · [memory](MEMORY-PROFILE.md) · [media files](MEDIA-COMPATIBILITY.md) · [known limitations](KNOWN-LIMITATIONS.md) · [**where 5.0.1 is worse**](#where-501-is-worse)
 
 ## GIF

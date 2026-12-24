@@ -28,8 +28,7 @@ They also need `pip install numpy pillow`. [`docs/benchmarks/`](benchmarks/READM
 
 ## On Windows
 
-[`windows/`](../windows) builds a kit that checks the extension in Chrome, Edge or Opera with an empty profile. Each release
-has it as a ready ZIP file.
+[`windows/`](../windows) has a check that tests the extension in Chrome, Edge or Opera with an empty profile.
 
 ## Setting up
 
