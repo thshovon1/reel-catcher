@@ -1,0 +1,3 @@
+lib.js and proc.js contain Mediabunny, Copyright its contributors, under the Mozilla Public License 2.0
+(https://www.mozilla.org/MPL/2.0/). Its source is available at https://github.com/Vanilagy/mediabunny.
+Reel Catcher uses it unmodified, bundled and minified, to read and write media files on your computer.

@@ -29,11 +29,27 @@
 <section data-sec="appearance">
   <h2>Colours</h2>
   <div class="set"><label class="lab" for="theme">Theme</label>
-    <select id="theme"><option value="system">Match system</option><option value="midnight">Obsidian</option><option value="night">Midnight</option><option value="graphite">Graphite</option><option value="aurora">Aurora</option><option value="frost">Porcelain</option><option value="oled">OLED Black</option><option value="original">Original</option></select>
+    <select id="theme"><option value="system">Match system</option><option value="velocity">Velocity</option><option value="midnight">Obsidian</option><option value="night">Midnight</option><option value="graphite">Graphite</option><option value="aurora">Aurora</option><option value="frost">Porcelain</option><option value="oled">OLED Black</option><option value="original">Original</option></select>
     <div class="tip">Applies to the popup, panel, editor and settings.</div></div>
   <div class="set"><label class="lab" for="accent">Accent colour</label>
     <div class="inline"><input id="accent" type="color"><button id="clearAccent">Use theme colour</button></div>
     <div class="tip">Your custom colour follows you across themes.</div></div>
+  <div class="set"><label class="lab" for="hoverPreview">Preview on hover</label>
+    <label class="switch"><input type="checkbox" id="hoverPreview"><span></span></label>
+    <div class="tip">Plays a clip silently after a short pause on its thumbnail. Always off with reduced motion.</div></div>
+</section>
+<section data-sec="paste">
+  <h2>Format when pasting</h2>
+  <div class="set"><label class="lab" for="pasteForm">Paste clips as</label>
+    <select id="pasteForm"><option value="original">The chosen file</option><option value="mp4">MP4</option><option value="muted">MP4 without sound</option><option value="loop">Silent MP4 loop</option><option value="gif">Animated GIF</option></select>
+    <div class="tip">A missing format is made first and kept with the clip. The picker can still paste any format once.</div></div>
+  <div class="set wide"><span class="lab" id="siteLab">Per site</span>
+    <div class="sites" id="sites" role="group" aria-labelledby="siteLab"></div>
+    <div class="inline"><input class="txt" id="siteNew" aria-label="Add a site" placeholder="Add a site, e.g. chat.example.com" spellcheck="false"><button id="siteAdd">Add</button></div>
+    <div class="tip">The limit is yours to set: sites change theirs, and some accounts allow more. Empty means no limit. Files above it are made smaller, or stopped if that is not possible.</div></div>
+  <div class="set"><label class="lab" for="pasteConfirm">Ask before converting</label>
+    <label class="switch"><input type="checkbox" id="pasteConfirm"><span></span></label>
+    <div class="tip">Shows the original size, the limit, the expected size and what happens to the sound. Then choose Optimize &amp; Paste, Original or Cancel.</div></div>
 </section>
 <section data-sec="paste">
   <h2>Facebook &amp; Messenger</h2>
@@ -80,6 +96,13 @@
   <div class="set"><label class="lab" for="afterPaste">After pasting a clip</label>
     <select id="afterPaste"><option value="keep">Keep (normal timer)</option><option value="10">Delete 10 min later</option><option value="60">Delete 1 hour later</option><option value="now">Delete right away</option></select>
     <div class="tip">A little later gives you time to paste it again if sending failed. Favourites and kept clips always stay.</div></div>
+  <div class="set"><label class="lab" for="trashKeep">Keep deleted clips for</label>
+    <select id="trashKeep"><option value="0">Undo only (about 35 s)</option><option value="60">1 hour</option><option value="1440">1 day</option><option value="4320">3 days</option><option value="10080">7 days</option></select>
+    <div class="tip">Deleted clips wait in Recently Deleted. “Delete everything” and private windows always delete for good.</div></div>
+  <div class="set"><label class="lab" for="convHistory">Keep a conversion history</label>
+    <label class="switch"><input type="checkbox" id="convHistory"><span></span></label>
+    <div class="tip">The last 200 conversions: format, sizes, time and result. Stays on this device; never for private windows.</div></div>
+  <div class="set"><span class="lab">Library manager</span><button id="openManager">Open</button><div class="tip">Collections, duplicates, Recently Deleted, storage and history.</div></div>
 </section>
 
 <section data-sec="paste">
@@ -92,6 +115,21 @@
     <div class="tip">A system notification, with a button to send the clip to the chat you pasted into last. With “Blur thumbnails” or “Don't keep names” on, and in private windows, it doesn't show the clip's name.</div></div>
 </section>
 
+<section data-sec="capture">
+  <h2>Formats</h2>
+  <div class="set"><label class="lab" for="defForm">Default capture</label>
+    <select id="defForm"><option value="auto">Automatic (as before 5.0)</option><option value="mp4">MP4</option><option value="gif">GIF</option><option value="both">Both</option></select>
+    <div class="tip">Used by Alt+C and single buttons. The MP4 and GIF buttons always save exactly that format and never change this setting.</div></div>
+  <div class="set wide"><label class="lab" for="siteForms">Default per site (site, then auto, mp4, gif or both)</label>
+    <textarea id="siteForms" class="ctl" rows="3" spellcheck="false" placeholder="x.com gif"></textarea>
+    <div class="tip">One site per line. A button you press always wins over this list.</div></div>
+  <div class="set"><label class="lab" for="keepSource">Keep the video a GIF was made from</label>
+    <label class="switch"><input type="checkbox" id="keepSource"><span></span></label>
+    <div class="tip">Makes the MP4 available at once, without downloading again.</div></div>
+  <div class="set"><label class="lab" for="keepSourceMB">Only if it is smaller than</label>
+    <div class="inline"><input id="keepSourceMB" class="num" type="number" min="5" max="500" step="5">MB</div>
+    <div class="tip">Larger sources are dropped after the GIF is ready.</div></div>
+</section>
 <section data-sec="capture">
   <h2>Copying</h2>
   <div class="set"><label class="lab" for="onFail">If instant copy fails</label>
@@ -109,13 +147,28 @@
 </section>
 
 <section data-sec="gifs">
+  <h2>GIF preset</h2>
+  <div class="set"><label class="lab" for="gifPreset">Preset</label>
+    <select id="gifPreset"><option value="">As set before 5.0</option><option value="lightning">Lightning</option><option value="balanced">Balanced</option><option value="high">High quality</option><option value="ultra">Ultra</option><option value="target">Target size</option><option value="custom">Custom</option></select>
+    <div class="tip"><span id="presetInfo"></span></div></div>
+  <div class="set"><label class="lab" for="gifTargetMB">Target size</label>
+    <div class="inline"><input id="gifTargetMB" class="num" type="number" min="0.5" max="100" step="0.5">MB</div>
+    <div class="tip">The picture and frame rate step down until the GIF fits.</div></div>
+  <div class="set wide" id="customGif"><span class="lab">Custom GIF</span>
+    <div class="row"><label>Width <input class="num" id="cgSide" type="number" min="80" max="1280"></label><label>Frames per second <input class="num" id="cgFps" type="number" min="1" max="50"></label><label>Colours <input class="num" id="cgColors" type="number" min="8" max="255"></label><label>Dithering % <input class="num" id="cgDither" type="number" min="0" max="100" step="10"></label></div>
+    <div class="tip">Width is for a 16:9 picture; other shapes get the same area. Dithering smooths gradients and adds a little size.</div></div>
+  <div class="set"><label class="lab" for="gifLoop">Repeat</label>
+    <div class="inline"><input id="gifLoop" class="num" type="number" min="0" max="1000" step="1">times</div>
+    <div class="tip">0 repeats forever.</div></div>
+</section>
+<section data-sec="gifs">
   <h2>GIFs</h2>
   <div class="set"><label class="lab" for="gifFmt">GIFs are saved as</label>
     <select id="gifFmt"><option value="gif">Animated .gif</option><option value="mp4">MP4 loop (full HD, sound)</option></select>
     <div class="tip">An MP4 loop keeps the full quality and sound; some chats show it as a video rather than a GIF.</div></div>
   <div class="set"><label class="lab" for="gifQ">GIF quality</label>
     <select id="gifQ"><option value="std">Chat size (≤15 MB)</option><option value="high">High (≤30 MB)</option><option value="max">Max (≤60 MB)</option></select>
-    <div class="tip">Chat size ≈ 540p, High ≈ 720p, Max ≈ 1080p. Bigger GIFs can be refused by chat apps (Discord ~10 MB, X 15 MB).</div></div>
+    <div class="tip">Chat size ≈ 540p, High ≈ 720p, Max ≈ 1080p. Used while the preset is “As set before 5.0”.</div></div>
   <div class="set"><label class="lab" for="tgMode">Optimize for Telegram</label>
     <label class="switch"><input type="checkbox" id="tgMode"><span></span></label>
     <div class="tip">Every GIF is made as a .gif under 10 MB — the size every Telegram app shows as a GIF. The two settings above are then not used.</div></div>
@@ -135,7 +188,17 @@
 </section>
 
 <section data-sec="capture">
-  <h2>Copy button</h2>
+  <h2>Buttons on videos</h2>
+  <div class="set"><label class="lab" for="ctrlStyle">Style</label>
+    <select id="ctrlStyle"><option value="dual">Dual: MP4 and GIF</option><option value="compact">Compact</option><option value="adaptive">Adaptive</option><option value="classic">Classic (4.0)</option></select>
+    <div class="tip">Dual shows both formats. Compact is one button that opens. Adaptive picks by the size of the player.</div></div>
+  <div class="set"><label class="lab" for="btnOpacity">Opacity</label>
+    <div class="inline"><input id="btnOpacity" class="num" type="number" min="30" max="100" step="5">%</div>
+    <div class="tip">The buttons are fully visible while you point at them.</div></div>
+  <div class="set"><label class="lab" for="btnAvoid">Stay clear of the player’s own buttons</label>
+    <label class="switch"><input type="checkbox" id="btnAvoid"><span></span></label>
+    <div class="tip">Moves the buttons if they would cover a control.</div></div>
+  <div class="set"><span class="lab">Positions set by dragging</span><button id="resetSites">Reset all sites</button><div class="tip" id="siteCount">Each site remembers its own place.</div></div>
   <div class="set"><label class="lab" for="btnPos">Position on videos</label>
     <select id="btnPos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="tc">Top center</option>
       <option value="bl">Bottom left</option><option value="br">Bottom right</option><option value="c">Center</option><option value="custom">Custom (drag the button)</option></select>
@@ -162,10 +225,31 @@
   <h2>Keyboard shortcuts</h2>
   <div class="set wide"><span class="lab">Set by your browser</span>
     <div class="keys" id="keys"></div>
-    <div class="tip">Alt+G (clip picker) and the picker's keys work on every page and can't be changed. The others can be changed on your browser's shortcuts page.</div>
+    <div class="tip">These work everywhere. Change them, or give the MP4 and GIF commands a key, on your browser's shortcuts page.</div>
     <div><button id="kbBtn">Change shortcuts…</button></div></div>
 </section>
+<section data-sec="shortcuts">
+  <h2>Keys inside web pages</h2>
+  <div class="set wide"><span class="lab" id="fkLab">Extra keys</span>
+    <div class="fkeys" id="formKeys" role="group" aria-labelledby="fkLab"></div>
+    <div class="tip">Press a button, then the new key with Alt. Esc cancels, Backspace removes the key. A key that already does something is only changed after you agree.</div></div>
+</section>
 
+<section data-sec="system">
+  <h2>Performance</h2>
+  <div class="set"><label class="lab" for="workMode">Conversions</label>
+    <select id="workMode"><option value="eco">Eco: one at a time</option><option value="balanced">Balanced</option><option value="performance">Performance</option></select>
+    <div class="tip">How many conversions run together. Performance uses more memory and power. <output id="lanes"></output></div></div>
+  <div class="set"><label class="lab" for="dlGlobal">Downloads at once</label>
+    <div class="inline"><input id="dlGlobal" class="num" type="number" min="1" max="8" step="1"></div>
+    <div class="tip"></div></div>
+  <div class="set"><label class="lab" for="dlHost">Downloads at once per site</label>
+    <div class="inline"><input id="dlHost" class="num" type="number" min="1" max="6" step="1"></div>
+    <div class="tip"></div></div>
+  <div class="set"><label class="lab" for="dlRetries">Retries after a lost connection</label>
+    <div class="inline"><input id="dlRetries" class="num" type="number" min="0" max="8" step="1"></div>
+    <div class="tip">A download continues where it stopped only if the site proves the file is unchanged. Otherwise it starts again.</div></div>
+</section>
 <section data-sec="system">
   <h2>Updates</h2>
   <div class="set wide"><label class="lab" for="updateUrl">Update address (optional)</label>
@@ -176,11 +260,13 @@
 <section data-sec="system">
   <h2>Backup and reset</h2>
   <div class="set wide"><span class="lab">These settings</span>
-    <div class="row"><button id="exp">Save settings to a file</button><button id="imp">Load settings from a file…</button><input type="file" id="file" accept=".json,application/json" hidden><button id="reset" class="warn">Reset to defaults</button></div>
+    <div class="row"><button id="exp">Save settings to a file</button><button id="imp">Load settings from a file…</button><input type="file" id="file" accept=".json,application/json" hidden><button id="undoImp" hidden>Undo last restore</button><button id="reset" class="warn">Reset to defaults</button></div>
     <div class="tip">Only settings — your clips are not touched. To back up clips, use Clip packs in the popup.</div></div>
 </section>
 </main></div>
+<dialog id="impBox" aria-labelledby="impTitle"><h2 id="impTitle">Restore settings</h2><p id="impInfo"></p><div id="impList" class="diff"></div><div class="row"><button id="impGo">Restore</button><button id="impNo">Cancel</button></div></dialog>
 <div id="snack" role="status"></div>
+<script src="formats.js"></script>
 <script src="idb.js"></script>
 <script src="options.js"></script>
 </body></html>

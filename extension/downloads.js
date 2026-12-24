@@ -3,7 +3,21 @@ const $ = id => document.getElementById(id);
 const selected = new Set();
 const size = bytes => (bytes/1e6).toFixed(2)+' MB';
 let matches;
-const audioMode = () => $('profile').value === 'audio';
+const audioMode = () => $('profile').value === 'audio', F = RCFormats, NAME = { mp4: 'MP4', gif: 'GIF', other: 'picture' };
+const formOf = v => /^image\/gif/.test(v.mime || '') ? 'gif' : /^video\//.test(v.mime || '') ? 'mp4' : 'other';
+const picked = c => (c.variants || []).find(v => v.id === c.pick) || c;
+const asFile = (c, v) => v === c ? c : Object.assign({}, c, { id: v.id, kind: v.kind, mime: v.mime, size: v.size, w: v.w || c.w, h: v.h || c.h, dur: v.dur || c.dur });
+// which files an export takes from a clip: { clip, file } or { clip, make } when that format has to be made first
+function wanted(c) {
+  const files = c.variants || [c], pick = picked(c), want = audioMode() || $('profile').value === 'compat' ? 'pick' : $('form').value, one = form => {
+    const v = [pick, ...files.filter(v => !v.edit), ...files].find(v => formOf(v) === form); if (v) return [{ clip: c, file: v }];
+    return $('missing').value === 'make' && formOf(pick) !== 'other' ? [{ clip: c, make: form }] : $('missing').value === 'other' ? [{ clip: c, file: pick }] : [];
+  };
+  if (want === 'pick') { const v = (audioMode() || $('profile').value === 'compat') && formOf(pick) !== 'mp4' && files.find(v => formOf(v) === 'mp4') || pick; return [{ clip: c, file: v }]; }
+  if (want === 'all') return files.map(v => ({ clip: c, file: v }));
+  if (want === 'both') { const l = one('mp4').concat(one('gif')); return l.filter((x, i) => x.make || l.findIndex(y => y.file && y.file.id === x.file.id) === i); }
+  return one(want);
+}
 let clips = [], visible = [], privacy = true, task, refreshId = 0;
 const selection = () => clips.filter(c => selected.has(c.id));
 
@@ -13,13 +27,21 @@ function update() {
   $('all').checked = n > 0 && n === visible.length;
   $('all').indeterminate = n > 0 && n < visible.length;
   $('total').textContent = visible.length+' visible';
-  $('count').textContent = list.length ? list.length+' selected · '+size(list.reduce((a,c) => a+c.size,0)) : 'No selection';
+  const plan = list.flatMap(wanted), make = plan.filter(p => p.make).length, skipped = list.filter(c => !wanted(c).length).length;
+  $('count').textContent = list.length ? list.length+' selected · '+size(plan.reduce((a,p) => a+(p.file ? p.file.size : 0),0)) : 'No selection';
+  $('plan').textContent = !list.length ? '' : [plan.length + (plan.length === 1 ? ' file' : ' files'), make && make + ' to make first', skipped && skipped + (skipped === 1 ? ' clip' : ' clips') + ' skipped'].filter(Boolean).join(' · ');
+  $('missBox').hidden = !['mp4','gif','both'].includes($('form').value); $('form').disabled = !!task || audioMode() || $('profile').value === 'compat'; $('missing').disabled = !!task;
   $('scan').disabled = !!task || clips.length < 2;
   $('audioHint').hidden = !audioMode();
-  $('preview').textContent = privacy ? 'Preview hidden for privacy' : list.length ? clipFilename(list[0],audioMode() ? {type:'audio/wav'} : null,$('pattern').value) : '';
-  $('save').textContent = list.length > 1 ? 'Download ZIP' : 'Download';
-  $('move').disabled = $('save').disabled = $('folder').disabled = !list.length || !!task;
+  $('preview').textContent = privacy ? 'Preview hidden for privacy' : names(plan.slice(0,3)) + (plan.length > 3 ? '\n…' : '');
+  $('save').textContent = plan.length > 1 ? 'Download ZIP' : 'Download';
+  $('move').disabled = $('save').disabled = $('folder').disabled = !plan.length || !!task;
+  $('move').disabled = !list.length || !!task;
 }
+const mimeOf = p => audioMode() ? 'audio/wav' : $('profile').value !== '0' && formOf(p.file || {}) !== 'gif' ? 'video/mp4' : p.make ? (p.make === 'gif' ? 'image/gif' : 'video/mp4') : p.file.mime;
+const names = plan => { const used = new Set(); return plan.map((p,i) => clipFilename(p.file ? asFile(p.clip,p.file) : p.clip,{type:mimeOf(p)},$('pattern').value,used,i+1)).join('\n'); };
+const PAGE = 200;
+let drawn = [], limit = PAGE;
 function render() {
   const q = $('q').value.trim().toLowerCase(), filter = $('filter').value;
   const groups = matches?.[filter];
@@ -31,7 +53,8 @@ function render() {
     return !q || [c.name,c.collection,c.tags,c.site,c.fmt].join(' ').toLowerCase().includes(q);
   });
   if (groups) visible.sort((a,b) => groups.get(a.id) - groups.get(b.id));
-  const nodes = visible.map(c => {
+  drawn = visible.slice(0,limit);
+  const nodes = drawn.map(c => {
     const row = document.createElement('label'), check = document.createElement('input');
     const info = document.createElement('div'), name = document.createElement('strong');
     const meta = document.createElement('small'), bytes = document.createElement('span');
@@ -39,8 +62,8 @@ function render() {
     check.type = 'checkbox'; check.checked = selected.has(c.id); check.disabled = !!task;
     check.onchange = () => { if (check.checked) selected.add(c.id); else selected.delete(c.id); update(); };
     name.textContent = privacy ? 'Private clip' : c.name || 'Untitled';
-    meta.textContent = [privacy ? '' : c.site,privacy ? '' : c.collection,c.mime,c.h && c.h+'p',c.fav && 'Favourite'].filter(Boolean).join(' · ');
-    bytes.textContent = size(c.size);
+    meta.textContent = [(c.variants || [c]).map(v => (NAME[formOf(v)] || 'File')+' '+F.size(v.size)).join(' + '),privacy ? '' : c.site,privacy ? '' : c.collection,c.h && Math.min(c.w || c.h,c.h)+'p',c.fav && 'Favourite'].filter(Boolean).join(' · ');
+    bytes.textContent = size((c.variants || [c]).reduce((n,v) => n+v.size,0));
     info.append(name,meta);
     if (matches) {
       const labels = [];
@@ -57,8 +80,11 @@ function render() {
     return row;
   });
   $('clips').replaceChildren(...(nodes.length ? nodes : ['No matching clips.']));
+  if (visible.length > drawn.length) { const more = document.createElement('div'); more.id = 'more'; more.textContent = 'Showing '+drawn.length+' of '+visible.length; $('clips').append(more); near.observe(more); }
   update();
 }
+// long lists are added as you reach the end
+const near = new IntersectionObserver(l => { if (l.some(e => e.isIntersecting)) { near.disconnect(); limit += PAGE; render(); } }, {rootMargin:'600px'});
 async function refresh() {
   const id = ++refreshId;
   const incog = (await chrome.windows.getCurrent()).incognito;
@@ -121,12 +147,13 @@ $('scan').onclick = async () => {
     render();
   }
 };
-$('profile').onchange = update;
+$('profile').onchange = $('form').onchange = $('missing').onchange = update;
+document.querySelector('.tokens').onclick = e => { const t = e.target.dataset?.token, i = $('pattern'); if (!t) return; const at = i.selectionStart ?? i.value.length; i.setRangeText(t,at,i.selectionEnd ?? at,'end'); i.dispatchEvent(new Event('input')); i.focus(); };
 $('all').onchange = () => {
   for (const c of visible) if ($('all').checked) selected.add(c.id); else selected.delete(c.id);
   render();
 };
-$('filter').onchange = $('q').oninput = render;
+$('filter').onchange = $('q').oninput = () => { limit = PAGE; render(); };
 $('pattern').oninput = () => { $('pattern').dataset.dirty = '1'; update(); };
 $('apply').onclick = async () => {
   await chrome.storage.local.set({downloadPattern:$('pattern').value.trim() || DEFAULT_PATTERN});
@@ -142,99 +169,107 @@ $('move').onclick = async () => {
   $('status').textContent = name ? 'Collection updated.' : 'Removed from collection.';
   await refresh();
 };
-// Use the same verified, cached output as Smart Paste. Keep originals in the library.
-function exportReader(limit,signal) {
-  if (audioMode()) return clip => {
-    $('status').textContent = 'Extracting audio locally…';
-    return ClipTools.audio(clip,signal);
-  };
-  if (!limit) return undefined;
-  const token = crypto.randomUUID();
-  signal.addEventListener('abort', () => chrome.runtime.sendMessage({type:'cancelFit',token}).catch(()=>{}), {once:true});
-  let index = 0;
-  return async clip => {
-    $('status').textContent = 'Checking file '+(++index)+' · '+limit+' MB limit';
-    const result = await chrome.runtime.sendMessage({type:'get',fit:'export',id:clip.id,limit,token});
-    signal.throwIfAborted();
-    if (!result?.ref) throw new Error(result?.fitError || 'Could not prepare file.');
-    if (result.comparison) {
-      const note = document.createElement('li');
-      note.textContent = 'File ' + index + ' · ' + result.comparison;
-      $('comparisons').append(note);
-    }
-    const {store,key} = result.ref;
-    const blob = await (store === 'work' ? ClipDB.workGet(key) : ClipDB.getData(key));
-    if (!blob?.size || blob.size > Math.floor(limit*1e6)) throw new Error('File failed size verification.');
-    return blob;
-  };
+// ---- making files. Everything is prepared first; one failing file never spoils the others. ----
+function convert(clip, form, extra, signal, note) {
+  const job = 'd-'+crypto.randomUUID().slice(0,12);
+  return new Promise((ok,no) => {
+    const end = (fn,v) => { chrome.runtime.onMessage.removeListener(hear); signal.removeEventListener('abort',stop); fn(v); };
+    const stop = () => { chrome.runtime.sendMessage({type:'abort',job}).catch(()=>{}); end(no,signal.reason); };
+    const hear = m => {
+      if (m?.job !== job) return;
+      if (m.type === 'gifJob') note(m.p || 0);
+      if (m.type === 'gifJobDone') m.ok ? end(ok,m.id) : end(no,new Error(m.reason || 'conversion failed'));
+    };
+    chrome.runtime.onMessage.addListener(hear); signal.addEventListener('abort',stop,{once:true});
+    chrome.runtime.sendMessage(Object.assign({type:'variant',job,id:picked(clip).id,form,quiet:true},extra)).then(r => {
+      if (!r?.ok) end(no,new Error(r?.reason || 'conversion failed')); else if (r.existing) end(ok,r.existing);
+    },e => end(no,e));
+  });
 }
-async function writeFolder(dir,clips,load,signal,progress) {
-  const total = clips.reduce((sum,c) => sum + c.size,0);
-  let done = 0, written = 0;
-  for (const clip of clips) {
-    const {name,blob} = await load(clip);
-    const handle = await dir.getFileHandle(name,{create:true});
-    const writer = await handle.createWritable();
-    try {
-      for (let i=0; i<blob.size; i+=4194304) {
-        signal.throwIfAborted();
-        const part = blob.slice(i,i+4194304);
-        await writer.write(part);
-        written += part.size;
-        progress((done + clip.size * ((i + part.size) / blob.size)) / total,written);
-      }
-      await writer.close();
-      done += clip.size;
-    } catch (error) {
-      await writer.abort().catch(()=>{});
-      throw error;
-    }
+// Smaller and compatible copies are the same verified, cached files Smart Paste uses. Originals stay in the library.
+async function prepared(p, mode, signal, note) {
+  const mb = Number(mode) || 0; let id = p.file?.id, gif = (p.make || formOf(p.file)) === 'gif', comparison = '';
+  const own = mb && gif ? {preset:'target',own:{mb:Math.floor(mb*98)/100}} : {};
+  if (mode === 'audio') return {blob:await ClipTools.audio(asFile(p.clip,p.file),signal),comparison};
+  if (p.make || mb && gif && p.file.size > mb*1e6) { id = await convert(p.clip,p.make || 'gif',own,signal,note); const m = await ClipDB.getMeta(id); if (p.file) comparison = F.size(p.file.size)+' → '+F.size(m?.size || 0); }
+  if (!gif && (mb || mode === 'compat')) {
+    const token = crypto.randomUUID(), stop = () => chrome.runtime.sendMessage({type:'cancelFit',token}).catch(()=>{});
+    signal.addEventListener('abort',stop,{once:true});
+    const r = await chrome.runtime.sendMessage({type:'get',fit:'export',id,limit:mb,compat:mode === 'compat',token}).finally(() => signal.removeEventListener('abort',stop));
+    signal.throwIfAborted();
+    if (!r?.ref) throw new Error(r?.fitError || 'Could not prepare this file.');
+    const blob = await (r.ref.store === 'work' ? ClipDB.workGet(r.ref.key) : ClipDB.getData(r.ref.key));
+    if (!blob?.size || mb && blob.size > Math.floor(mb*1e6)) throw new Error('This file failed its size check.');
+    return {blob:mode === 'compat' ? new Blob([blob],{type:'video/mp4'}) : blob,comparison:r.comparison};
   }
+  const blob = await ClipDB.getData(id);
+  if (!blob?.size) throw new Error('This clip has expired. Refresh your selection and try again.');
+  if (mb && blob.size > Math.floor(mb*1e6)) throw new Error('This file cannot be made small enough.');
+  return {blob,comparison,meta:await ClipDB.getMeta(id)};
 }
-async function start(folder) {
+// written in pieces, then read back from the disk and compared: only then is a file called checked
+// One file at a time: written in small parts, then read back and compared. False = the saved copy differs.
+async function writeFile(dir,{name,blob},signal,progress) {
+  const handle = await dir.getFileHandle(name,{create:true}), writer = await handle.createWritable();
+  try {
+    for (let i=0; i<blob.size; i+=4194304) {
+      signal.throwIfAborted();
+      const part = blob.slice(i,i+4194304); await writer.write(part); progress((i+part.size)/blob.size*.8);
+    }
+    signal.throwIfAborted(); await writer.close();
+  } catch (error) { await writer.abort().catch(()=>{}); throw error; }
+  const same = await ClipTools.identical(await handle.getFile(),blob,signal); progress(1); return same;
+}
+let failed = [];
+function report(text, bad) { const li = document.createElement('li'); li.textContent = text; if (bad) li.className = 'bad'; $('comparisons').append(li); }
+async function start(folder, only) {
   if (task) return;
+  const plan = only || selection().flatMap(wanted), mode = $('profile').value, pattern = $('pattern').value; if (!plan.length) return;
   task = new AbortController();
-  const {signal} = task;
-  const list = selection(), pattern = $('pattern').value, limit = Number($('profile').value);
-  let startTime;
+  const {signal} = task; let startTime;
   const progress = (fraction,written) => {
-    signal.throwIfAborted();
-    $('progress').value = fraction;
+    signal.throwIfAborted(); $('progress').value = fraction;
     const speed = written / Math.max(.1,(performance.now()-startTime)/1000);
     $('status').textContent = Math.floor(fraction*100)+'% · '+size(speed)+'/s';
   };
-  $('comparisons').replaceChildren();
-  $('status').textContent = 'Preparing files…';
-  $('progress').value = 0;
+  failed = []; $('retry').hidden = true;
+  $('comparisons').replaceChildren(); $('status').textContent = 'Preparing files…'; $('progress').value = 0;
   $('cancel').hidden = $('progress').hidden = false;
   $('profile').disabled = $('all').disabled = $('pattern').disabled = true;
   render();
   try {
-    const dir = folder ? await window.showDirectoryPicker({mode:'readwrite'}) : null;
-    const used = new Set();
+    const dir = folder ? await window.showDirectoryPicker({mode:'readwrite'}) : null, used = new Set(), files = []; let saved = 0;
     if (dir) for await (const name of dir.keys()) { signal.throwIfAborted(); used.add(name.toLowerCase()); }
-    const read = exportReader(limit,signal);
-    const load = async clip => {
-      const [file] = await clipFiles([clip],pattern,signal,used,read);
+    for (const [i,p] of plan.entries()) {
       signal.throwIfAborted();
-      return file;
-    };
-    startTime = performance.now();
-    if (dir) await writeFolder(dir,list,load,signal,progress);
-    else if (list.length === 1) {
-      const {blob,name} = await load(list[0]);
-      saveBlob(blob,name);
-    } else {
-      const zip = await ZipStore.write(list,progress,load);
-      signal.throwIfAborted();
-      saveBlob(zip,'Reel-Catcher-'+new Date().toISOString().slice(0,10)+'.zip');
+      const title = privacy ? 'File '+(i+1) : p.clip.name || 'Untitled', note = v => { $('progress').value = (i+v)/plan.length; $('status').textContent = 'Preparing '+(i+1)+' of '+plan.length+(v ? ' · '+Math.round(v*100)+'%' : ''); };
+      note(0);
+      try {
+        const r = await prepared(p,mode,signal,note), info = Object.assign({},p.file ? asFile(p.clip,p.file) : p.clip,r.meta ? {w:r.meta.w,h:r.meta.h,mime:r.meta.mime} : {});
+        const file = {name:clipFilename(info,r.blob,pattern,used,i+1),blob:r.blob,p};
+        if (!dir) files.push(file);
+        else {   // saved before the next one is prepared, so finished files stay if you stop here
+          if (!await writeFile(dir,file,signal,v => { $('progress').value = (i+v)/plan.length; $('status').textContent = 'Saving '+(i+1)+' of '+plan.length+' · '+Math.round(v*100)+'%'; })) throw new Error('the saved copy does not match');
+          saved++;
+        }
+        if (r.comparison) report(title+' · '+r.comparison);
+      } catch (e) { if (signal.aborted) throw e; failed.push(p); report(title+' · '+e.message,true); }
     }
-    $('status').textContent = dir ? 'Saved to your folder.' : 'Handed to your browser for download.';
+    let text = dir && saved ? saved+(saved === 1 ? ' file' : ' files')+' saved and checked in your folder.' : '';
+    if (files.length) {
+      startTime = performance.now();
+      if (files.length === 1) { saveBlob(files[0].blob,files[0].name); text = 'Handed to your browser for download. Its download list shows when the file is complete.'; }
+      else {
+        const zip = await ZipStore.write(files,progress); signal.throwIfAborted();
+        saveBlob(zip,'Reel-Catcher-'+new Date().toISOString().slice(0,10)+'.zip'); text = 'Handed to your browser for download: a ZIP of '+files.length+' files, with checksums.';
+      }
+    }
+    $('status').textContent = [text,failed.length && failed.length+(failed.length === 1 ? ' file' : ' files')+' failed.'].filter(Boolean).join(' ');
   } catch (e) {
-    $('status').textContent = e.name === 'AbortError' ? 'Cancelled. Completed files remain in the folder.' : e.message;
+    $('status').textContent = signal.aborted || e.name === 'AbortError' ? 'Cancelled.'+(folder ? ' Completed files remain in the folder.' : '') : e.message;
   } finally {
     task = null;
-    $('cancel').hidden = $('progress').hidden = true;
+    $('cancel').hidden = $('progress').hidden = true; $('retry').hidden = !failed.length; $('retry').onclick = () => start(folder,failed.slice());
     $('profile').disabled = $('all').disabled = $('pattern').disabled = false;
     render();
   }
@@ -242,7 +277,7 @@ async function start(folder) {
 $('folder').hidden = !window.showDirectoryPicker;
 $('folder').onclick = () => start(true);
 $('save').onclick = () => start(false);
-$('cancel').onclick = () => task?.abort();
+$('cancel').onclick = () => task?.abort(new DOMException('Cancelled','AbortError'));
 chrome.storage.onChanged.addListener((changes,area) => {
   if (area !== 'local') return;
   if (changes.privacy || changes.clipKeys || changes.clipKeysPriv || changes.libRev || changes.downloadPattern) refresh();

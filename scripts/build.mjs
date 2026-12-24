@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useFitEngine } from '../build-src/fit-hook.mjs';
+import { useEngines } from '../build-src/engine-hook.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = path.join(root, 'build-src'), ext = path.join(root, 'extension');
@@ -23,6 +24,7 @@ for (const [entry, file] of BUNDLES) {
 }
 const proc = path.join(out, 'proc.js');
 writeFileSync(proc, useFitEngine(readFileSync(proc, 'utf8')));       // Smart Paste: extension/fit-engine.js does the fitting
+for (const [, file] of BUNDLES) { const p = path.join(out, file); writeFileSync(p, useEngines(file, readFileSync(p, 'utf8'))); }   // what the other engines use
 if (!check) { console.log('✓ built ' + BUNDLES.map(b => 'extension/' + b[1]).join(', ')); process.exit(0); }
 let bad = 0;
 for (const [, file] of BUNDLES) {

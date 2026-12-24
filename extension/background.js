@@ -1,6 +1,7 @@
 // Reel Catcher — background service worker
 // clip library · auto-delete · undo · shortcuts · downloads (chunked, cancellable) · conversions (offscreen) · RedGifs
-importScripts('idb.js', 'library.js', 'transfers.js', 'sharing.js');
+const BUILD = '5.0.0';
+importScripts('idb.js', 'formats.js', 'library.js', 'transfers.js', 'sharing.js', 'variants.js', 'library-ops.js');
 const DEF = self.VCP_DEFAULTS;
 const MB = 1048576, CHUNK = 8 * MB, MAX_FILE = 200 * MB;
 const TRASH_MS = 35000, EXPIRED_KEEP = 10, SOON_MS = 10 * 60000, TG_GIF_MAX = 9.6 * MB;
@@ -27,12 +28,16 @@ rgHeaders();
 function setupMenus() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: 'copyMedia', title: 'Reel Catcher: copy this video / GIF', contexts: ['video', 'image', 'audio'] });
-    chrome.contextMenus.create({ id: 'copyGif', title: 'Reel Catcher: copy this video as a GIF', contexts: ['video'] });
+    chrome.contextMenus.create({ id: 'copyMp4', title: 'Reel Catcher: save as MP4', contexts: ['video', 'image'] });
+    chrome.contextMenus.create({ id: 'copyGif', title: 'Reel Catcher: save as GIF', contexts: ['video', 'image'] });
+    chrome.contextMenus.create({ id: 'copyBoth', title: 'Reel Catcher: capture both (MP4 + GIF)', contexts: ['video', 'image'] });
     chrome.contextMenus.create({ id: 'makeGif', title: 'Reel Catcher: make a GIF from part of this video…', contexts: ['video'] });
     chrome.contextMenus.create({ id: 'copyFrame', title: 'Reel Catcher: copy this frame as a picture', contexts: ['video'] });
     chrome.contextMenus.create({ id: 'grabLink', title: 'Reel Catcher: copy GIF from this RedGifs link', contexts: ['link'],
       targetUrlPatterns: ['*://*.redgifs.com/*', '*://redgifs.com/*', '*://*.gifdeliverynetwork.com/*'] });
     chrome.contextMenus.create({ id: 'paste', title: 'Reel Catcher: paste selected clip here', contexts: ['editable', 'page', 'frame'] });
+    chrome.contextMenus.create({ id: 'pasteGif', title: 'Reel Catcher: paste as a GIF', contexts: ['editable'] });
+    chrome.contextMenus.create({ id: 'pasteMp4', title: 'Reel Catcher: paste as an MP4', contexts: ['editable'] });
     chrome.contextMenus.create({ id: 'pasteLink', title: 'Reel Catcher: paste the selected clip\'s link', contexts: ['editable'] });
     chrome.contextMenus.create({ id: 'drop', title: 'Reel Catcher: paste selected clip (drop mode)', contexts: ['editable', 'page', 'frame'] });
     if (chrome.sidePanel) chrome.contextMenus.create({ id: 'openPanel', title: 'Open the clip panel (stays open beside the page)', contexts: ['action'] });
@@ -125,7 +130,7 @@ async function checkUpdate(force) {
 async function checkKeys() {
   try {
     const cmds = await chrome.commands.getAll(), miss = {};
-    for (const c of cmds) if (c.name && c.name !== '_execute_action' && c.name !== 'open-panel') miss[c.name] = !c.shortcut;   // open-panel has no key until you give it one
+    for (const c of cmds) if (/^(paste-video|drop-video|copy-hovered|wipe-all)$/.test(c.name || '')) miss[c.name] = !c.shortcut;   // open-panel has no key until you give it one
     await chrome.storage.local.set({ kbMissing: miss });
   } catch (_) {}
 }
@@ -136,6 +141,7 @@ chrome.runtime.onInstalled.addListener(d => {
   }).catch(() => {});
   if (d && d.reason === 'update' && d.previousVersion !== chrome.runtime.getManifest().version)
     chrome.storage.local.set({ newsFor: chrome.runtime.getManifest().version }).catch(() => {});   // popup: "What's new" line
+  if (d && (d.reason === 'update' || d.reason === 'install')) migrate(d.previousVersion).catch(e => console.warn('[Reel Catcher] Upgrade will continue at the next start', e.name));
   setup(); setupMenus(); startupCleanup(false); ensureHook().then(adoptOpenTabs);
 });
 async function startupCleanup(browserStarted) {
@@ -146,7 +152,9 @@ async function startupCleanup(browserStarted) {
   } catch (e) { console.warn('[Reel Catcher] Storage cleanup deferred', e.name); }
   refresh();
 }
-chrome.runtime.onStartup.addListener(() => { setup(); startupCleanup(true); });
+// Not every way of updating fires onInstalled (a replaced folder, an update while the browser was closed): look at the journal too.
+chrome.storage.local.get('rcMigration').then(r => { if (!r.rcMigration || r.rcMigration.state === 'running') return migrate(); }).catch(() => {});
+chrome.runtime.onStartup.addListener(() => { migrate().catch(() => {}); setup(); startupCleanup(true); });
 chrome.alarms.onAlarm.addListener(a => {
   if (a.name === 'update') { checkUpdate(false).catch(() => {}); return; }
   if (a.name !== 'purge') return;
@@ -172,13 +180,15 @@ async function applyActionOpens() {
   } catch (_) {}
 }
 applyActionOpens();
+const FORM_MENU = { copyGif: 'gif', copyMp4: 'mp4', copyBoth: 'both' }, PASTE_MENU = { pasteGif: 'gif', pasteMp4: 'mp4' };
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'openPanel') return openPanel(tab);
   if (!tab || tab.id < 0) return;
   const frameId = info.frameId || 0;
   if (info.menuItemId === 'grabLink') tell(tab.id, { type: 'grabLink', url: info.linkUrl }, frameId);
   else if (info.menuItemId === 'copyMedia') tell(tab.id, { type: 'copyAt', srcUrl: info.srcUrl || '' }, frameId);
-  else if (info.menuItemId === 'copyGif') tell(tab.id, { type: 'copyAt', srcUrl: info.srcUrl || '', mode: 'gif' }, frameId);
+  else if (FORM_MENU[info.menuItemId]) tell(tab.id, { type: 'copyAt', srcUrl: info.srcUrl || '', form: FORM_MENU[info.menuItemId] }, frameId);
+  else if (PASTE_MENU[info.menuItemId]) tell(tab.id, { type: 'paste', mode: 'paste', form: PASTE_MENU[info.menuItemId], fromMenu: true }, frameId);
   else if (info.menuItemId === 'makeGif') tell(tab.id, { type: 'copyAt', srcUrl: info.srcUrl || '', mode: 'edit' }, frameId);
   else if (info.menuItemId === 'copyFrame') tell(tab.id, { type: 'copyFrameAt' }, frameId);
   else if (info.menuItemId === 'pasteLink') tell(tab.id, { type: 'paste', mode: 'link', fromMenu: true }, frameId);
@@ -191,6 +201,8 @@ chrome.commands.onCommand.addListener(async (cmd, cmdTab) => {
   if (!tab) return;
   if (cmd === 'open-panel') return openPanel(tab);
   if (cmd === 'copy-hovered') tell(tab.id, { type: 'copyHover' });
+  else if (/^capture-/.test(cmd)) tell(tab.id, { type: 'copyHover', form: cmd.slice(8) });
+  else if (/^paste-(gif|mp4)$/.test(cmd)) tell(tab.id, { type: 'paste', mode: 'paste', form: cmd.slice(6), token: rid() });
   else tell(tab.id, { type: 'paste', mode: cmd === 'drop-video' ? 'drop' : 'paste', token: rid() });
 });
 
@@ -219,6 +231,7 @@ async function toWorker(payload) {
 }
 async function dispatchWorker(payload) {
   lastWork = Date.now();
+  if (payload.op !== 'cancel') { payload.workers = await workerCount(); if (payload.op !== 'upgrade') payload.urgent ??= true; }
   await ensureOffscreen();
   for (let i = 0; i < 20; i++) {                 // the page may need a moment to start listening
     try { const r = await chrome.runtime.sendMessage({ target: 'offscreen', payload }); if (r && r.ok) return; } catch (_) {}
@@ -228,7 +241,7 @@ async function dispatchWorker(payload) {
 }
 async function saveJob(job, j) {
   jobs.set(job, j);
-  try { await chrome.storage.session.set({ ['job:' + job]: { tabId: j.tabId, frameId: j.frameId, meta: j.meta, kind: j.kind, ext: !!j.ext } }); } catch (_) {}
+  try { await chrome.storage.session.set({ ['job:' + job]: { tabId: j.tabId, frameId: j.frameId, meta: j.meta, kind: j.kind, ext: !!j.ext, full: j.full, first: j.first } }); } catch (_) {}
 }
 async function loadJob(job) {
   if (jobs.has(job)) return jobs.get(job);
@@ -251,16 +264,26 @@ async function storeResult(j, r) {
     if (dead.has(r.job)) return { ok: false, cancelled: true, reason: 'Cancelled' };
     if (j.meta?.incog && !(await anyPrivateWindow())) return { ok: false, reason: 'private window closed' };
     const S = await settings(), kind = r.kind === 'gif' ? 'gif' : 'video', m = j.meta || {};
-    if (!(await enforce(kind, 1))) return { ok: false, reason: 'All ' + (kind === 'gif' ? 'GIF' : 'video') + ' slots hold kept clips — delete one or raise the slot count' };
+    let root = m.parent ? await ClipDB.getMeta(m.parent) : null;
+    if (m.parent && !m.join && (!root || root.deletedAt)) return { ok: false, cancelled: true, reason: 'The clip was deleted' };   // never bring back something you removed
+    if (root && (root.deletedAt || root.expiredAt)) root = null;                    // it expired meanwhile: this file stands on its own
+    if (root && root.parent) root = await ClipDB.getMeta(root.parent) || root;
+    if (!root && m.join && m.key) {                 // another file of a source that is already here
+      const live = (await ClipDB.allMeta()).filter(c => !c.deletedAt && !c.expiredAt && !!c.incog === !!m.incog), hit = live.find(c => c.key && baseKey(c.key) === baseKey(m.key));
+      if (hit) root = familyOf(live, hit.id)[0];
+    }
+    if (!root && !(await enforce(kind, 1))) return { ok: false, reason: 'All ' + (kind === 'gif' ? 'GIF' : 'video') + ' slots hold kept clips — delete one or raise the slot count' };
     const id = 'c' + rid();
     await ClipDB.put({ id, kind, mime: blob.type || r.mime, size: blob.size, info: (r.info || '') + (m.infoSuffix || ''), created: Date.now(),
       converting: r.upgrade ? Date.now() : 0,
       name: S.noMeta ? 'Clip' : String(m.name || 'Clip').slice(0, 80),
       thumb: S.noMeta ? '' : (m.thumb || r.thumb || ''), src: S.noMeta || !/^https?:\/\//i.test(m.src || '') ? '' : String(m.src).slice(0, 2000),   // a web link only (a page can't plant javascript:)
       key: (kind === 'video' && m.keyVideo !== undefined ? m.keyVideo : m.key) || '', rg: S.noMeta ? '' : (m.rg || ''),
-      incog: !!m.incog || undefined,
-      expires: S.ttlMin > 0 ? Date.now() + S.ttlMin * 60000 : null }, blob);
-    await chrome.storage.local.set({ selId: id });
+      incog: !!m.incog || undefined, native: m.native || undefined, w: r.w || 0, h: r.h || 0, dur: r.dur || 0,
+      parent: root ? root.id : undefined, vk: m.vk || undefined, edit: m.edit || undefined, fav: root && root.fav || undefined,
+      expires: root ? root.expires : S.ttlMin > 0 ? Date.now() + S.ttlMin * 60000 : null }, blob);
+    if (root && !m.quiet) { root.last = id; await ClipDB.putMeta(root); }
+    if (!m.quiet) await chrome.storage.local.set({ selId: id });
     if (r.upgrade) setTimeout(() => upgrade(id).catch(() => {}), 0);
     else { setTimeout(() => prepareFits(id), 0); probeMissing([{ id }]); }
     return { ok: true, id };
@@ -363,7 +386,9 @@ async function whenConverted(c, tabId, frameId) {
 
 async function onWorker(m) {
   lastWork = Date.now();
+  if (m.type === 'measure') { asking.get(m.job)?.(m); return; }
   const j = await loadJob(m.job);
+  if (j && j.kind === 'variant') return variantMessage(j, m);
   if (m.type === 'progress') {
     if (j && j.ext) chrome.runtime.sendMessage({ type: 'gifJob', job: m.job, text: m.text, p: m.p }).catch(() => {});
     else if (j && j.listeners) {
@@ -581,8 +606,9 @@ function onMessage(msg, sender, send) {
       }
       case 'loadFull':                           // the small starter script asks for the full page script
         if (!sender.tab) return send({ ok: false, reason: 'no tab' });
-        await chrome.scripting.executeScript({ target: { tabId: sender.tab.id, frameIds: [sender.frameId || 0] }, files: ['m3u8.js', 'mpd.js', 'filenames.js', 'zipstore.js', 'capture.js', 'dock.js', 'content.js'] });
+        await chrome.scripting.executeScript({ target: { tabId: sender.tab.id, frameIds: [sender.frameId || 0] }, files: ['formats.js', 'm3u8.js', 'mpd.js', 'filenames.js', 'zipstore.js', 'capture.js', 'dock.js', 'content.js'] });
         return send({ ok: true });
+      case 'version': return send({ v: BUILD });                // the version of this script, not of the folder
       case 'poke': refresh(); return send({ ok: true });
       case 'checkUpdate': return send(await checkUpdate(true));
       case 'openEditor': {                       // the GIF maker, in a tab next to the one you're on
@@ -597,11 +623,11 @@ function onMessage(msg, sender, send) {
       }
       case 'grab': {                             // the extension downloads the file itself: the bytes never pass through the page
         const job = msg.job, tabId = sender.tab ? sender.tab.id : null, frameId = sender.frameId || 0;
-        const prog = p => tabId !== null && tell(tabId, { type: 'jobProgress', job, text: '⬇ Downloading', p: p * 0.45, abs: true }, frameId);
+        const prog = (p, t) => tabId !== null && tell(tabId, { type: 'jobProgress', job, text: '⬇ Downloading' + (t ? rateText(t) : ''), p: p * 0.45, abs: true }, frameId);
         let got = null, why = '';
         for (const url of (msg.urls || []).slice(0, 3)) {
           if (!/^https?:/i.test(url)) continue;
-          const d = await download(url, { job, onProgress: prog });
+          const d = await download(url, { job, incog: isPriv(sender), onProgress: prog });
           if (d.reason === 'Cancelled' || dead.has(job)) return send({ ok: false, cancelled: true, reason: 'Cancelled' });
           if (d.ok && looksLikeVideo(d.head)) { got = d; break; }
           why = d.ok ? 'not a video file' : d.reason;
@@ -627,7 +653,7 @@ function onMessage(msg, sender, send) {
         return send({ first });
       }
       case 'keys': await checkKeys(); return send(await chrome.storage.local.get({ kbMissing: {} }));
-      case 'findKey': return send(await serial(async () => {   // already copied? reuse it
+      case 'findKey': if (msg.form) return send(await serial(() => findForm(msg.key, msg.form, isPriv(sender)))); return send(await serial(async () => {   // already copied? reuse it
         const st = await state(), priv = isPriv(sender), c = st.live.concat(st.favs).find(x => x.key && x.key === msg.key && canSee(x, priv));
         if (!c) return { found: false };
         const { ttlMin } = await settings();
@@ -637,6 +663,7 @@ function onMessage(msg, sender, send) {
         return { found: true, id: c.id, name: c.name, kind: c.kind, mime: c.mime, size: c.size };
       }));
       case 'cancelFit': {
+        pasteCtl.get(msg.token)?.abort();
         for (const task of fitting.values()) {
           const dest = task.listeners.get(msg.token);
           if (!dest || dest.tabId !== sender.tab?.id || dest.frameId !== (sender.frameId || 0)) continue;
@@ -657,8 +684,17 @@ function onMessage(msg, sender, send) {
         const tabId = sender.tab && sender.tab.id, frameId = sender.frameId || 0;
         const S2 = st.prefs;
         const exporting = msg.fit === 'export' && sender.url === chrome.runtime.getURL('downloads.html');
-        const lim = exporting ? Math.min(24.99,Math.max(1,Number(msg.limit) || 24.99)) : msg.fit ? siteLimit(sender, S2) : 0;
+        let lim = exporting ? Math.min(24.99,Math.max(1,Number(msg.limit) || 24.99)) : msg.fit ? siteLimit(sender, S2) : 0;
+        if (msg.fit && !exporting && +msg.maxMB >= 0.1) lim = lim ? Math.min(lim, +msg.maxMB) : +msg.maxMB;
+        const want = msg.fit && !exporting ? pasteWant(msg, S2, sender) : 'original';
         let comparison = "";
+        const pasteReady = async () => {            // the asked format, from the files this clip has or a new one
+          const v = await pasteVariant(c, want, lim, priv, msg.token, m => tabId != null && tell(tabId, { type: 'jobProgress', job: m.job, text: m.text, p: m.p, token: msg.token }, frameId));
+          if (v.cancelled) throw new Error('Cancelled'); if (!v.ok) throw new Error(v.reason || 'conversion failed');
+          const made = await ClipDB.getMeta(v.id), data = made && await ClipDB.getData(v.id); if (!data) return false;
+          if (v.id !== c.id) comparison = F.size(blob.size) + ' → ' + F.size(data.size);
+          blob = data; ref = { store: 'data', key: v.id }; for (const k in c) delete c[k]; Object.assign(c, made); if (want === 'loop') c.kind = 'gif'; return true;
+        };
         const fit = async mb => {
           const f = await fitCopy(c, mb, S2, tabId, frameId, msg.token);
           if (f.unchanged) return;
@@ -667,8 +703,10 @@ function onMessage(msg, sender, send) {
           fitted = mb ? 'size' : 'tg';
           ref = { store: 'work', key: f.key };
         };
+        if (exporting && msg.compat) { try { const f = await compatCopy(c, msg.token); return send({ ref: { store: 'work', key: f.key }, comparison: f.info }); } catch (e) { return send({ clip: null, fitError: e.message }); } }
         try {
-          if (msg.fit === 'tg' && c.kind === 'gif' && (!/gif/.test(c.mime) || blob.size > TG_GIF_MAX)) await fit(0);
+          if (want !== 'original' && !(await pasteReady(c, want, lim, blob))) return send({ clip: null, fitError: 'Could not prepare the ' + want + ' version' });
+          if (msg.fit === 'tg' && !/^(mp4|muted)$/.test(want) && c.kind === 'gif' && (!/gif/.test(c.mime) || blob.size > TG_GIF_MAX)) await fit(0);
           const inspect = !fitted && S2.smartRepair && /^video\//.test(blob.type || c.mime);
           if (lim && (blob.size > uploadBytes(lim) || inspect)) await fit(lim);
         } catch (e) {
@@ -678,7 +716,20 @@ function onMessage(msg, sender, send) {
         if (exporting) return send({ref, comparison, limit:lim});
         const here = S2.warnResend !== false && !priv ? chatKey(senderUrl(sender, msg)) : '';
         const sentHere = here ? ((c.sent || []).find(x => x.k === here) || {}).at || 0 : 0;
-        return send(Object.assign({ clip: card(c), fitted, comparison, limit: lim, mime: blob.type || c.mime, ref, sentHere }, offer(blob)));
+        return send(Object.assign({ clip: card(c), fitted, form: want, comparison, limit: lim, mime: blob.type || c.mime, ref, sentHere }, offer(blob)));
+      }
+      case 'pastePlan': {
+        const st = await serial(state), priv = isPriv(sender, msg), all = st.live.concat(st.favs), S = st.prefs, ids = msg.ids && msg.ids[0] ? msg.ids : [await selectedId(st, priv)];
+        let lim = siteLimit(sender, S); if (+msg.maxMB >= 0.1) lim = lim ? Math.min(lim, +msg.maxMB) : +msg.maxMB;
+        const want = pasteWant(msg, S, sender), items = [];
+        for (const id of ids.slice(0, 10)) {
+          const c = all.find(x => x.id === id && canSee(x, priv)); if (!c) { items.push({ id, missing: true }); continue; }
+          const from = F.formOf(c), to = want === 'gif' ? 'gif' : want === 'original' ? from : 'mp4', over = !!lim && c.size > uploadBytes(lim), convert = over || (want !== 'original' && !(to === from && want !== 'muted' && want !== 'loop'));
+          const x = { id, name: S.noMeta || S.privacy ? '' : c.name, bytes: c.size, limit: lim, over, convert, from: from.toUpperCase(), to: to.toUpperCase(), estimate: 0, audio: to === 'gif' || want === 'muted' || want === 'loop' ? 'no sound' : from === 'gif' ? 'no sound' : 'sound kept if present' };
+          if (convert && msg.estimate && ids.length === 1) { const m = await measureClip({ id, form: to }, priv).catch(() => null); if (m && m.ok && m.r) x.estimate = lim ? Math.min(m.r.bytes, uploadBytes(lim)) : m.r.bytes; }
+          items.push(x);
+        }
+        return send({ ok: true, want, limit: lim, items });
       }
       case 'pasted': {                           // after a paste: "After pasting" rule, where it was sent, the last chat, the basket
         const priv = isPriv(sender), S = await settings(), how = afterPasteOf(S), ids = msg.ids || [msg.id];
@@ -687,15 +738,15 @@ function onMessage(msg, sender, send) {
         const k = !priv && !S.noMeta ? chatKey(senderUrl(sender, msg)) : '', name = chatName(pasteHost(sender));
         let removed = false, leavesIn = 0;
         await serial(async () => {
-          for (const id of ids) {
-            const c = await ClipDB.getMeta(id);
+          const all = await ClipDB.allMeta(), given = new Set(ids);
+          for (const c of withKin(all, ids)) {
             if (!canSee(c, priv)) continue;
-            if (!priv && !S.noMeta) {              // "Sent 2× · last to Telegram", and "already sent here"
+            if (!priv && !S.noMeta && (given.has(c.id) || !c.parent)) {              // "Sent 2× · last to Telegram", and "already sent here"
               c.sentN = (c.sentN || 0) + 1; c.sentLast = { n: name, at: Date.now() };
               if (k) c.sent = [{ k, at: Date.now() }].concat((c.sent || []).filter(x => x.k !== k)).slice(0, 30);
             }
             if (how !== 'keep' && !c.fav && c.expires) {   // favourites and kept clips stay
-              if (how === 'now') { c.deletedAt = Date.now(); removed = true; }
+              if (how === 'now') { c.deletedAt = Date.now(); c.quick = 1; removed = true; }
               else { c.expires = Math.min(c.expires, Date.now() + +how * 60000); leavesIn = Math.max(leavesIn, Math.max(1, Math.round((c.expires - Date.now()) / 60000))); }
             }
             await ClipDB.putMeta(c);
@@ -738,9 +789,11 @@ function onMessage(msg, sender, send) {
         const bytes = live.concat(favs, st.trash.filter(see)).reduce((a, c) => a + (c.size || 0), 0);
         probeMissing(live.concat(favs));
         const S2 = st.prefs, here = sender.tab && !priv && S2.warnResend !== false ? chatKey(senderUrl(sender, msg)) : '';
-        return send({ clips: live.map(c => card(c, sel, here)), favs: favs.map(c => card(c, sel, here)), basket: await basketOf(priv, st),
-          expired: st.expired.filter(see).map(c => card(c)), trash: st.trash.filter(see).map(c => c.id), max: slots,
-          stats: { count: live.length + favs.length, bytes, priv: live.concat(favs).filter(c => c.incog).length }, private: priv, running: jobs.size });
+        const group = l => { const out = groupCards(l, sel, here); if (msg.lean) { const by = new Map(l.map(c => [c.id, c])); for (const o of out) if (o.thumb) { o.thumb = ''; o.thumbId = by.get(o.id).thumb ? o.id : (o.variants.find(v => by.get(v.id).thumb) || o).id; } } return out; };
+        saveFirst(st).catch(() => {});
+        return send({ clips: group(live), favs: group(favs), basket: await basketOf(priv, st),
+          expired: st.expired.filter(see).map(c => card(c)), trash: [...families(st.trash.filter(see)).keys()], max: slots,
+          stats: { count: families(live).size + families(favs).size, files: live.length + favs.length, bytes, priv: families(live.concat(favs).filter(c => c.incog)).size }, private: priv, running: jobs.size });
       }
       case 'select': await chrome.storage.local.set({ selId: msg.id }); return send({ ok: true });
       case 'strips': {                           // Alt+G picker: the moving previews (kept out of 'list' to keep it small)
@@ -752,18 +805,20 @@ function onMessage(msg, sender, send) {
         return send(await serial(async () => {
           const ids = msg.ids || [msg.id];
           const S = await settings(), ttl = S.ttlMin > 0 ? S.ttlMin * 60000 : null;
-          for (const id of ids) {
-            const c = await ClipDB.getMeta(id);
-            if (!c || (sender.tab && !canSee(c, isPriv(sender)))) continue;
+          for (const c of withKin(await ClipDB.allMeta(), ids)) {
+            if (sender.tab && !canSee(c, isPriv(sender))) continue;
             if (msg.type === 'rename') c.name = String(msg.name || '').trim().slice(0, 80) || c.name;
-            if (msg.type === 'collection') c.collection = String(msg.name || '').trim().slice(0,48);
-            if (msg.type === 'tags') c.tags = String(msg.tags || '').slice(0, 120);
+            if (msg.type === 'collection') { c.collection = String(msg.name || '').trim().slice(0,48); await noteCollection(c); }
+            if (msg.type === 'tags') {                // op add / remove: several clips at once, each keeping its own other tags
+              const own = F.splitTags(c.tags), given = F.splitTags(msg.tags);
+              c.tags = msg.op === 'add' ? F.splitTags(own.concat(given).join(',')).join(', ') : msg.op === 'remove' ? own.filter(t => !given.some(g => g.toLowerCase() === t.toLowerCase())).join(', ') : String(msg.tags || '').slice(0, 400);
+            }
             if (msg.type === 'keep') c.expires = msg.on ? null : (ttl ? Date.now() + ttl : null);
             if (msg.type === 'extend' && c.expires) c.expires = Math.max(c.expires, Date.now()) + 60 * 60000;
             if (msg.type === 'fav') { c.fav = !!msg.on; c.expires = msg.on ? null : (ttl ? Date.now() + ttl : null); }
-            if (msg.type === 'setKind') c.kind = msg.kind === 'gif' ? 'gif' : 'video';
+            if (msg.type === 'setKind' && !c.parent) c.kind = msg.kind === 'gif' ? 'gif' : 'video';
             if (msg.type === 'discard') c.deletedAt = Date.now();
-            if (msg.type === 'undo') delete c.deletedAt;
+            if (msg.type === 'undo' && c.deletedAt) { delete c.deletedAt; delete c.quick; if (c.expires && c.expires < Date.now()) c.expires = ttl ? Date.now() + ttl : null; }
             await ClipDB.putMeta(c);
           }
           if (msg.type === 'setKind' || msg.type === 'undo' || (msg.type === 'fav' && !msg.on)) { await enforce('video', 0); await enforce('gif', 0); }
@@ -800,7 +855,7 @@ function onMessage(msg, sender, send) {
         if (msg.id) await chrome.storage.local.set({ selId: msg.id });
         const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
         if (!tab || !/^https?:/.test(tab.url || '')) return send({ ok: false, reason: 'open a chat page first' });
-        const r = await chrome.tabs.sendMessage(tab.id, { type: 'paste', mode: msg.mode || 'paste', fromPopup: true, id: msg.id, ids: msg.ids, basket: !!msg.basket }, { frameId: 0 }).catch(() => null);
+        const r = await chrome.tabs.sendMessage(tab.id, { type: 'paste', mode: msg.mode || 'paste', fromPopup: true, id: msg.id, ids: msg.ids, basket: !!msg.basket, form: msg.form }, { frameId: 0 }).catch(() => null);
         if (!r && !(await chrome.tabs.get(tab.id).catch(() => null))) return send({ ok: false, reason: 'the tab was closed before the paste finished' });
         return send(r || { ok: false, reason: 'this page can\'t be pasted into (refresh it if you just updated Reel Catcher)' });
       }
@@ -827,11 +882,12 @@ function onMessage(msg, sender, send) {
       }
       case 'fetchUrl': {
         if (!/^https?:/i.test(String(msg.url))) return send({ ok: false, reason: 'bad address' });
-        const d = await download(msg.url, { range: msg.range, job: msg.job });
+        const d = await download(msg.url, { range: msg.range, job: msg.job, incog: isPriv(sender), timeout: msg.piece ? 45000 : 180000 });
         if (!d.ok) return send({ ok: false, reason: d.reason });
         return send(d.size <= 4 * MB ? { ok: true, data: b64(new Uint8Array(await d.blob.arrayBuffer())), size: d.size } : Object.assign({ ok: true }, offer(d.blob)));
       }
-      case 'abort': cancelJob(msg.job); ClipDB.workDel(['in:' + msg.job]).catch(() => {}); return send({ ok: true });
+      case 'transfers': return send({ ok: true, done: msg.op ? transferOp(msg.id, msg.op, isPriv(sender, msg)) : undefined, list: transferList(isPriv(sender, msg)) });
+      case 'abort': if (leaveVariant(msg.job)) return send({ ok: true }); cancelJob(msg.job); ClipDB.workDel(['in:' + msg.job]).catch(() => {}); return send({ ok: true });
       case 'redgifs': {
         const id = await rgResolve(msg);
         let gif;
@@ -850,11 +906,26 @@ function onMessage(msg, sender, send) {
         try { const r = await chrome.tabs.sendMessage(sender.tab.id, { type: 'toast', text: msg.text, ms: msg.ms }, { frameId: 0 }); return send({ ok: !!(r && r.ok) }); }
         catch (_) { return send({ ok: false }); }
       }
-      default: return send({ ok: false, reason: 'unknown request' });
+      // ---- 5.0 ----
+      case 'variant': {                          // another file of a stored clip: GIF, MP4, or an edited copy
+        const fromPage = !!sender.tab && !String(sender.url || '').startsWith(chrome.runtime.getURL(''));
+        return send(await makeVariant(msg, { tabId: fromPage ? sender.tab.id : null, frameId: sender.frameId || 0, ext: !fromPage, priv: isPriv(sender, msg) }));
+      }
+      case 'variantDrop': return send(await serial(() => removeVariant(msg.id, isPriv(sender, msg))));
+      case 'variantPick': {
+        const st = await serial(state), fam = familyOf(st.live.concat(st.favs), msg.id);
+        if (!fam.length || !canSee(fam[0], isPriv(sender, msg))) return send({ ok: false });
+        await pick(fam[0].id, msg.id); return send({ ok: true });
+      }
+      case 'measure': return send(await measureClip(msg, isPriv(sender, msg)));
+      case 'batch': return send(await batchOp(msg, isPriv(sender, msg)));
+      default: { const f = Object.hasOwn(LIBRARY_OPS, msg.type) && fromOurPage(sender) && LIBRARY_OPS[msg.type]; return send(f ? await f(msg, sender) : { ok: false, reason: 'unknown request' }); }
     }
   })().catch(e => send({ ok: false, reason: String(e && e.message || e) }));
   return true;
 }
+// library management is for our own pages only, never for a script running in a web page
+const fromOurPage = s => !!s && String(s.url || '').startsWith(chrome.runtime.getURL(''));
 chrome.runtime.onMessage.addListener(onMessage);
 refresh();
 setTimeout(resumeUpgrades, 3000);

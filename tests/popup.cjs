@@ -57,8 +57,9 @@ setImmediate(async()=>{
  assert.equal(reads,1);
  for(let i=0;i<300;i++)lib.favs.push({id:'fav'+i,name:'Favourite '+i,created:i+10,fav:true,size:1,collection:'Work'});
  await exec('load()');
- assert.equal(ids.list.children.length,303);
- ids.q.value='work';ids.q.input();assert.equal(ids.list.children.length,300);
+ // 5.0 keeps only the cards near the visible part in the page: count the list itself, and bound the cards
+ assert.equal(exec('shown.length'),303);assert(ids.list.children.length<=20);
+ ids.q.value='work';ids.q.input();assert.equal(exec('shown.length'),300);assert(ids.list.children.length<=20);
  ids.q.value='none';ids.q.input();assert(exec('cards.size')<=48);
  ids.q.value='';ids.q.input();
  let fetches=0;

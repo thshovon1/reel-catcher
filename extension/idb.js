@@ -49,23 +49,28 @@
     return dbP;
   }
 
+  const full = e => e && e.name === 'QuotaExceededError' ? Object.assign(new Error('Your storage is full. Free some space in Library manager → Storage, then try again.'), { name: 'QuotaExceededError', code: 'full' }) : e;
   async function tx(stores, mode, fn) {
     const d = await open();
     return new Promise((res, rej) => {
       const t = d.transaction(stores, mode);
       const s = Array.isArray(stores) ? stores.map(n => t.objectStore(n)) : [t.objectStore(stores)];
       let rq;
-      try { rq = fn(...s); } catch (err) { t.abort(); rej(err); return; }
+      try { rq = fn(...s); } catch (err) { t.abort(); rej(full(err)); return; }
       t.oncomplete = () => res(rq && 'result' in rq ? rq.result : rq);
-      t.onerror = () => rej(t.error);
-      t.onabort = () => rej(t.error || new Error('storage aborted'));
+      t.onerror = () => rej(full(t.error));
+      t.onabort = () => rej(full(t.error) || new Error('storage aborted'));
     });
   }
 
   root.ClipDB = {
-    fitKey: /^fit:(?:tg|b[0-9]{1,9}-(?:balanced|detail|compact)-[01]):[\w-]{2,60}$/,
+    fitKey: /^fit:(?:tg|h264aac|b[0-9]{1,9}-(?:balanced|detail|compact)-[01]):[\w-]{2,60}$/,
     allMeta: () => tx('meta', 'readonly', m => m.getAll()).then(a => a || []),
     getMeta: id => tx('meta', 'readonly', m => m.get(id)),
+    getMany: ids => open().then(d => new Promise((res, rej) => {
+      const t = d.transaction('meta'), s = t.objectStore('meta'), out = []; ids.forEach((id, k) => { s.get(id).onsuccess = e => { out[k] = e.target.result; }; });
+      t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error);
+    })),
     putMany: clips => tx('meta', 'readwrite', m => { for (const c of clips) m.put(c, c.id); }),
     putMeta: meta => tx('meta', 'readwrite', m => m.put(meta, meta.id)),
     getData: id => tx('data', 'readonly', d => d.get(id)),
@@ -91,5 +96,9 @@
     hookOff: 'meet.google.com\nzoom.us\nteams.microsoft.com\nteams.live.com\nnetflix.com\nprimevideo.com\ndisneyplus.com\nopen.spotify.com',
     onFail: 'short', recMax: 180, preferSpeed: false, workerCap: false,
     warnResend: true, notifyDone: true, actionOpens: 'popup',   // 2.10: the toolbar button opens the popup or the side panel              // 2.9: "already sent here" warning · notice when a background copy ends
-    updateUrl: '' };
+    updateUrl: '',
+    // 5.0
+    ctrlStyle: 'dual', defForm: 'auto', siteForms: '', gifPreset: '', gifTargetMB: 10, gifLoop: 0, gifCustom: { side: 480, fps: 15, colors: 255, dither: true },
+    keepSource: true, keepSourceMB: 100, workMode: 'balanced', pasteForm: 'original', pasteForms: '', pasteConfirm: false, trashKeep: 60, convHistory: true,
+    hoverPreview: true, btnOpacity: 100, btnAvoid: true, btnSites: {}, formKeys: {}, dlGlobal: 4, dlHost: 2, dlRetries: 3 };
 })(typeof self !== 'undefined' ? self : this);

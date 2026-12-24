@@ -1,6 +1,6 @@
 const fs=require('fs'),assert=require('node:assert/strict');
 const html=fs.readFileSync('options.html','utf8');
-const elem=()=>({style:{},append(){},appendChild(){},addEventListener(k,f){this[k]=f},removeAttribute(){},setAttribute(){}});
+const elem=()=>({style:{},dataset:{},append(){},querySelector(){return null},showModal(){this.open=true},close(){this.open=false},appendChild(){},addEventListener(k,f){this[k]=f},removeAttribute(){},setAttribute(){}});
 const els={};
 for(const [tag,id] of html.matchAll(/<[^>]*\sid="([^"]+)"[^>]*>/g)){
  assert(!els[id],id);els[id]={...elem(),type:tag.match(/type="([^"]+)"/)?.[1]};
@@ -12,10 +12,10 @@ const sections=[...html.matchAll(/<section data-sec="(.+?)">\s*<h2>(.+?)<\/h2>([
  const rows=body.split('<div class="set').slice(1).map(textContent=>({textContent}));
  return {dataset:{sec},querySelector(k){return k==='h2'?{textContent}:rows.find(r=>!r.hidden)},querySelectorAll(){return rows}}
 });
-assert.equal(sections.length,13);assert.equal(links.length,8);
+assert.equal(sections.length,18);assert.equal(links.length,8);
 const stored={};
-Object.assign(global,{self:global,window:global,location:{hash:'#paste',search:''},chrome:{runtime:{getManifest(){return {version:'3'}},sendMessage:async()=>{}},storage:{local:{get:async d=>({...d}),set:async x=>Object.assign(stored,x)},onChanged:{addListener(){}}}},document:{getElementById:id=>els[id],querySelectorAll:k=>k==='nav a'?links:sections,createElement:elem},scrollTo(){},addEventListener(){},getComputedStyle:()=>({getPropertyValue:()=> '#111111'}),confirm:()=>true});
-require(process.cwd()+'/idb.js');require(process.cwd()+'/options.js');
+Object.assign(global,{self:global,window:global,location:{hash:'#paste',search:''},chrome:{commands:{getAll:async()=>[]},runtime:{getManifest(){return {version:'3'}},sendMessage:async()=>{}},storage:{local:{get:async d=>({...d}),set:async x=>Object.assign(stored,x)},onChanged:{addListener(){}}}},document:{activeElement:null,querySelector:()=>null,getElementById:id=>els[id],querySelectorAll:k=>k==='nav a'?links:sections,createElement:elem},scrollTo(){},addEventListener(){},getComputedStyle:()=>({getPropertyValue:()=> '#111111'}),confirm:()=>true});
+require(process.cwd()+'/idb.js');require(process.cwd()+'/formats.js');require(process.cwd()+'/options.js');
 setImmediate(async()=>{
  assert.equal(els.heading.textContent,'Smart Paste');
  assert.equal(els.smartMB.value,24.99);assert(els.smartPaste.checked);assert(!els.smartPrep.checked);
@@ -29,6 +29,8 @@ setImmediate(async()=>{
  els.q.value='unknownabc';els.q.input();assert(!els.none.hidden);
  els.q.value='';for(const link of links){location.hash=link.hash;els.q.input();assert.equal(els.heading.textContent,link.textContent);assert(els.none.hidden)}
  els.file.files=[{size:100,text:async()=>JSON.stringify({app:'reel-catcher',values:{accent:'url(x)',theme:'x',smartMB:100,smartPrep:true,constructor:'x'}})}];await els.file.onchange();
+ // 5.0 shows what a file would change first: nothing is stored until Restore is pressed
+ assert(els.impBox.open);assert(!stored.smartPrep);await els.impGo.onclick();assert(!els.impBox.open);assert.equal(stored.settingsUndo.values.smartPrep,false);
  assert.equal(stored.theme,'aurora');assert.equal(stored.smartMB,20.22);assert.equal(stored.accent,'');assert(stored.smartPrep);
  await els.reset.onclick();assert.equal(stored.smartMB,24.99);assert.equal(stored.theme,'system');assert(!stored.smartPrep);
  console.log("Settings checks passed");process.exit()

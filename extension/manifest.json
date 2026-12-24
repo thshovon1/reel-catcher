@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Reel Catcher",
-  "version": "4.0.0",
-  "version_name": "4.0.0",
+  "version": "5.0.0",
+  "version_name": "5.0.0 Velocity",
   "description": "Capture, organize and edit clips. Paste a size-optimized copy into chat or export selected clips together.",
   "permissions": [
     "storage",
@@ -79,6 +79,21 @@
         "default": "Alt+C"
       },
       "description": "Copy the video / GIF under the mouse (or the one in the middle of the screen)"
+    },
+    "capture-mp4": {
+      "description": "Save the video under the mouse as MP4"
+    },
+    "capture-gif": {
+      "description": "Save the video under the mouse as a GIF"
+    },
+    "capture-both": {
+      "description": "Save the video under the mouse as MP4 and GIF"
+    },
+    "paste-gif": {
+      "description": "Paste the selected clip as a GIF"
+    },
+    "paste-mp4": {
+      "description": "Paste the selected clip as an MP4"
     },
     "open-panel": {
       "description": "Open the clip panel at the side of the window"

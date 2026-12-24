@@ -38,13 +38,19 @@ require(process.cwd()+'/zipstore.js');
   await assert.rejects(ZipStore.write(clips,()=>{throw new Error('cancel')},c=>{count++;return files[c.id]}),/cancel/);
   assert.equal(count,1);
 
-  const code = fs.readFileSync('downloads.js','utf8');
-  const write = vm.runInNewContext('('+code.slice(code.indexOf('async function writeFolder'),code.indexOf('async function start('))+')');
+  // 5.0.0: each file is written in bounded parts, then read back and compared before the next one starts.
+  const code = fs.readFileSync('downloads.js','utf8'), a = code.indexOf('async function writeFile');
   const order = [];
-  const dir = {getFileHandle:async name=>({createWritable:async()=>({
-    async write(){},async close(){order.push(name)},async abort(){}
+  const write = vm.runInNewContext('('+code.slice(a,code.indexOf('let failed',a))+')',{ClipTools:{identical:async (x,y)=>{order.push('check');return x===y}}});
+  let back, largest = 0;
+  const dir = {getFileHandle:async name=>({getFile:async()=>back,createWritable:async()=>({
+    async write(part){largest = Math.max(largest,part.size);order.push('write')},async close(){order.push('close')},async abort(){order.push('abort')}
   })})};
-  await write(dir,clips,async clip=>{order.push(clip.id);return files[clip.id]},new AbortController().signal,()=>{});
-  assert.deepEqual(order,[0,files[0].name,1,files[1].name]);
-  console.log('PASS bounded ZIP checksums, lazy archive/folder ordering, UTF-8 round trip, cancellation and overflow');
+  const big = {name:'a.mp4',blob:new Blob([new Uint8Array(4194304*2+1)])}; back = big.blob;
+  assert.equal(await write(dir,big,new AbortController().signal,()=>{}),true);
+  assert.deepEqual(order,['write','write','write','close','check']); assert.equal(largest,4194304);
+  back = new Blob(['x']); assert.equal(await write(dir,big,new AbortController().signal,()=>{}),false);
+  order.length = 0; const stop = new AbortController();
+  await assert.rejects(write(dir,big,stop.signal,()=>stop.abort()),/abort/i); assert.deepEqual(order,['write','abort']);
+  console.log('PASS bounded ZIP checksums, bounded folder writes with read-back and cancellation, UTF-8 round trip and overflow');
 })();

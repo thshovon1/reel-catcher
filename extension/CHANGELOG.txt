@@ -1,3 +1,32 @@
+Reel Catcher 5.0.0 — Velocity
+Formats
+  • Choose MP4 or GIF on the video itself. The file is always what the button says, and the choice never changes your settings.
+  • One clip holds all its versions. Switch, paste, save or remove each one on its own. Capture both saves MP4 and GIF from one download.
+  • A native GIF can become an MP4, and an MP4 a GIF, without reloading the page or downloading again.
+  • Dual, Compact, Adaptive or the 4.0 buttons, with their own position on every site. They stay clickable in full screen.
+Library
+  • Only the cards near the screen are built, so thousands of clips open, search and scroll quickly.
+  • Filter by format, collection and several tags. Press Ctrl+Shift+P for the command list.
+  • Convert or label many clips at once, with progress, cancel and retry.
+  • The new Library manager has collections, duplicates with undo, Recently Deleted, storage, history and backup.
+Clip Studio 2.0
+  • Trim by frame, crop, turn, mirror, change speed, reverse, boomerang, volume and up to 8 text layers with their own times.
+  • After shows exactly what the export will show, and Hear it plays the exported sound. Both sizes are measured before you export.
+  • Sound keeps its pitch when the speed changes. It is never dropped without asking you.
+  • Export as GIF or MP4, and save your own presets.
+GIFs and conversion
+  • New GIF maker with Lightning, Balanced, High quality, Ultra, Target size and Custom.
+  • Eco, Balanced and Performance modes set how much work runs at once.
+Paste
+  • Paste as original, GIF, MP4, silent loop, compressed or muted MP4, with a rule for each site. An optional question shows sizes and sound first.
+Downloads
+  • Cut downloads continue where they stopped when the server can prove the file is the same. Pause, resume, speed and limits per site.
+  • Export one format or every version, with a rule for missing ones. Files saved to a folder are read back and compared.
+Safety
+  • Settings backups have a version, a preview and an undo. Packs keep the versions of a clip together and check every file.
+  • The upgrade only adds links between versions of the same post. It can be undone, and 4.0.0 can still open the library.
+  • If the browser keeps running the previous background script after you replace the folder, opening Reel Catcher reloads it once.
+
 Reel Catcher 4.0.0 — Adaptive interface
 Library and Gallery
   • Large libraries show the first results while remaining cards load.

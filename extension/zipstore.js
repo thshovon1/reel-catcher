@@ -80,7 +80,7 @@
       if (lh.byteLength < 30 || lh.getUint32(0, true) !== 0x04034b50) throw new Error('the pack file is damaged');
       const start = lo + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
       if (start + size > file.size) throw new Error('the pack file is cut short');
-      out.push({ name, blob: file.slice(start, start + size) });
+      out.push({ name, blob: file.slice(start, start + size), crc: dv.getUint32(o - 46 - nl - xl - cl + 16, true) });
     }
     return out;
   }

@@ -39,6 +39,26 @@ async function convertCopy(id, task, key, maxBytes, mb, quality, repair) {
   }
 }
 
+// H.264 video with AAC sound: the pair old players and editors accept. A file that is already that stays byte for byte the same.
+async function compatCopy(c, token) {
+  const key = 'fit:h264aac:' + c.id; touchFit(key);
+  let task = fitting.get(key);
+  if (!task) {
+    task = { job: 'fit-' + rid(), listeners: new Map() }; fitting.set(key, task);
+    task.promise = (async () => {
+      const old = await ClipDB.workGet(key); if (old?.size) return { key, info: '' };
+      const done = new Promise(resolve => saveJob(task.job, { kind: 'fit', listeners: task.listeners, resolve }));
+      try {
+        await toWorker({ op: 'convert', job: task.job, id: c.id, outKey: key, to: 'mp4', compat: true, heavy: c.size || 0 });
+        const r = await done; if (!r.ok) throw new Error(r.reason || 'Could not convert this clip');
+        return { key, info: F.size(c.size) + ' → ' + F.size(r.size) + ' · ' + r.info };
+      } finally { if (jobs.has(task.job)) forgetJob(task.job); }
+    })().finally(() => fitting.delete(key));
+  }
+  if (token) { const stop = pasteCtl.get(token) || new AbortController(); pasteCtl.set(token, stop); stop.signal.addEventListener('abort', () => cancelJob(task.job), { once: true }); task.promise.catch(() => {}).finally(() => pasteCtl.delete(token)); }
+  return task.promise;
+}
+
 // paste-time fitting to a site's upload limit (Settings → "Size limits"): 'discord.com 10' = at most 10 MB there
 function siteLimit(sender, S) {
   const host = pasteHost(sender);
@@ -87,3 +107,24 @@ async function prepareFits(id) {
   } catch (_) {}
 }
 
+
+// ---- the format a paste should have: asked for this paste > this site's rule > the general setting ----
+const pasteWant = (msg, S, sender) => F.PASTE_FORMS.includes(msg.form) ? msg.form : F.pasteForm(S, pasteHost(sender));
+const pasteCtl = new Map();                       // paste token -> its conversion (Cancel in the page)
+async function pasteVariant(c, want, lim, priv, token, onProgress) {
+  const ctl = new AbortController(); if (token) pasteCtl.set(token, ctl);
+  try {
+    const st = await serial(state), fam = familyOf(st.live.concat(st.favs), c.id), max = lim ? uploadBytes(lim) : 0;
+    const base = { quiet: true, onlyExisting: false }, run = o => variantNow(Object.assign({ id: c.id }, base, o), { priv }, onProgress, ctl.signal);
+    if (want === 'gif') {
+      if (F.satisfies(c, 'gif') && (!max || c.size <= max)) return { ok: true, id: c.id };
+      const small = fam.filter(x => !x.edit === !c.edit && F.satisfies(x, 'gif') && (!max || x.size <= max)).sort((a, b) => b.size - a.size)[0];
+      if (small && !c.edit) return { ok: true, id: small.id };
+      const first = max ? null : await run({ form: 'gif' });
+      return first || run({ form: 'gif', preset: 'target', own: { mb: Math.max(0.1, Math.floor(max * 0.98) / 1e6) } });
+    }
+    const silent = want === 'muted' || want === 'loop';
+    if (!silent && F.satisfies(c, 'mp4')) return { ok: true, id: c.id };
+    return run(silent ? { form: 'mp4', fx: { mute: true } } : { form: 'mp4' });
+  } finally { if (token) pasteCtl.delete(token); }
+}

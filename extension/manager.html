@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Library manager · Reel Catcher</title>
+<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="manager.css"><script src="theme.js"></script></head><body>
+<main><header><img src="icons/icon48.png" alt=""><h1>Library manager</h1><a href="options.html">Settings</a></header>
+<nav aria-label="Library tools"><a href="#collections">Collections</a><a href="#duplicates">Duplicates</a><a href="#deleted">Recently Deleted</a><a href="#storage">Storage</a><a href="#history">History</a><a href="#backup">Backup</a></nav>
+<section id="s-collections" hidden><h2>Collections</h2><p>Group clips without moving them. Removing a collection keeps its clips.</p>
+<form id="newColl" class="bar"><input id="collName" maxlength="48" aria-label="New collection" placeholder="New collection"><button>Create</button></form><ul id="collList" class="rows"></ul></section>
+<section id="s-duplicates" hidden><h2>Exact duplicates</h2><p>Compares files byte by byte on this device. Extra copies go to Recently Deleted; their tags, collection and Saved mark move to the clip you keep.</p>
+<div class="bar"><button id="scan">Find duplicates</button><button id="scanStop" class="plain" hidden>Cancel</button><button id="dupAll" class="plain" hidden>Merge all</button><button id="dupUndo" class="plain" hidden>Undo last merge</button></div><div id="dups" class="groups"></div></section>
+<section id="s-deleted" hidden><h2>Recently Deleted</h2><p id="delInfo"></p><div class="bar"><button id="restAll" class="plain">Restore all</button><button id="purgeAll" class="warn plain">Delete all for good</button></div><ul id="delList" class="rows"></ul></section>
+<section id="s-storage" hidden><h2>Storage</h2><div id="stBar" class="stack" role="img"></div><table id="stTable"></table><p id="stQuota"></p>
+<h3>Clean up</h3><div class="bar checks"><label><input type="checkbox" value="cache" checked> Smaller copies made for pasting</label><label><input type="checkbox" value="temp" checked> Leftover temporary files</label><label><input type="checkbox" value="trash"> Recently Deleted</label></div>
+<div class="bar"><button id="cleanGo" disabled>Clean up</button><span id="cleanInfo" role="status"></span></div><p>Clips and their formats are never part of a cleanup.</p></section>
+<section id="s-history" hidden><h2>Conversion history</h2><p>The last 200 conversions, on this device only. Private windows are never recorded.</p><div class="bar"><button id="histClear" class="plain">Clear history</button></div><table id="hist"></table></section>
+<section id="s-backup" hidden><h2>Backup</h2><p>Clips and settings are saved separately, as files you keep.</p><div class="bar"><button id="toPack">Clip packs…</button><button id="toSet" class="plain">Settings backup…</button></div><div id="upg" hidden><h3>Upgrade to 5.0</h3><p id="upgInfo"></p><div class="bar"><button id="upgUndo" class="plain">Ungroup those clips</button></div></div></section>
+<p id="status" role="status"></p></main>
+<script src="formats.js"></script><script src="idb.js"></script><script src="clip-tools.js"></script><script src="manager.js"></script></body></html>

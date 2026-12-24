@@ -1,7 +1,7 @@
 // From the unpacked extension root: node path/to/tests/library-scale.cjs
-// A 5,000-clip library must open and clear a search without building every card at once,
-// still end with every card attached in order, keep the keyboard target attached, and
-// keep lists of up to 1,000 cards attached in one go.
+// 4.0 required every card of a large library to end up in the page. 5.0 replaces that on purpose with something stricter:
+// a bounded number of cards at any scroll position, the right card at every position, the keyboard target always
+// present, and a search or its clearing never building more than a screenful.
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync('popup.html','utf8');
 const js=fs.readFileSync('popup.js','utf8');
@@ -34,32 +34,26 @@ vm.runInThisContext(fs.readFileSync('filenames.js','utf8'));
 vm.runInThisContext(fs.readFileSync('focus.js','utf8'));
 vm.runInThisContext(js);
 const exec=code=>vm.runInThisContext(code), list=ids.list, idsOf=()=>list.children.map(c=>c.dataset.id);
-const settle=()=>new Promise(r=>setTimeout(r,50));
-const inOrder=n=>{const got=idsOf();assert.equal(got.length,n);got.forEach((id,k)=>assert.equal(id,'b'+k,'order at '+k))};
-async function allAttached(n){for(let k=0;k<200&&list.children.length<n;k++)await settle();inOrder(n)}
-setImmediate(async()=>{
- // Opening: the first screenful at once, not the whole library.
- assert(list.children.length>=20,'first screen attached');
- assert(list.children.length<=1000,'opening attached '+list.children.length+' of '+N+' cards in one task');
- assert.equal(list.children[0].dataset.id,'b0');
- await allAttached(N);
- // Search narrows synchronously; clearing it builds only the first screenful in this task.
- ids.q.value='video 4999';ids.q.input();assert.deepEqual(idsOf(),['b4999']);
- built=0;ids.q.value='';ids.q.input();
- assert(built<=1000,'clearing the search built '+built+' cards in one task');
- assert(list.children.length<=1000&&list.children[0].dataset.id==='b0');
- // A new search while the list is still filling cancels the rest of the fill.
- ids.q.value='video 4321';ids.q.input();await settle();await settle();assert.deepEqual(idsOf(),['b4321']);
- ids.q.value='';ids.q.input();await allAttached(N);
- // The keyboard target is attached at once even far down a filling list.
- ids.q.value='video 1';ids.q.input();ids.q.value='';ids.q.input();
+const MAX=24, STEP=101;
+setImmediate(()=>{
+ const main=ids.main; main.clientHeight=420;
+ const at=y=>{main.scrollTop=y;exec('drawWindow()');return idsOf()};
+ const height=()=>parseFloat(list.style.height);
+ let got=at(0);
+ assert.equal(got[0],'b0');assert(got.length<=MAX,'mounted '+got.length);
+ assert.equal(height(),N*STEP-9,'the list is as tall as all of its cards');
+ // Every clip is reachable: walk the whole library a screen at a time and require each visible card in place.
+ const seen=new Set();
+ for(let y=0;y<height();y+=400){got=at(y);got.forEach(id=>seen.add(id));assert(got.length<=MAX,'mounted '+got.length+' at '+y);
+  for(let k=Math.ceil(y/STEP);k*STEP+92<=y+400&&k<N;k++){const c=list.children.find(c=>c.dataset.id==='b'+k);assert(c,'card '+k+' missing at '+y);assert.equal(c.style.transform,'translate(0px,'+k*STEP+'px)')}
+  const nums=got.map(id=>+id.slice(1));assert.deepEqual(nums,[...nums].sort((a,b)=>a-b),'reading order')}
+ assert.equal(seen.size,N,'every clip can be reached');
+ assert(exec('cards.size')<=48,'cards kept in memory');
+ at(0);built=0;ids.q.value='video 4999';ids.q.input();assert.deepEqual(idsOf(),['b4999']);
+ ids.q.value='';ids.q.input();assert(built<=MAX+1,'search and clear built '+built);assert.equal(idsOf()[0],'b0');
  exec('selMode=true;kb=3210;render()');
- const target=list.children.find(c=>c.dataset.id==='b3210');
- assert(target&&target.classes.has('kb'),'keyboard target attached');
- await allAttached(N);
+ let target=list.children.find(c=>c.dataset.id==='b3210');assert(target&&target.classes.has('kb'),'keyboard target present before scrolling');
+ exec('showIndex(3210)');assert(main.scrollTop>3000*STEP);assert(idsOf().includes('b3210')&&idsOf().length<=MAX);
  exec('selMode=false;kb=-1;render()');
- // Up to 1,000 cards still attach in one go.
- lib.favs.splice(1000);await exec('load()');
- ids.q.value='video 999';ids.q.input();ids.q.value='';ids.q.input();inOrder(1000);
- console.log('PASS library scale: first screen at once, ordered fill, cancelled fill, keyboard target, small lists in one go');
+ console.log('PASS library scale: 5,000 clips all reachable, at most '+MAX+' cards mounted, bounded memory, search and clear, keyboard target');
 });

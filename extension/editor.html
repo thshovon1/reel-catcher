@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reel Studio — Reel Catcher</title>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clip Studio — Reel Catcher</title>
 <link rel="icon" href="icons/icon48.png">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="editor.css">
@@ -8,7 +8,7 @@
 <body>
 <header>
   <img src="icons/icon48.png" alt="">
-  <div><h1>Reel Studio</h1><div id="clipName">Loading…</div></div>
+  <div><h1>Clip Studio</h1><div id="clipName">Loading…</div></div>
   <span class="sp"></span>
   <button class="btn" id="undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3"/></svg>Undo</button>
   <button class="btn" id="redo" title="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24"><path d="m15 4 6 6-6 6M21 10H10a6 6 0 0 0-6 6v3"/></svg>Redo</button>
@@ -18,6 +18,7 @@
   <section class="workspace" aria-label="Preview and timeline">
   <div class="stage" id="stage"><video id="v" playsinline muted preload="auto"></video>
     <div class="cropbox" id="cropBox" hidden><div class="capprev" id="capPrev"></div></div>
+    <canvas id="after" hidden aria-label="Result preview"></canvas><div id="layers"></div>
     <div class="msg" id="stageMsg">Loading the clip…</div></div>
 
   <div class="bar">
@@ -27,7 +28,8 @@
     <button class="btn" id="setOut" title="End the GIF at the current moment">End here<kbd>O</kbd></button>
     <button class="btn" id="whole" title="Use the whole clip">Whole clip</button>
     <button class="btn" id="framePng" title="Save the original video frame without effects" disabled>Frame PNG</button>
-    <span class="hint">← → step a frame · Shift+← → 1 second</span>
+    <div class="seg" id="viewSeg" aria-label="Preview"><button data-v="before" title="The original clip">Before</button><button data-v="edit" title="Crop frame and text you can drag">Edit</button><button data-v="after" title="Exactly what the export will show">After</button></div>
+    <span class="hint" id="frameInfo">← → step a frame · Shift+← → 1 second</span>
   </div>
 
   <div id="scroll">
@@ -56,9 +58,9 @@
   </div>
   <div class="go">
     <button class="make" id="make" disabled>Create GIF <kbd>Enter</kbd></button>
-    <button class="btn" id="cut" disabled title="Saves the chosen part as its own video (MP4, with sound) in your Videos list — any length">Save video <small>MP4 · sound</small></button>
+    <button class="btn" id="cut" disabled title="The chosen part as an MP4 (Shift+Enter), any length">Create MP4 <small>MP4 · sound</small></button>
     <div class="prog" id="prog" role="status"><div class="t"><div id="progText">Making GIF…</div><div class="track"><i id="progBar"></i></div></div><button class="cancel" id="cancel">✕ Cancel</button></div>
-    <span class="hint" id="goHint">Exports save as new clips. Your original stays intact.</span>
+    <span class="hint" id="goHint">Exports are kept with this clip. The original stays intact.</span>
   </div>
   </section>
   <aside>
@@ -67,13 +69,20 @@
     <span class="lab">Crop</span>
     <div class="seg" id="cropSeg"><button data-v="">Original</button><button data-v="1">1:1</button><button data-v="0.8">4:5</button><button data-v="0.5625">9:16</button><button data-v="1.7778">16:9</button><span class="dims" id="cropHint"></span></div>
     <span class="lab">Speed</span>
-    <div class="seg" id="speedSeg"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button></div>
+    <div class="seg" id="speedSeg"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button><label class="mini"><input type="number" id="speedIn" min="0.25" max="4" step="0.05" aria-label="Speed">×</label></div>
+    <span class="lab">Turn</span>
+    <div class="seg" id="turnSeg"><button data-v="left" title="Rotate left" aria-label="Rotate left">↺ 90°</button><button data-v="right" title="Rotate right" aria-label="Rotate right">↻ 90°</button><button data-v="flipH" title="Mirror left to right">Mirror ↔</button><button data-v="flipV" title="Mirror top to bottom">Mirror ↕</button></div>
     <span class="lab">Effects</span>
-    <div class="seg" id="fxSeg"><button data-v="boomerang" title="Plays forward, then backward — a seamless loop (twice as long)">Boomerang</button><button data-v="mute" title="For “Save part as video” — GIFs never have sound">Mute</button><span class="dims" id="fxHint"></span></div>
+    <div class="seg" id="fxSeg"><button data-v="reverse" title="Plays backwards">Reverse</button><button data-v="boomerang" title="Plays forward, then backward — a seamless loop (twice as long)">Boomerang</button></div>
+    <span class="lab">Sound</span>
+    <div class="snd"><div class="seg" id="muteSeg"><button data-v="mute" title="GIFs never have sound">Mute</button><button data-v="hear" id="hear" title="Play the sound exactly as it will be exported">Hear it</button></div>
+      <label class="mini vol">Volume <input type="range" id="volume" min="0" max="200" step="5" value="100"><output id="volOut">100%</output></label><span class="dims" id="fxHint" role="status"></span><audio id="heard" hidden></audio></div>
     <span class="lab">Caption</span>
     <div class="cap"><input id="capText" maxlength="140" placeholder="Add a caption…" aria-label="Caption" spellcheck="true">
       <div class="seg" id="capPos"><button data-v="top">Top</button><button data-v="bottom">Bottom</button></div>
       <div class="seg" id="capSize"><button data-v="s">S</button><button data-v="m">M</button><button data-v="l">L</button></div></div>
+    <span class="lab">Text layers</span>
+    <div class="texts"><div id="textList"></div><button class="btn" id="addText">+ Text</button></div>
   </div>
 
   <div class="panel">
@@ -81,9 +90,12 @@
     <label class="lab" for="preset">Preset</label>
     <select id="preset">
       <option value="" disabled>Custom</option>
+      <option value="lightning">Lightning · 360 / 10 fps / 8 MB</option>
       <option value="compact">Compact · 320 / 10 fps / 10 MB</option>
       <option value="balanced">Balanced · 480 / 15 fps / 15 MB</option>
+      <option value="high">High quality · 640 / 20 fps / 30 MB</option>
       <option value="detail">Detailed · 800 / 20 fps / 30 MB</option>
+      <option value="ultra">Ultra · 960 / 25 fps / 60 MB</option>
     </select>
     <span class="lab">Size</span>
     <div class="seg" id="sizeSeg">
@@ -95,13 +107,28 @@
     <div class="seg" id="fpsSeg"><button data-v="10">10 fps</button><button data-v="15">15 fps</button><button data-v="20">20 fps</button><button data-v="25">25 fps</button></div>
     <span class="lab">Max size</span>
     <div class="seg" id="limSeg"><button data-v="tg" title="Telegram shows GIFs up to 10 MB as GIFs">10 MB</button><button data-v="15">15 MB</button><button data-v="30">30 MB</button><button data-v="none" title="Up to 100 MB">100 MB</button></div>
+    <details class="fine"><summary>Fine-tune</summary><div>
+      <label>Width <input type="number" id="ftSide" min="80" max="1280"></label><label>fps <input type="number" id="ftFps" min="1" max="50"></label><label>Colours <input type="number" id="ftColors" min="8" max="255"></label>
+      <label>Dithering % <input type="number" id="ftDither" min="0" max="100" step="10"></label><label>Limit MB <input type="number" id="ftLimit" min="0.5" max="100" step="0.5"></label><label>Repeat <input type="number" id="ftLoop" min="0" max="1000" title="0 = forever"></label></div></details>
     <div class="est" id="est"><span class="sub">Pick a part of the clip to see how big the GIF will be.</span></div>
+  </div>
+  <div class="panel">
+    <h2>MP4 export</h2>
+    <label class="lab" for="mp4Side">Resolution</label>
+    <select id="mp4Side"><option value="0">Same as the clip</option><option value="1920">Up to 1080p</option><option value="1280">Up to 720p</option><option value="854">Up to 480p</option></select>
+    <div class="est" id="estMp4"><span class="sub">The size is worked out after the GIF.</span></div>
+  </div>
+  <div class="panel">
+    <h2>My presets</h2>
+    <div class="mine"><select id="mine" aria-label="My presets"><option value="">No saved presets</option></select><button class="btn" id="mineUse" disabled>Apply</button><button class="btn" id="mineDel" disabled>Delete</button>
+    <input id="mineName" maxlength="40" placeholder="Name for the current settings" aria-label="Preset name"><button class="btn" id="mineSave">Save</button><span class="hint">Keeps size, quality, crop shape, speed, turns and sound. Not the range or the text.</span></div>
   </div>
 
   </aside>
   <div class="err" id="err" role="alert"></div>
+  <div class="err" id="soundAsk" role="alertdialog" aria-labelledby="soundWhy"><span id="soundWhy"></span> <button class="btn" id="soundOff">Export without sound</button> <button class="btn" id="soundNo">Cancel</button></div>
   <div class="done" id="done">
-    <img id="outImg" alt="Your GIF">
+    <img id="outImg" alt="Your GIF"><video id="outVid" controls playsinline hidden></video>
     <div>
       <h2 id="doneTitle">✓ GIF ready</h2>
       <p id="doneInfo"></p>
@@ -164,6 +191,7 @@
   </div>
 </dialog>
 <script src="montage.js"></script>
+<script src="formats.js"></script>
 <script src="idb.js"></script>
 <script src="filenames.js"></script>
 <script src="editor.js"></script>

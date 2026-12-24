@@ -46,21 +46,31 @@
 
   // ---- settings (kept in sync with the popup) ----
   let S = { ttlMin: 120, slots: 5, gifFmt: 'gif', gifQ: 'std', btnPos: 'tl', btnCustom: null, btnHide: false, btnShow: '', tgMode: false,
-    tgFit: true, oneShot: false, privacy: false, noMeta: false, onFail: 'short', recMax: 180, preferSpeed: false };
+    tgFit: true, oneShot: false, privacy: false, noMeta: false, onFail: 'short', recMax: 180, preferSpeed: false,
+    ctrlStyle: 'dual', defForm: 'auto', siteForms: '', gifPreset: '', keepSource: true, keepSourceMB: 100, pasteForm: 'original', pasteForms: '', pasteConfirm: false,
+    btnOpacity: 100, btnAvoid: true, btnSites: {} };
+  const F = globalThis.RCFormats;
   // private window: clips copied in private windows count as "already copied" here too (never in normal windows)
   let PRIV = false;
   try { PRIV = !!(chrome.extension && chrome.extension.inIncognitoContext); } catch (_) {}
-  let known = new Set(), keysPub = [], keysPriv = [];   // fingerprints of clips already in the library
+  let known = new Set(), keysPub = [], keysPriv = [], formsPub = {}, formsPriv = {};   // fingerprints of clips already in the library
+  const haveForm = (k, form) => !!k && ((formsPub[k] || '') + (PRIV ? formsPriv[k] || '' : '')).includes(form === 'gif' ? 'g' : 'v');
   const setKnown = () => { known = new Set(PRIV ? keysPub.concat(keysPriv) : keysPub); };
   // how the copy button shows: 'hover' (always) · 'alt' (only while Alt is held) · 'never'
   const btnMode = () => S.btnShow || (S.btnHide ? 'never' : 'hover');
   try {
-    chrome.storage.local.get(Object.assign({ clipKeys: [], clipKeysPriv: [] }, S)).then(v => {
+    chrome.storage.local.get(Object.assign({ clipKeys: [], clipKeysPriv: [], clipForms: {}, clipFormsPriv: {} }, S)).then(v => {
+      formsPub = v.clipForms || {}; formsPriv = v.clipFormsPriv || {}; delete v.clipForms; delete v.clipFormsPriv;
       keysPub = v.clipKeys || []; keysPriv = v.clipKeysPriv || []; setKnown(); delete v.clipKeys; delete v.clipKeysPriv; S = Object.assign(S, v);
     }).catch(() => {});
     chrome.storage.onChanged.addListener((ch, area) => {
       if (area !== 'local') return;
       for (const k in ch) if (k in S) S[k] = ch[k].newValue;
+      if (ch.clipForms) formsPub = ch.clipForms.newValue || {};
+      if (ch.clipFormsPriv) formsPriv = ch.clipFormsPriv.newValue || {};
+      if (ch.clipForms || ch.clipFormsPriv || ch.defForm || ch.siteForms) setLabel();
+      if (ch.ctrlStyle && btn) { showTools(curT); lastPos = ''; setLabel(); }
+      if (ch.btnOpacity && btn) paintOpacity();
       if (ch.clipKeys || ch.clipKeysPriv) {
         if (ch.clipKeys) keysPub = ch.clipKeys.newValue || [];
         if (ch.clipKeysPriv) keysPriv = ch.clipKeysPriv.newValue || [];
@@ -87,7 +97,7 @@
 
   // ================= our on-page UI (created on first use, inside its own shadow root) =================
   let uiGuard = null;
-  let host = null, shadow, btn, fbtn, gbtn, tools, jobsBox, toastEl, toastMsg, toastActs;
+  let host = null, shadow, btn, alt, dotsBtn, menuEl, fbtn, gbtn, tools, jobsBox, toastEl, toastMsg, toastActs;
   const CSS = `
     :host{all:initial}
     *{box-sizing:border-box;font:600 12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -100,16 +110,26 @@
       background:var(--dot,#bba2ff);box-shadow:0 0 0 3px #ffffff0c}
     .btn.done{background:#0c352cfa;border-color:#51cfa78c;--dot:#50dcaf!important}
     .btn.drag{cursor:grabbing;opacity:.85;outline:2px dashed #b6aeff}
+    .btn,.gbtn,.fbtn{opacity:var(--o,1)}.btn:hover,.gbtn:hover,.fbtn:hover,.btn:focus-visible,.gbtn:focus-visible,.btn.run,.gbtn.run{opacity:1}
+    .f-mp4{--dot:#53b7ff!important;border-color:#53b7ff80}.f-gif{--dot:#ff76af!important;border-color:#ff76af80}
+    .gbtn.f-mp4::before,.gbtn.f-gif::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 7px 1px 0;background:var(--dot)}
+    .btn.run::before,.gbtn.run::before{width:13px;height:13px;vertical-align:-2px;box-shadow:none;background:conic-gradient(var(--dot,#8b7cff) var(--p,0%),#ffffff30 0);
+      -webkit-mask:radial-gradient(circle 4px,transparent 96%,#000);mask:radial-gradient(circle 4px,transparent 96%,#000)}
+    .gbtn.done{background:#0c352cfa}
+    .menu{position:fixed;display:none;pointer-events:auto;flex-direction:column;min-width:210px;padding:6px;background:#171a22f7;border:1px solid #ffffff26;border-radius:14px;box-shadow:0 12px 36px #0008}
+    .menu.on{display:flex}.menu button{display:flex;justify-content:space-between;gap:16px;border:0;border-radius:9px;padding:9px 11px;background:transparent;color:#f4f5fa;text-align:left;font-weight:500;font-size:13px}
+    .menu button:hover,.menu button:focus{background:#8b7cff33;outline:none}.menu button:focus-visible{outline:2px solid #8b7cff;outline-offset:-2px}
+    .menu i{font:500 11px system-ui;color:#adb4c5}.menu hr{width:100%;border:0;border-top:1px solid #ffffff1c;margin:4px 0}
     .fbtn{width:34px;padding:0}.fbtn svg{display:block;margin:auto}
     .btn:hover,.fbtn:hover,.gbtn:hover{background:#282444;border-color:#b6aeff}
     @keyframes rise{from{opacity:0;translate:0 4px}}
     @media(prefers-reduced-motion:no-preference){.pick,.job,.toast,.btn,.fbtn,.gbtn{animation:rise .16s ease-out}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-    .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:min(620px,90vw);padding:10px 12px 10px 16px;color:#fff;
-      background:#211f2af5;border-radius:10px;font-weight:500;font-size:13px;line-height:1.4;display:none;pointer-events:none;
+    .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:min(680px,92vw);padding:10px 12px 10px 16px;color:#fff;
+      background:#171a22f7;border:1px solid #ffffff1f;border-radius:14px;font-weight:500;font-size:13px;line-height:1.4;display:none;pointer-events:none;
       box-shadow:0 4px 18px rgba(0,0,0,.35);align-items:center;gap:10px}
     .toast.act{pointer-events:auto}
-    .toast .acts{display:flex;gap:6px;flex:none}
+    .toast .acts{display:flex;gap:6px;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}@media(max-width:560px){.toast{flex-wrap:wrap}}
     .toast button{border:0;border-radius:7px;padding:5px 10px;color:#fff;background:rgba(255,255,255,.16);cursor:pointer;font-weight:700}
     .toast button:hover{background:rgba(255,255,255,.28)}
     .toast button.pri{background:#6341bf}
@@ -181,7 +201,12 @@
       const more = mk('button', 'gbtn', '•••');
       more.title = 'Choose source quality or download several videos';
       more.onclick = e => { if (e.isTrusted && curT) globalThis.RCCapture.open(curT.el); };
-      tools = [quick, fbtn, gbtn, more];
+      alt = mk('button', 'gbtn f-gif', 'GIF');
+      dotsBtn = mk('button', 'gbtn', '•••'); dotsBtn.setAttribute('aria-label', 'More capture options'); dotsBtn.title = 'More: both formats, frame, studio, save, quality';
+      dotsBtn.setAttribute('aria-haspopup', 'menu'); dotsBtn.setAttribute('aria-expanded', 'false');
+      menuEl = mk('div', 'menu'); menuEl.setAttribute('role', 'menu'); keepFocus(menuEl);
+      if (+S.btnOpacity !== 100) paintOpacity();
+      tools = [alt, dotsBtn, quick, fbtn, gbtn, more];
       tools.forEach(keepFocus);
       jobsBox = mk('div', 'jobs');
       toastEl = mk('div', 'toast'); toastEl.setAttribute('role', 'status');
@@ -189,7 +214,7 @@
       toastEl.append(toastMsg, toastActs);
       wireButton();
     }
-    if (!host.isConnected) document.documentElement.appendChild(host);
+    if (!host.isConnected) { document.documentElement.appendChild(host); if (document.fullscreenElement) followFullscreen(); }
     if (!uiGuard) {                              // an orphaned older copy of this script (extension reloaded) may
       const removeOld = node => { if (node !== host && node.localName === 'reel-catcher-ui') node.remove(); };
       for (const child of document.documentElement.children || []) removeOld(child);
@@ -259,7 +284,7 @@
       const b = document.createElement('b'); b.textContent = text;
       this.lab.append(b, document.createTextNode(' — ' + this.label));
       this.bar.style.width = Math.round(Math.max(0, Math.min(1, this.pct)) * 100) + '%';
-      if (cur && cur === this.el && !dragging && btn && curT && this.raw === rawKey(curT)) btn.textContent = text + ' · ✕';
+      if (cur && cur === this.el && !dragging && btn && curT && this.raw === rawKey(curT)) setLabel();
     }
     step(name, ok, why, t0) { this.log.steps.push({ name, ok, ms: Date.now() - t0, why: why ? String(why).slice(0, 200) : undefined }); }
     onCancel(f) { this.hooks.add(f); return () => this.hooks.delete(f); }
@@ -306,8 +331,9 @@
     const bw = mainWidth + fw, bh = btn.offsetHeight || 27, m = 8;
     let x, y;
     if (inView(r)) {
-      const v = visRect(r);
-      switch (S.btnPos) {
+      const v = visRect(r), own = S.btnSites && S.btnSites[HOST];
+      if (own) { x = r.left + own.fx * r.width; y = r.top + own.fy * r.height; }
+      else switch (S.btnPos) {
         case 'tr': x = v.right - bw - m; y = v.top + m; break;
         case 'bl': x = v.left + m; y = v.bottom - bh - m; break;
         case 'br': x = v.right - bw - m; y = v.bottom - bh - m; break;
@@ -318,6 +344,7 @@
         // falls through
         default: x = v.left + m; y = v.top + m;
       }
+      y += avoidY;
       x = clamp(x, Math.max(4, v.left), Math.min(innerWidth - bw - 4, Math.max(v.left, v.right - bw)));
       y = clamp(y, Math.max(4, v.top), Math.min(innerHeight - bh - 4, Math.max(v.top, v.bottom - bh)));
     } else if (curT && curT.type === 'rg' && onScreen(r)) {      // small text link: the button sits next to it
@@ -338,10 +365,20 @@
     return true;
   }
   const within = r => mx >= r.left - 6 && mx <= r.right + 6 && my >= r.top - 6 && my <= r.bottom + 6;
-  function showTools(video) {
-    const compact = innerWidth < 360;
+  // Dual: MP4 and GIF side by side · Compact: one button and the menu · Adaptive: Dual where there is room · Classic: the 4.0 row
+  function styleNow() {
+    const s = S.ctrlStyle;
+    if (s === 'classic' || s === 'compact') return s;
+    if (s === 'adaptive' && cur) return cur.getBoundingClientRect().width >= 300 ? 'dual' : 'compact';
+    return 'dual';
+  }
+  const paintOpacity = () => { const o = String(clamp(+S.btnOpacity || 100, 30, 100) / 100); [btn, alt, dotsBtn, fbtn, gbtn].forEach(e => e && e.style.setProperty('--o', o)); };
+  function showTools(t) {
+    const narrow = innerWidth < 360, style = t ? styleNow() : '';
+    const want = new Set(!t ? [] : style === 'dual' ? [alt, dotsBtn] : style === 'compact' ? [dotsBtn]
+      : t.type === 'video' ? tools.filter(el => el !== alt && el !== dotsBtn && !(narrow && (el === fbtn || el === gbtn))) : []);
     for (const el of tools) {
-      const display = video && !(compact && (el === fbtn || el === gbtn)) ? 'block' : 'none';
+      const display = want.has(el) ? 'block' : 'none';
       if (el.style.display !== display) {
         el.style.display = display;
         toolWidths = null;
@@ -349,8 +386,93 @@
       }
     }
   }
+  // the row moves aside for the player's own controls instead of covering them
+  let avoidY = 0;
+  function avoid() {
+    avoidY = 0;
+    if (S.btnAvoid === false || !cur || !inView(cur.getBoundingClientRect())) return;
+    const r = cur.getBoundingClientRect(), dir = parseFloat(btn.style.top) > r.top + r.height / 2 ? -1 : 1, h = (btn.offsetHeight || 32) + 6;
+    if (cur.controls && dir < 0) avoidY = -Math.min(54, r.height / 4);
+    for (let i = 0; i < 4; i++) {
+      lastPos = ''; place(r);
+      const x = parseFloat(btn.style.left), y = parseFloat(btn.style.top), w = btn.offsetWidth + (toolWidths || []).reduce((s, n) => s + (n ? n + 4 : 0), 0), hits = new Set();
+      for (const fx of [0.04, 0.35, 0.65, 0.96]) for (const fy of [0.15, 0.85]) for (const e of document.elementsFromPoint(x + w * fx, y + (h - 6) * fy)) {
+        if (e === cur) break;
+        const c = e !== host && e.closest?.('button,[role="button"],[role="slider"],input,select');
+        if (c) { const b = c.getBoundingClientRect(); if (b.width * b.height < r.width * r.height / 4) hits.add(c); }
+      }
+      if (!hits.size) return;
+      avoidY += dir * h;
+    }
+    avoidY = 0; lastPos = '';                      // nowhere better: the chosen spot
+  }
+  // While a player is full screen only things inside it can be clicked, so our controls move into it and back out afterwards.
+  // A bare <video> cannot hold anything: messages still show there and the keys work, buttons are left out.
+  const BARE = /^(video|img|iframe|canvas|object|embed)$/;
+  function fullEl() {
+    let e = document.fullscreenElement, r; while (e && (r = e.shadowRoot) && r.fullscreenElement) e = r.fullscreenElement;
+    return e || null;
+  }
+  const fullBare = () => { const e = fullEl(); return !!e && BARE.test(e.localName); };
+  function followFullscreen() {
+    if (!host || typeof host.showPopover !== 'function') return;
+    try { if (host.hasAttribute('popover')) { host.hidePopover(); host.removeAttribute('popover'); } } catch (_) {}
+    const e = fullEl(), home = e && !BARE.test(e.localName) ? e : document.documentElement;
+    if (host.parentNode !== home) { try { home.appendChild(host); } catch (_) {} }
+    if (!e) return;
+    try { host.setAttribute('popover', 'manual'); host.showPopover(); } catch (_) {}
+  }
+  document.addEventListener('fullscreenchange', () => { hideBtn(true); followFullscreen(); });
+
+  // ---- the ••• menu ----
+  let menuOpen = false;
+  const isRunning = () => !!(curT && runningJob(curT));
+  function openMenu(byKey) {
+    if (!curT) return;
+    const t = curT, vid = t.type === 'video', items = [['Capture both', 'MP4 + GIF', () => start(t, false, { form: 'both' })]];
+    if (t.type !== 'img') items.push(['Edit in Clip Studio', '', () => start(t, false, { mode: 'edit' })]);
+    if (vid) items.push(['Copy this frame', 'picture', () => copyFrame(t.el)], null, ['Save to computer', '', () => globalThis.RCCapture.quick(t.el)],
+      ['Choose quality or several', '', () => globalThis.RCCapture.open(t.el)], ['Record it', 'real time', () => start(t, true, { again: true })]);
+    if (S.btnSites && S.btnSites[HOST]) items.push(null, ['Reset button position', 'this site', () => { const all = Object.assign({}, S.btnSites); delete all[HOST]; saveSites(all); toast('Buttons are back in their usual place', 2500); }]);
+    menuEl.textContent = '';
+    for (const it of items) {
+      if (!it) { menuEl.appendChild(document.createElement('hr')); continue; }
+      const b = document.createElement('button'), hint = document.createElement('i'); b.setAttribute('role', 'menuitem'); b.tabIndex = -1;
+      b.append(it[0], hint); hint.textContent = it[1];
+      b.addEventListener('click', e => { if (!e.isTrusted) return; e.stopPropagation(); closeMenu(); it[2](); });
+      menuEl.appendChild(b);
+    }
+    menuOpen = true; menuEl.classList.add('on'); dotsBtn.setAttribute('aria-expanded', 'true');
+    const a = dotsBtn.style.display === 'none' ? btn.getBoundingClientRect() : dotsBtn.getBoundingClientRect(), w = menuEl.offsetWidth, h = menuEl.offsetHeight;
+    menuEl.style.left = clamp(a.left, 6, Math.max(6, innerWidth - w - 6)) + 'px';
+    menuEl.style.top = (a.bottom + 6 + h > innerHeight && a.top - h - 6 > 0 ? a.top - h - 6 : clamp(a.bottom + 6, 6, Math.max(6, innerHeight - h - 6))) + 'px';
+    if (byKey) { menuBack = deepActive(); menuEl.querySelector('button').focus(); }
+    startLoop();
+  }
+  let menuBack = null;
+  function closeMenu() {
+    if (!menuOpen) return;
+    menuOpen = false; menuEl.classList.remove('on'); dotsBtn.setAttribute('aria-expanded', 'false');
+    if (menuBack && menuBack.isConnected) menuBack.focus?.(); menuBack = null;
+  }
+  window.addEventListener('keydown', e => {
+    if (!menuOpen || !e.isTrusted) return;
+    const list = [...menuEl.querySelectorAll('button')], i = list.indexOf(shadow.activeElement), go = n => list[(n + list.length) % list.length].focus();
+    if (e.key === 'Escape') closeMenu();
+    else if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) go(i + 1);
+    else if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) go(i < 0 ? list.length - 1 : i - 1);
+    else if (e.key === 'Home') go(0); else if (e.key === 'End') go(list.length - 1);
+    else { if (i >= 0) e.stopImmediatePropagation(); return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+  document.addEventListener('pointerdown', e => { if (menuOpen && !e.composedPath().includes(host)) closeMenu(); }, true);
+  function saveSites(all) {
+    S.btnSites = all; lastPos = '';
+    try { chrome.storage.local.set({ btnSites: all }).catch(() => {}); } catch (_) {}
+  }
   function hideBtn(force) {
     if (dragging && !force) return;
+    closeMenu();
     if (raf) cancelAnimationFrame(raf);
     if (idleTimer) clearTimeout(idleTimer);
     raf = idleTimer = stillFrames = 0;
@@ -372,7 +494,7 @@
     if (!btn || btn.style.display === 'none') return;
     if (!cur?.isConnected) return hideBtn();
     const rect = cur.getBoundingClientRect();
-    if (!place(rect) || !(within(rect) || within(btn.getBoundingClientRect()) ||
+    if (!place(rect) || !(menuOpen || within(rect) || within(btn.getBoundingClientRect()) ||
         tools.some((el,i) => toolWidths[i] && within(el.getBoundingClientRect())))) return hideBtn();
     // CSS transforms can move a player even without pointer events. Follow
     // movement each frame, then check occasionally until the next mouse move.
@@ -399,12 +521,15 @@
       if (dragging && cur) {
         const r = cur.getBoundingClientRect();
         const fx = clamp((parseFloat(btn.style.left) - r.left) / r.width, 0, 0.98), fy = clamp((parseFloat(btn.style.top) - r.top) / r.height, 0, 0.98);
-        S.btnPos = 'custom'; S.btnCustom = { fx, fy };
-        try { chrome.storage.local.set({ btnPos: 'custom', btnCustom: S.btnCustom }).catch(() => {}); } catch (_) {}
-        toast('Button position saved — change it any time in the Reel Catcher popup', 3000);
+        saveSites(Object.assign({}, S.btnSites, { [HOST]: { fx, fy } }));
+        toast('Button position saved for ' + HOST.replace(/^www\./, ''), 6000, [{ label: 'Use on every site', fn: () => {
+          S.btnPos = 'custom'; S.btnCustom = { fx, fy };
+          try { chrome.storage.local.set({ btnPos: 'custom', btnCustom: S.btnCustom }).catch(() => {}); } catch (_) {}
+          saveSites({}); toast('Buttons go there on every site now', 2500);
+        } }, { label: 'Reset', fn: () => { const all = Object.assign({}, S.btnSites); delete all[HOST]; saveSites(all); } }]);
         btn.dataset.justDragged = '1'; setTimeout(() => { delete btn.dataset.justDragged; }, 50);
       }
-      dragging = false; down = null; btn.classList.remove('drag'); showTools(curT?.type === 'video'); startLoop();
+      dragging = false; down = null; btn.classList.remove('drag'); showTools(curT); startLoop();
     });
     btn.addEventListener('pointercancel', () => {
       down = null; dragging = false; btn.classList.remove('drag'); hideBtn();
@@ -413,9 +538,12 @@
     btn.addEventListener('click', e => {
       e.preventDefault(); e.stopPropagation();
       if (btn.dataset.justDragged || !cur || !curT) return;
-      if (e.shiftKey && !e.ctrlKey && !e.metaKey) start(curT, false, { mode: 'gif' });              // Shift+click: as a GIF
-      else start(curT, (e.ctrlKey || e.metaKey) && curT.type === 'video');                         // Ctrl+click: record
+      if (e.shiftKey && !e.ctrlKey && !e.metaKey) return start(curT, false, { form: 'gif' });       // Shift+click: as a GIF
+      const record = (e.ctrlKey || e.metaKey) && curT.type === 'video';                            // Ctrl+click: record
+      start(curT, record, styleNow() === 'dual' ? { form: btn.rcForm } : {});
     });
+    alt.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (curT) start(curT, false, { form: alt.rcForm }); });
+    dotsBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (menuOpen) closeMenu(); else openMenu(!e.detail); });
     fbtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (curT && curT.type === 'video') copyFrame(curT.el); });
     gbtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (curT && curT.type === 'video') start(curT, false, { mode: 'edit' }); });
   }
@@ -627,19 +755,44 @@
   }
   const setLabel = () => {
     if (!curT || dragging || !btn) return;
-    const j = runningJob(curT);
+    const j = runningJob(curT), style = styleNow();
+    if (style === 'dual') return dualLabels(j);
+    if (btn.rcForm) { btn.rcForm = ''; ['f-mp4', 'f-gif', 'run'].forEach(c => btn.classList.toggle(c, false)); }
+    const pref = F ? F.captureForm('', S, HOST) : '';
     if (j) return applyLabel(j.text + ' · ✕', 'Click to cancel this copy');
     const raw = rawKey(curT), k = hashes.get(raw);
     if (k && known.has(k)) return applyLabel('✓ Copied', 'Already in Reel Catcher — click to select it for pasting', true);
     if (!k) keyOfTarget(curT).then(() => { if (curT && rawKey(curT) === raw) setLabel(); }).catch(() => {});
     const isGif = curT.type !== 'video' || isGifSource(curT.el);
     const dt = curT.type === 'video' && dots.get(curT.el), dot = dt && dt.s && DOT[dt.s];
-    applyLabel((isGif ? 'Copy GIF' : 'Copy video') + (dt && dt.s === 'partial' ? ' · ' + dt.pct + '%' : ''),
+    applyLabel((pref ? { gif: 'Copy GIF', mp4: 'Copy MP4', both: 'Copy MP4 + GIF' }[pref] : isGif ? 'Copy GIF' : 'Copy video') + (dt && dt.s === 'partial' ? ' · ' + dt.pct + '%' : ''),
       (dot ? dot[1] + '\n' : '') + 'Click to copy · Shift+click: copy as a GIF · Ctrl+click: record in real time · drag: move this button');
     const color = dot ? dot[0] : '#bba2ff';
     if (btn.style.getPropertyValue('--dot') !== color) btn.style.setProperty('--dot', color);
     if (curT.type === 'video') refreshDot(curT);
   };
+
+  // MP4 and GIF side by side: each shows whether that exact format is saved, and its own progress
+  function dualLabels(j) {
+    const pic = curT.type === 'img', gifLike = pic || curT.type !== 'video' || isGifSource(curT.el), first = pic ? 'gif' : 'mp4';
+    const raw = rawKey(curT), k = hashes.get(raw);
+    if (!k) keyOfTarget(curT).then(() => { if (curT && rawKey(curT) === raw) setLabel(); }).catch(() => {});
+    const dt = curT.type === 'video' && dots.get(curT.el), dot = dt && dt.s && DOT[dt.s], before = btn.textContent + alt.textContent;
+    [[btn, first], [alt, first === 'gif' ? 'mp4' : 'gif']].forEach(([el, form]) => {
+      const busy = j && (j.form === form || j.form === 'both' || (!j.form && el === btn)), have = haveForm(k, form), name = form === 'gif' ? 'GIF' : gifLike ? 'MP4' : 'Video';
+      const queued = j && j.also && j.also.has(form);
+      const text = busy ? name + ' ' + Math.round(clamp(j.pct || 0, 0, 1) * 100) + '% ✕' : queued ? name + ' next' : (have ? '✓ ' : '↓ ') + name;
+      if (el.textContent !== text) el.textContent = text;
+      const title = busy ? 'Click to cancel' : queued ? 'Made as soon as this capture ends' : have ? (form === 'gif' ? 'The GIF is saved. Click to select it for pasting' : 'The MP4 is saved. Click to select it for pasting')
+        : pic && form === 'mp4' ? 'Save this GIF and convert it to MP4' : (el === btn && dot ? dot[1] + '\n' : '') + (form === 'gif' ? 'Save as a real GIF file' : 'Save as MP4') + ' (this time only)';
+      if (el.title !== title) { el.title = title; el.setAttribute('aria-label', (have ? 'Saved ' : 'Save as ') + name + (busy ? ', click to cancel' : '')); }
+      if (el.rcForm !== form) { el.rcForm = form; el.classList.toggle('f-mp4', form === 'mp4'); el.classList.toggle('f-gif', form === 'gif'); }
+      el.classList.toggle('run', !!busy); el.classList.toggle('done', have && !busy);
+      if (busy) el.style.setProperty('--p', Math.round(clamp(j.pct || 0, 0, 1) * 100) + '%');
+    });
+    if (before !== btn.textContent + alt.textContent) { toolWidths = null; lastPos = ''; }
+    if (curT.type === 'video') refreshDot(curT);
+  }
 
   let warmT = 0, labelAt = 0, labelSource = '';
   function hitTest() {
@@ -656,7 +809,7 @@
     if (changed) { lastPos = ''; if (altOn && altOn !== t.el) altOn = null; }
     cur = t.el; curT = t;
     const mode = btnMode();
-    if (mode === 'never' || (mode === 'alt' && !altHeld && altOn !== t.el)) return hideBtn();
+    if (mode === 'never' || (document.fullscreenElement && fullBare()) || (mode === 'alt' && !altHeld && altOn !== t.el)) return hideBtn();
     if (mode === 'alt') altOn = t.el;
     if (!host?.isConnected) ui();
     const now = Date.now(), source = t.el.currentSrc || t.el.src || t.rg?.id || '';
@@ -667,7 +820,7 @@
     }
     if (now - warmT > 60000) { warmT = now; send({ type: 'warm' }).catch(() => {}); }
     if (showing) { btn.style.display = 'block'; lastPos = ''; }
-    if (showing || changed) showTools(t.type === 'video');
+    if (showing || changed) { showTools(t); avoid(); }
   }
   // "Show the copy button: only while holding Alt" — Alt held over a video brings the buttons up; they stay until the mouse leaves it
   // (letting go of Alt alone can move focus to the browser's menu button on Windows: that blur doesn't hide them)
@@ -1454,25 +1607,27 @@
   }
 
   // mode: '' = as usual · 'gif' = make it a GIF whatever it is · 'edit' = keep it a video, then open the GIF maker
-  async function copyTarget(t, force, job, mode = '') {
+  async function copyTarget(t, force, job, mode = '', form = '') {
     const el = t.el;
     const meta = { name: guessTitle(el), thumb: t.type === 'rg' ? '' : thumbOf(el), key: await keyOfTarget(t, true).catch(() => '') };
     const at = t.type === 'video' && isFinite(el.currentTime) ? el.currentTime : NaN;
     job.label = meta.name.slice(0, 40); job.set('⚡ Starting', 0.01);
-    job.log.target = t.type + (mode ? ' (' + mode + ')' : '');
+    job.log.target = t.type + (mode || form ? ' (' + (mode || form) + ')' : '');
+    const asIs = mode === 'edit' || !!form;        // keep what the site plays; a chosen format is made from that
     const gifTarget = t.type !== 'video' || isGifSource(el);
-    const opts = { gifFmt: S.gifFmt, gifQ: S.gifQ, tgMode: S.tgMode, gifish: mode !== 'edit' && gifTarget,
+    const opts = { gifFmt: S.gifFmt, gifQ: S.gifQ, tgMode: S.tgMode, gifish: !asIs && gifTarget,
       srcDuration: t.type === 'video' ? el.duration : NaN };
-    if (mode === 'gif') { opts.forceGif = true; if (meta.key && !gifTarget) { meta.keyVideo = meta.key; meta.key += '#gif'; } }
-    if (mode === 'edit') { opts.asVideo = true; if (meta.key && gifTarget) meta.key += '#video'; }
+    if (form) { opts.gifFmt = 'gif'; opts.tgMode = false; meta.join = !job.again; job.base = 0.46; }
+    if (asIs && t.type !== 'img') { opts.asVideo = true; if (meta.key && gifTarget) meta.key += '#video'; }
     const rgId = t.type === 'video' ? rgIdOfPlayer(el) : null;
     let blob = null, done = null, suffix = '', stored = null;
     if (t.type === 'img') {
       blob = await imageBlob(el, job); job.check();
-      opts.isImage = blob.type !== 'video/mp4'; opts.gifish = true;
+      opts.isImage = blob.type !== 'video/mp4'; opts.gifish = opts.isImage || !form; if (!opts.isImage && form) opts.asVideo = true;
+      meta.native = blob.type === 'image/gif' || undefined;
     } else if (t.type === 'rg') {                   // a RedGifs link or card: no player to copy from, so ask RedGifs
       const r = await rgFetch(t.rg, job);
-      opts.gifish = mode !== 'edit';
+      opts.gifish = !asIs;
       if (r.title && /^Clip \d|– clip$/.test(meta.name)) meta.name = r.title;
       if (r.poster) meta.thumb = await thumbFromBlob(r.poster);
       meta.rg = r.id || t.rg.id || '';
@@ -1482,7 +1637,7 @@
     } else {
       if (rgId) {                                   // a RedGifs player: copy exactly what it plays, no extra requests
         meta.rg = rgId;
-        opts.gifish = mode !== 'edit';
+        opts.gifish = !asIs;
         const q = rgQualityOf(el); if (q) suffix = ' · ' + q;
         if (SITE === 'redgifs' || /^Clip \d|– clip$/.test(meta.name)) meta.name = 'RedGifs · ' + rgNameOf(el, rgId);
       }
@@ -1503,12 +1658,11 @@
     if (!done) done = await processInExtension(blob, opts, meta, job, !!stored);
     job.log.result = { kind: done.kind, size: done.size, info: done.info };
     if (done.times) job.log.times = done.times;
-    if (mode === 'edit') { openEditor(done.id, at); return; }
-    if (mode === 'gif' && done.kind === 'video')
-      return toast('Saved as a video — it could not be a GIF (' + (done.note || 'unknown reason') + ')', 15000,
-        [{ label: 'Make a GIF from part of it', fn: () => openEditor(done.id, at) }]);
+    if (mode === 'edit') { openEditor(done.id, at); return done; }
+    if (form) return finishForm(done, form, job, t, at);
     const what = /gif/.test(done.mime) ? 'GIF' : done.kind === 'gif' ? 'GIF (as MP4)' : 'Video';
     await afterCopy(done, what + ' copied ✓ (' + done.info + ') — click a chat box and press Alt+V, or Alt+G to pick', done.note || /failed|unavailable/.test(done.info) ? 9000 : 6000, job);
+    return done;
   }
 
   // ---- after a copy: send it to the chat you pasted into last, or put it in the "To send" basket ----
@@ -1523,7 +1677,7 @@
     const r = await send({ type: 'basket', op: 'add', ids }).catch(() => null);
     toast(r && r.ok ? '📤 In "To send" (' + r.basket.length + ') — in a chat, Alt+G → To send → Enter pastes them all' : 'Could not add it', 5000);
   }
-  async function afterCopy(done, text, ms, job) {
+  async function afterCopy(done, text, ms, job, more) {
     const hidden = unseen();
     if (job && job.sendAfter) {                    // Alt+Shift+C: copy and send
       const chat = await lastChat();
@@ -1532,7 +1686,9 @@
     }
     const chat = await lastChat(), acts = [];
     if (chat) acts.push({ label: '→ ' + chat.name, fn: () => sendToChat([done.id]) });
+    if (more) acts.unshift(...more);
     acts.push({ label: '＋ To send', fn: () => basketAdd([done.id]) });
+    acts.push({ label: 'Undo', fn: () => send({ type: 'variantDrop', id: done.id }).then(r => toast(r && r.ok ? 'Moved to Recently Deleted' : 'Already gone', 2500), () => {}) });
     toast(text, ms, acts);
     if (hidden) send({ type: 'copyDone', ok: true, id: done.id }).catch(() => {});
   }
@@ -1542,35 +1698,75 @@
     const r = await send({ type: 'openEditor', id, at: isFinite(at) ? at : undefined }).catch(e => ({ ok: false, reason: e.message }));
     if (!r || !r.ok) toast('Could not open the GIF maker: ' + ((r && r.reason) || 'unknown error'), 6000);
   }
-  // "Copy as GIF" for a video that is already in the library: convert the stored copy, no new download
-  // quiet: for "paste as GIF" — no "copied" message, a GIF made from this clip before is reused, the result is returned
-  async function gifFromStored(id, job, quiet) {
-    job.set('🎞 Making GIF', 0.02); job.base = 0;
-    job.log.target = 'stored clip (gif)';
-    let done;
-    try { done = await new Promise(async (resolve, reject) => {
+  // ---- a chosen format, made from a file that is already saved (nothing is captured twice) ----
+  const FORM = { gif: 'GIF', mp4: 'MP4' }, MADE = { gif: 'Animated GIF', mp4: 'MP4' };
+  const formIs = mime => /^image\/gif/.test(mime || '') ? 'gif' : /^video\//.test(mime || '') ? 'mp4' : '';
+  function convertStored(id, form, job, o = {}) {
+    job.set(form === 'gif' ? '🎞 Making GIF' : '🎞 Making MP4', job.base || 0.01);
+    return new Promise(async (resolve, reject) => {
       waiters.set(job.id, { resolve, reject });
       job.onCancel(() => setTimeout(() => { if (waiters.has(job.id)) { waiters.delete(job.id); reject(cancelErr()); } }, 4000));
-      const r = await send({ type: 'makeGif', job: job.id, id, reuse: !!quiet }).catch(e => ({ ok: false, reason: e.message }));
-      if (r && r.ok && r.existing) { waiters.delete(job.id); resolve({ ok: true, id: r.existing, existing: true, kind: 'gif', size: r.size || 0, info: 'made earlier' }); }
-      else if (!r || !r.ok) { waiters.delete(job.id); reject(new Error((r && r.reason) || 'the GIF maker did not start')); }
-    }); } catch (e) {
-      if (!/too long|larger than/.test(e.message || '')) throw e;
-      job.log.error = e.message;
-      toast('It can\'t be a GIF as a whole (' + e.message + ')', 15000, [{ label: 'Make a GIF from part of it', fn: () => openEditor(id, NaN) }]);
-      return null;
+      const r = await send(Object.assign({ type: 'variant', job: job.id, id, form }, o)).catch(e => ({ ok: false, reason: e.message }));
+      if (r && r.ok && r.existing) { waiters.delete(job.id); resolve(Object.assign({ kind: form === 'gif' ? 'gif' : 'video', info: 'made earlier' }, r)); }
+      else if (!r || !r.ok) { waiters.delete(job.id); reject(new Error((r && r.reason) || 'the converter did not start')); }
+    });
+  }
+  const selectFile = (id, form) => send({ type: 'variantPick', id }).then(r => toast(r && r.ok ? '✓ ' + FORM[form] + ' selected · press Alt+V to paste' : 'That file is gone', 3000), () => {});
+  // after a capture: make what was asked. If that fails, the captured file stays and you can try again.
+  async function finishForm(done, form, job, t, at) {
+    const has = formIs(done.mime), want = form === 'both' ? (has === 'gif' ? 'mp4' : 'gif') : form;
+    if (form !== 'both' && has === want) {
+      const other = want === 'gif' ? 'mp4' : 'gif';
+      await afterCopy(done, '✓ ' + MADE[want] + ' saved (' + done.info + ') · Alt+V to paste, Alt+G to pick', done.note ? 9000 : 6000, job, [{ label: 'Make ' + FORM[other], fn: () => makeStored(done.id, other, '', at) }]);
+      return done;
     }
-    job.log.result = { kind: done.kind, size: done.size, info: done.info };
-    if (!quiet) await afterCopy(done, 'GIF copied ✓ (' + done.info + ') — click a chat box and press Alt+V, or Alt+G to pick', done.note ? 9000 : 6000, job);
-    return done;
+    const keep = form === 'both' || (S.keepSource !== false && (done.size || 0) <= (+S.keepSourceMB || 100) * 1e6);
+    job.base = 0.5;
+    let made;
+    try { made = await convertStored(done.id, want, job, { quiet: form === 'both', only: !keep }); }
+    catch (e) {
+      if (isCancel(e) || job.cancelled) {
+        if (form === 'both') { toast('Cancelled. The ' + FORM[has] + ' is saved.', 4000); return done; }
+        await send({ type: 'variantDrop', id: done.id }).catch(() => {}); throw e;
+      }
+      job.log.error = e.message;
+      const acts = [{ label: 'Retry ' + FORM[want], fn: () => makeStored(done.id, want, form, at) }];
+      if (want === 'gif') acts.push({ label: 'Pick a part', fn: () => openEditor(done.id, at) });
+      toast('The ' + FORM[has] + ' is saved, but the ' + FORM[want] + ' was not made (' + e.message + ')', 15000, acts);
+      return done;
+    }
+    job.log.result = { kind: made.kind, size: made.size, info: made.info }; if (made.times) job.log.times = made.times;
+    if (form === 'both') await afterCopy(done, '✓ Both formats saved · ' + FORM[has] + ' ' + F.size(done.size) + ' selected · ' + FORM[want] + ' ' + F.size(made.size), 8000, job, [{ label: 'Use ' + FORM[want], fn: () => selectFile(made.id, want) }]);
+    else await afterCopy(made, '✓ ' + MADE[want] + ' saved (' + (made.info || F.size(made.size)) + ') · Alt+V to paste, Alt+G to pick', made.note ? 9000 : 6000, job, keep ? [{ label: 'Use ' + FORM[has], fn: () => selectFile(done.id, has) }] : []);
+    return form === 'both' ? done : made;
+  }
+  // from a toast or an "Already saved" file: its own small job
+  async function makeStored(id, form, kind, at, running) {
+    if (!running && jobs.size >= MAX_JOBS) return toast(MAX_JOBS + ' copies are already running on this page — wait or cancel one', 4000);
+    const job = running || new Job('from the saved file', null); job.form = form; job.log.target = 'stored clip (' + form + ')';
+    if (!running) job.base = 0;
+    try {
+      const made = await convertStored(id, form, job);
+      job.log.result = { kind: made.kind, size: made.size, info: made.info }; if (made.times) job.log.times = made.times;
+      await afterCopy(made, '✓ ' + (made.existing ? FORM[form] + ' selected · reused saved file' : MADE[form] + ' made from the saved file (' + (made.info || F.size(made.size)) + ')') + ' · Alt+V to paste', made.note ? 9000 : 6000, job);
+      return made;
+    } catch (e) {
+      if (isCancel(e) || job.cancelled) { if (running) throw e; toast('Cancelled ✓', 2500); return null; }
+      job.log.error = e.message;
+      const acts = [{ label: 'Retry', fn: () => makeStored(id, form, kind, at) }];
+      if (form === 'gif') acts.push({ label: 'Pick a part', fn: () => openEditor(id, at) });
+      toast('Could not make the ' + FORM[form] + ': ' + e.message + '. The saved file is unchanged.', 15000, acts);
+      return null;
+    } finally { if (!running) { job.log.ms = Date.now() - job.t0; send({ type: 'log', entry: job.log }).catch(() => {}); job.end(); } }
   }
   // Alt+G picker, Shift+Enter: paste a clip as a GIF (a video is turned into one first; it joins your GIFs list)
-  async function pasteAsGif(c) {
-    if (/gif/.test(c.mime || '') || /^image\//.test(c.mime || '')) return paste('paste', false, c.id);
+  async function pasteAsGif(c, form = 'gif') {
+    if (formIs(c.mime) === form) return paste('paste', false, c.id);
     if (jobs.size >= MAX_JOBS) return toast(MAX_JOBS + ' copies are already running on this page — wait or cancel one', 4000);
-    const job = new Job(String(c.name || 'clip').slice(0, 40) + ' → GIF', null);
+    const job = new Job(String(c.name || 'clip').slice(0, 40) + ' → ' + FORM[form], null);
     try {
-      const done = await gifFromStored(c.id, job, true);
+      job.base = 0;
+      const done = await convertStored(c.id, form, job, { quiet: true });
       if (!done || !done.id) return;
       job.end();
       await send({ type: 'select', id: done.id }).catch(() => {});
@@ -1578,7 +1774,7 @@
     } catch (e) {
       job.log.error = e.message;
       if (isCancel(e) || job.cancelled) toast('Cancelled ✓', 2500);
-      else toast('Could not make a GIF: ' + e.message, 8000);
+      else toast('Could not make the ' + FORM[form] + ': ' + e.message, 8000);
     } finally {
       job.log.ms = Date.now() - job.t0;
       send({ type: 'log', entry: job.log }).catch(() => {});
@@ -1668,12 +1864,18 @@
   async function start(t, force, opt = {}) {
     if (dead || !alive()) return goDead();
     const running = runningJob(t);
-    if (running) { running.cancel(); return; }
+    if (running) {                                 // the other format, asked while this one is on its way: it follows
+      const other = opt.form && opt.form !== 'both' && running.form && running.form !== 'both' && running.form !== opt.form;
+      if (other && !running.also.has(opt.form)) { running.also.add(opt.form); setLabel(); return; }
+      if (other) { running.also.delete(opt.form); setLabel(); return; }
+      running.cancel(); return;
+    }
     if (jobs.size >= MAX_JOBS) return toast(MAX_JOBS + ' copies are already running on this page — wait or cancel one', 4000);
-    let mode = opt.mode || '', fromId = null;
+    let mode = opt.mode || '', fromId = null, form = '';
+    if (mode === 'gif' || mode === 'mp4' || mode === 'both') { opt = Object.assign({}, opt, { form: mode }); mode = ''; }
+    if (mode !== 'edit' && F) form = F.captureForm(opt.form, S, HOST);
     if (mode && t.type === 'img') {
       if (mode === 'edit') return toast('This is already a GIF — the GIF maker works on videos', 4000);
-      mode = '';                                   // a GIF picture is copied as a GIF anyway
     }
     if (!opt.again && !force) {                    // already in the library? reuse it instead of copying again
       try {
@@ -1684,11 +1886,23 @@
           let r = await find(k + '#video');
           if (!r) { r = await find(k); if (r && isPic(r)) r = null; }
           if (r) return openEditor(r.id, t.type === 'video' ? t.el.currentTime : NaN);
-        } else if (mode === 'gif') {
-          let r = await find(k + '#gif');
-          if (!r) { r = await find(k); if (r && !isPic(r) && r.kind !== 'gif') { fromId = r.id; r = null; } }
-          if (r) return toast('✓ Already have it as a GIF: ' + (r.name || 'clip') + ' — selected, press Alt+V to paste', 6000,
-            [{ label: 'Copy again', fn: () => start(t, false, { again: true, mode }) }]);
+        } else if (form) {                         // an exact format: only a file that really is one counts
+          const look = f => send({ type: 'findKey', key: k, form: f }), r = await look(form === 'both' ? 'mp4' : form), g = form === 'both' ? await look('gif') : null;
+          const got = r && r.found ? r : null, got2 = g && g.found ? g : null;
+          if (form === 'both' ? got && got2 : got) {
+            if (got2) await send({ type: 'variantPick', id: got.id }).catch(() => {});
+            if (opt.send) return sendToChat([got.id]);
+            const chat = await lastChat(), acts = [];
+            if (chat) acts.push({ label: '→ ' + chat.name, fn: () => sendToChat([got.id]) });
+            const other = form === 'gif' ? 'mp4' : 'gif';
+            acts.push(got2 ? { label: 'Use GIF', fn: () => selectFile(got2.id, 'gif') } : { label: (haveForm(k, other) ? 'Use ' : 'Make ') + FORM[other], fn: () => start(t, false, { form: other }) });
+            acts.push({ label: 'Capture again', fn: () => start(t, false, { again: true, form }) });
+            return toast(got2 ? '✓ Both formats are saved · MP4 selected' : '✓ ' + FORM[form] + ' selected · reused saved file · Alt+V to paste', 6000, acts);
+          }
+          if (form === 'both' && (got || got2)) { fromId = (got || got2).id; form = got ? 'gif' : 'mp4'; }
+          // a GIF is made from the saved video. An MP4 is made from a saved GIF only when the source itself is a GIF;
+          // otherwise the page still has the better original.
+          else if (r && r.from && (form === 'gif' || t.type === 'img')) fromId = r.from;
         } else {
           const r = await find(k);
           if (r && opt.send) return sendToChat([r.id]);
@@ -1702,9 +1916,10 @@
       } catch (e) { if (e.message === DEAD) return; }
     }
     const job = new Job(guessTitle(t.el).slice(0, 40), t.el);
-    job.raw = rawKey(t); job.sendAfter = !!opt.send;
+    job.raw = rawKey(t); job.sendAfter = !!opt.send; job.form = form; job.also = new Set(); job.again = !!opt.again;
+    let made = null;
     setLabel();
-    try { await (fromId ? gifFromStored(fromId, job) : copyTarget(t, force, job, mode)); if (t.type === 'video' && !fromId) noteWin(job.win); }
+    try { if (fromId) job.base = 0; made = await (fromId ? makeStored(fromId, form, '', t.type === 'video' ? t.el.currentTime : NaN, job) : copyTarget(t, force, job, mode, form)); if (t.type === 'video' && !fromId) noteWin(job.win); }
     catch (err) {
       const m = String(err && err.message || err);
       job.log.error = m;
@@ -1712,11 +1927,11 @@
       else if (m !== DEAD && t.type === 'video' && !force && !mode && autoRecord(t.el)) {
         job.log.fallback = 'record';
         toast('Instant copy didn\'t work — recording it instead (' + fmtDur(t.el.duration) + ')', 4000);
-        setTimeout(() => start(t, true, { again: true }), 50);
+        setTimeout(() => start(t, true, { again: true, form, send: opt.send }), 50);
       } else if (m !== DEAD) {
-        const acts = [{ label: 'Retry', fn: () => start(t, false, { again: true, mode }) }];
-        if (t.type === 'video' && !force && NO_HELPER.test(m)) acts.unshift({ label: 'Reload & retry', fn: () => reloadRetry(mode) });
-        if (t.type === 'video' && !force) acts.push({ label: 'Record instead', fn: () => start(t, true, { again: true }) });
+        const acts = [{ label: 'Retry', fn: () => start(t, false, { again: true, mode, form }) }];
+        if (t.type === 'video' && !force && NO_HELPER.test(m)) acts.unshift({ label: 'Reload & retry', fn: () => reloadRetry(mode || form) });
+        if (t.type === 'video' && !force) acts.push({ label: 'Record instead', fn: () => start(t, true, { again: true, form }) });
         acts.push({ label: 'Copy debug info', fn: () => copyText(reportOf(job.log)) });
         toast((/^Instant copy/.test(m) ? m : 'Failed: ' + m), 15000, acts);
         if (unseen()) send({ type: 'copyDone', ok: false, reason: m.slice(0, 160) }).catch(() => {});   // you're looking elsewhere
@@ -1728,6 +1943,7 @@
       send({ type: 'log', entry: job.log }).catch(() => {});
       job.end();
       if (curT && curT.el === t.el) setLabel();
+      if (made && made.id && !job.cancelled) for (const f of job.also) makeStored(made.id, f);
     }
   }
   const reportOf = l => [
@@ -1900,11 +2116,30 @@
     if (mode === 'link') return pasteLink(target, id || (ids && ids[0]));
     const wantFit = SITE === 'tg' && S.tgFit !== false;
     const list = ids && ids.length ? ids.slice(0, 10) : [id || undefined];
+    // 0. what will happen, before anything is converted (several clips, or Settings → "Ask before optimizing")
+    if (!o.planned && (S.pasteConfirm === true || list.length > 1)) {
+      const p = await send({ type: 'pastePlan', ids: list, form: o.form, maxMB: o.maxMB, fit: wantFit ? 'tg' : 'site', here: location.href, estimate: S.pasteConfirm === true }).catch(() => null);
+      run.check(); check();
+      if (p && p.ok) {
+        const lost = p.items.filter(x => x.missing).length;
+        if (lost) throw new Error(lost + ' of these ' + p.items.length + ' clips ' + (lost > 1 ? 'are' : 'is') + ' missing or expired. The selection is kept, nothing was pasted.');
+        const work = p.items.filter(x => x.convert);
+        if (S.pasteConfirm === true && work.length) {
+          const again = extra => { try { check(); } catch (err) { return toast(err.message, 6000); } return paste(mode, fromMenu, null, p.items.map(x => x.id), Object.assign({}, o, { planned: true }, extra)); };
+          const w = work[0], over = p.items.some(x => x.over), acts = [{ label: 'Optimize & paste', fn: () => again({}) }];
+          if (!over) acts.push({ label: 'Original', fn: () => again({ form: 'original' }) });
+          acts.push({ label: 'Cancel', fn: () => {} });
+          st('ask-first', false, work.length + ' of ' + p.items.length);
+          toast((work.length > 1 ? work.length + ' clips need optimizing' : F.size(w.bytes) + ' ' + w.from + (w.limit ? ' · limit ' + w.limit + ' MB' : '') + ' → ' + w.to + (w.estimate ? ' about ' + F.size(w.estimate) : w.limit ? ' up to ' + w.limit + ' MB' : '') + ' · ' + w.audio) + (over ? '. The original is too large for this site.' : ''), 30000, acts);
+          return { ok: false, reason: 'asked first' };
+        }
+      }
+    }
     // 1. the clips (each made Telegram-ready / shrunk to the site's limit if needed)
     for (const one of list) {
       run.check(); check();
       const t0 = Date.now();
-      const r = await send({ type: 'get', id: one, fit: wantFit ? 'tg' : 'site', here: location.href, token: run.id });
+      const r = await send({ type: 'get', id: one, fit: wantFit ? 'tg' : 'site', form: o.form, maxMB: o.maxMB, here: location.href, token: run.id });
       if (r?.fitError) throw new Error(r.fitError);
       st('get', !!(r && r.clip), r && r.clip ? (r.fitted === 'size' ? 'shrunk to fit ' + r.limit + ' MB' : r.fitted ? 'made Telegram-ready' : '') : 'nothing to paste', t0);
       if (!r || !r.clip) {
@@ -1939,12 +2174,15 @@
       if (!blob.size || (x.r.limit && blob.size > Math.floor(x.r.limit * 1_000_000))) {
         throw new Error('Could not verify the final file size. The original is unchanged.');
       }
+      const head = new Uint8Array(await blob.slice(0, 12).arrayBuffer()), real = head[0] === 0x47 && head[1] === 0x49 && head[2] === 0x46 ? 'gif' : head[4] === 0x66 && head[5] === 0x74 && head[6] === 0x79 && head[7] === 0x70 ? 'mp4' : '';
+      if ((x.mime === 'image/gif') !== (real === 'gif') || (x.r.form === 'gif' && real !== 'gif') || (/^(mp4|loop|muted)$/.test(x.r.form || '') && real !== 'mp4')) throw new Error('The file is not the format it says it is. Nothing was pasted.');
       st('transfer', true, (blob.size / 1048576).toFixed(1) + ' MB ' + x.mime + ' · ' + got.how, t0); total += blob.size;
       const ext = extOf(x.mime);
       dt.items.add(new File([blob], fileBase(x.c, ext) + '.' + ext, { type: x.mime }));
       if (items.length === 1) {
         if (x.r.fitted === 'size') note = ' · ' + (x.r.comparison || (blob.size / 1e6).toFixed(2) + ' MB');
         else if (x.r.fitted) note = ' · optimized for Telegram';
+        if (formIs(x.c.mime) === 'gif' && real === 'mp4') note += ' · sent as MP4 (the GIF is unchanged)';
       }
     }
     run.check(); check();
@@ -2013,7 +2251,7 @@
       mkTab('recent', 'Recent'); mkTab('fav', 'Saved'); mkTab('basket', 'Queue').classList.add('bk');
       top.append(inp, tabs);
       const grid = document.createElement('div'); grid.className = 'grid';
-      const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = '↑↓←→ · Enter paste · Shift+Enter as GIF · Alt+Enter link · Ctrl+Space / Ctrl+click: several · Tab · Esc';
+      const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = '↑↓←→ · Enter paste · Shift+Enter as GIF · Ctrl+Enter as MP4 · Alt+Enter link · Ctrl+Space / Ctrl+click: several · Tab · Esc';
       el.append(top, grid, hint);
       shadow.appendChild(el);
       Object.assign(picker, { el, inp, grid, tabs, tab: 'recent', sel: 0, items: [] });
@@ -2135,7 +2373,8 @@
       const t = document.createElement('div'); t.className = 'tile' + (i === picker.sel ? ' sel' : ''); t.dataset.i = i;
       if (/^data:image\/[a-z]+;base64,/.test(c.thumb)) t.style.backgroundImage = 'url("' + c.thumb + '")';
       t.title = c.name;
-      const k = document.createElement('span'); k.className = 'k'; k.textContent = /gif/.test(c.mime) ? 'GIF' : c.kind === 'gif' ? 'LOOP' : 'VIDEO';
+      const k = document.createElement('span'); k.className = 'k'; const act = (c.variants || []).find(v => v.id === c.pick) || c, forms = [...new Set((c.variants || [c]).map(v => formIs(v.mime)))].filter(Boolean);
+      k.textContent = forms.length > 1 ? (formIs(act.mime) === 'gif' ? 'GIF + MP4' : 'MP4 + GIF') : /gif/.test(act.mime) ? 'GIF' : c.kind === 'gif' ? 'LOOP' : 'VIDEO';
       const n = document.createElement('div'); n.className = 'n'; n.textContent = c.name;
       t.append(k, n);
       if (picker.marked.has(c.id)) { t.classList.add('mk'); const m = document.createElement('span'); m.className = 'm'; m.textContent = '✓'; t.appendChild(m); }
@@ -2155,16 +2394,34 @@
   function pickAt(i, how = 'paste') {
     const c = picker.items[i];
     if (!c) return;
-    const target = picker.target, items = picker.items;
+    const target = picker.target, items = picker.items, file = x => x.pick || x.id, best = f => (c.variants || []).find(v => formIs(v.mime) === f && !v.edit) || (c.variants || []).find(v => v.id === file(c)) || c;
     const basket = picker.tab === 'basket' && how === 'paste', marked = how === 'paste' && !basket ? [...picker.marked] : [];
     closePicker(true);
-    send({ type: 'select', id: c.id }).catch(() => {});
-    const go = how === 'gif' ? pasteAsGif(c)
-      : basket ? paste('paste', false, null, items.map(x => x.id), { basket: true })      // "To send": all of them, together
-      : marked.length ? paste('paste', false, null, marked.includes(c.id) ? marked : marked.concat(c.id))
-      : paste(how === 'link' ? 'link' : 'paste', false, c.id);
+    send({ type: 'select', id: file(c) }).catch(() => {});
+    const go = how === 'gif' || how === 'mp4' ? pasteAsGif({ id: best(how).id, mime: best(how).mime, name: c.name }, how)
+      : basket ? paste('paste', false, null, items.map(file), { basket: true })      // "To send": all of them, together
+      : marked.length ? paste('paste', false, null, (marked.includes(c.id) ? marked : marked.concat(c.id)).map(id => file(items.find(x => x.id === id) || { id })))
+      : paste(how === 'link' ? 'link' : 'paste', false, file(c));
     Promise.resolve(go).catch(e => toast('Paste failed: ' + e.message, 6000));
     if (target && target.focus) target.focus();
+  }
+  // keys chosen in Settings → Keyboard come first (choosing one that was taken moves it here, after you agreed to that)
+  window.addEventListener('keydown', e => {
+    if (!e.isTrusted || e.repeat || dead || picker.open) return;
+    const act = B?.actionFor?.(e); if (!act) return;
+    e.preventDefault(); e.stopImmediatePropagation(); runAction(act);
+  }, true);
+  function runAction(act) {
+    if (act === 'menu') return keyMenu();
+    if (/^capture-/.test(act)) copyHover({ form: act.slice(8) });
+    else if (/^paste-/.test(act)) paste('paste', false, null, null, { form: act.slice(6) }).catch(e => toast('Paste failed: ' + e.message, 6000));
+    else if (act === 'picker') openPicker();
+  }
+  function keyMenu() {
+    if (menuOpen) return closeMenu();
+    const t = (Date.now() - lastMove < 5000 ? targetAt(mx, my).t : null) || (TOP ? centeredVideo() : null);
+    if (!t) { if (TOP) toast('No video found. Point at one first.'); return; }
+    ui(); cur = t.el; curT = t; btn.style.display = 'block'; lastPos = ''; setLabel(); showTools(t); place(cur.getBoundingClientRect()); openMenu(true);
   }
   // while the picker is open the page doesn't see your keys (chat apps would grab them for their own box)
   window.addEventListener('keydown', e => {
@@ -2177,7 +2434,7 @@
     const cols = Math.max(1, Math.round(picker.grid.clientWidth / 104));
     const mv = d => { e.preventDefault(); picker.sel = clamp(picker.sel + d, 0, picker.items.length - 1); renderPicker(); };
     if (e.key === 'Escape') { e.preventDefault(); closePicker(true); }
-    else if (e.key === 'Enter') { e.preventDefault(); pickAt(picker.sel, e.shiftKey ? 'gif' : e.altKey ? 'link' : 'paste'); }
+    else if (e.key === 'Enter') { e.preventDefault(); pickAt(picker.sel, e.shiftKey ? 'gif' : e.ctrlKey || e.metaKey ? 'mp4' : e.altKey ? 'link' : 'paste'); }
     else if (e.key === 'Tab') {
       e.preventDefault();
       const order = ['recent', 'fav'].concat(picker.data && picker.data.basket.length ? ['basket'] : []);
@@ -2199,7 +2456,7 @@
     if (dead) return;
     let t = Date.now() - lastMove < 5000 ? targetAt(mx, my).t : null;
     if (!t && TOP) t = centeredVideo();
-    if (t) start(t, false, opt); else if (TOP) toast('No video found — point at one, then press ' + (opt.send ? 'Alt+Shift+C' : 'Alt+C'));
+    if (t) start(t, false, opt); else if (TOP) toast('No video found — point at one' + (opt.form ? ' and try again' : ', then press ' + (opt.send ? 'Alt+Shift+C' : 'Alt+C')));
   }
   // Alt+Shift+C: copy the video you point at and send it to the chat you pasted into last (handled here: the browser
   // gives an extension only four suggested shortcuts)
@@ -2232,15 +2489,16 @@
   const ownsFocus = () => document.hasFocus() && !(document.activeElement && /^(IFRAME|FRAME|OBJECT|EMBED)$/.test(document.activeElement.tagName));
   const onMsg = (msg, _s, reply) => {
     if (msg.type === '__bootShortcut') return runShortcut(msg.command);
+    if (msg.type === '__key') return runAction(msg.action);
     if (msg.type === 'openCapture') {
       globalThis.RCCapture.open(); reply({ok:true}); return;
     }
     if (msg.type === 'paste') {
       if (msg.fromPopup) {
-        paste(msg.mode, false, msg.id, msg.ids, { basket: !!msg.basket, force: !!msg.force }).then(reply, e => reply({ ok: false, reason: e.message }));
+        paste(msg.mode, false, msg.id, msg.ids, { basket: !!msg.basket, force: !!msg.force, form: msg.form }).then(reply, e => reply({ ok: false, reason: e.message }));
         return true;
       }
-      const go = () => paste(msg.mode, msg.fromMenu).catch(e => toast('Paste failed: ' + e.message, 6000));
+      const go = () => paste(msg.mode, msg.fromMenu, null, null, { form: msg.form }).catch(e => toast('Paste failed: ' + e.message, 6000));
       if (msg.fromMenu) go();
       else if (msg.token) {                       // a key press: the frame you're typing in pastes; if focus slipped
         if (ownsFocus()) claimPaste(msg.token).then(f => f && go());   // away (Alt released onto the browser menu),
@@ -2259,18 +2517,18 @@
       if (!w) return;
       waiters.delete(msg.job);
       if (msg.ok) w.resolve(msg);
-      else w.reject(msg.cancelled ? cancelErr() : Object.assign(new Error(msg.reason || 'conversion failed'), { mismatch: !!msg.mismatch }));
+      else w.reject(msg.cancelled ? cancelErr() : Object.assign(new Error(msg.reason || 'conversion failed'), { mismatch: !!msg.mismatch, code: msg.code }));
     } else if (msg.type === 'toast') {
       if (TOP) { showToast(msg.text, msg.ms); reply({ ok: true }); }
     } else if (msg.type === 'copyHover') {          // Alt+C: what's under the mouse, else the video in the middle
-      copyHover({ send: !!msg.send });
+      copyHover({ send: !!msg.send, form: msg.form });
     } else if (msg.type === 'copyAt') {
       let { t } = targetAt(ctxX, ctxY);
       if (!t && ctxTarget) {
         if (ctxTarget.tagName === 'VIDEO') t = { el: ctxTarget, type: 'video' };
         else if (ctxTarget.tagName === 'IMG') t = { el: ctxTarget, type: 'img' };
       }
-      if (t) start(t, false, { mode: msg.mode || '' }); else toast(msg.mode ? 'No video found there' : 'No video or GIF found there');
+      if (t) start(t, false, { mode: msg.mode || '', form: msg.form }); else toast(msg.mode ? 'No video found there' : 'No video or GIF found there');
     } else if (msg.type === 'copyFrameAt') {
       const { t } = targetAt(ctxX, ctxY);
       const v = t && t.type === 'video' ? t.el : (ctxTarget && ctxTarget.tagName === 'VIDEO' ? ctxTarget : null);

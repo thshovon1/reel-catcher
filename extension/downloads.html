@@ -4,7 +4,7 @@
 <script src="theme.js"></script></head><body>
 <main>
 <header><img src="icons/icon48.png" alt=""><h1>Downloads</h1><a href="options.html">Settings</a></header>
-<p>Export original clips, smaller copies or audio tracks. Keep this tab open until preparation finishes.</p>
+<p>Export clips as MP4, GIF or audio, one by one, as a ZIP or into a folder. Keep this tab open until it finishes.</p>
 <div class="layout"><section>
 <div class="filters"><input type="search" id="q" placeholder="Search clips, tags or sites" aria-label="Search clips">
 <select id="filter" aria-label="Filter clips"><option value="">All clips</option><option value="fav">Favourites</option><option value="large">Over 25 MB</option><option value="exact" id="exact" disabled>Exact duplicates</option><option value="related" id="related" disabled>Similar previews</option></select></div>
@@ -17,20 +17,26 @@
 <datalist id="collections"></datalist><button class="plain" id="move">Move selected</button>
 <p>Collections group clips without changing their expiry. Favourite clips to keep them.</p></section>
 <section class="summary"><h2>Export settings</h2>
-<label for="profile">Output</label>
-<select id="profile"><option value="0">Original quality</option><option value="audio">Audio only · WAV</option><option value="24.99">Messenger · 24.99 MB</option><option value="15">15 MB</option><option value="10">10 MB</option></select>
+<label for="form">Files</label>
+<select id="form"><option value="pick">The chosen file of each clip</option><option value="mp4">MP4</option><option value="gif">GIF</option><option value="both">MP4 and GIF</option><option value="all">Every saved file</option></select>
+<div id="missBox" hidden><label for="missing">If a clip lacks that format</label>
+<select id="missing"><option value="make">Make it now</option><option value="skip">Skip the clip</option><option value="other">Use the file it has</option></select></div>
+<label for="profile">Processing</label>
+<select id="profile"><option value="0">Original quality</option><option value="compat">Compatible MP4 · H.264 + AAC</option><option value="audio">Audio only · WAV</option><option value="24.99">Messenger · 24.99 MB</option><option value="15">15 MB</option><option value="10">10 MB</option></select>
 <p id="audioHint" hidden>Mono or stereo WAV, 48 kHz. Select videos with supported audio up to 10 minutes and 150 MB each.</p>
 <label for="pattern">Filename template</label>
 <input id="pattern" maxlength="120" spellcheck="false" placeholder="{title}">
-<p>Use {title}, {site}, {date} or {quality}. The file extension is automatic.</p>
+<p class="tokens">Add: <button type="button" class="plain" data-token="{title}">title</button><button type="button" class="plain" data-token="{site}">site</button><button type="button" class="plain" data-token="{seq}">number</button><button type="button" class="plain" data-token="{date}">date</button><button type="button" class="plain" data-token="{format}">format</button><button type="button" class="plain" data-token="{resolution}">resolution</button><button type="button" class="plain" data-token="{quality}">quality</button></p>
 <output id="preview"></output>
 <button id="apply" class="plain">Use for all clip downloads</button>
 <hr><h2 id="count">No selection</h2>
+<p id="plan"></p>
 <button id="save">Download</button>
 <button class="plain" id="folder">Save to folder</button>
 <progress id="progress" max="1" hidden></progress>
 <ol id="comparisons" aria-label="Prepared files"></ol>
 <p id="status" role="status"></p>
+<button id="retry" class="plain" hidden>Retry failed</button>
 <button id="cancel" class="plain" hidden>Cancel</button>
 </section></div></main>
-<script src="idb.js"></script><script src="zipstore.js"></script><script src="filenames.js"></script><script src="clip-tools.js"></script><script src="downloads.js"></script></body></html>
+<script src="formats.js"></script><script src="idb.js"></script><script src="zipstore.js"></script><script src="filenames.js"></script><script src="clip-tools.js"></script><script src="downloads.js"></script></body></html>

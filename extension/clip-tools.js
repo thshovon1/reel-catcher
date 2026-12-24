@@ -146,5 +146,5 @@ const ClipTools = (() => {
     return wave(decoded, signal);
   }
 
-  return {audio, scan, differenceHash, similar, wave};
+  return {audio, scan, identical, differenceHash, similar, wave};
 })();

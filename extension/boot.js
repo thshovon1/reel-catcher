@@ -37,7 +37,7 @@
   // A plain article, form or background frame only needs this starter.
   // Keep coordinates current for shortcuts. Probe overlays once per target
   // and occasionally recheck it for dynamically inserted video.
-  let target, nextProbe = 0, frame = 0, touched = false, dock = false, missing = {};
+  let target, nextProbe = 0, frame = 0, touched = false, dock = false, missing = {}, keys = {};
   const probe = () => {
     frame = 0;
     if (B.loaded || B.loading || document.hidden) return;
@@ -61,6 +61,7 @@
   const change = (ch, area) => {
     if (area !== 'local') return;
     if (ch.kbMissing) missing = ch.kbMissing.newValue || {};
+    if (ch.formKeys) keys = ch.formKeys.newValue || {};
     if (TOP && ch.dockEnabled) {
       dock = ch.dockEnabled.newValue === true;
       if (dock && touched) load();
@@ -68,15 +69,25 @@
   };
   B.commandFor = e => e.code === 'KeyV' ? (e.shiftKey ? 'drop-video' : 'paste-video') :
     e.code === 'KeyC' && !e.shiftKey ? 'copy-hovered' : e.code === 'Delete' && e.shiftKey ? 'wipe-all' : null;
+  // keys chosen in Settings (none by default): { 'capture-gif': 'Alt+M', … }
+  B.combo = e => (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + String(e.code || '').replace(/^(Key|Digit)/, '');
+  B.actionFor = e => {
+    if (!(e.altKey || e.ctrlKey || e.metaKey)) return null;
+    const c = B.combo(e); for (const a in keys) if (keys[a] === c) return a;
+    return null;
+  };
   const L = [
     [document, 'mousemove', point],
     [document, 'pointerdown', point],
     [document, 'contextmenu', e => { B.ctxTarget = first(e); B.ctxX = e.clientX; B.ctxY = e.clientY; }],
     [document, 'focusin', e => { const el = first(e); if (isEditable(el)) B.lastEditable = el; }],
     [window, 'keydown', e => {
-      if (!e.isTrusted || !e.altKey || e.ctrlKey || e.metaKey || e.repeat || B.fails >= 3) return;
+      if (!e.isTrusted || e.repeat || B.fails >= 3) return;
+      const action = B.actionFor(e);
+      if (!action && (!e.altKey || e.ctrlKey || e.metaKey)) return;
       let msg;
-      if (e.code === 'KeyG' && !e.shiftKey) msg = { type: '__picker' };
+      if (action) msg = { type: '__key', action };
+      else if (e.code === 'KeyG' && !e.shiftKey) msg = { type: '__picker' };
       else if (e.code === 'KeyC' && e.shiftKey) msg = { type: 'copyHover', send: true };
       else {
         const command = B.commandFor(e);
@@ -89,7 +100,8 @@
   ];
   try {
     chrome.storage.onChanged.addListener(change);
-    chrome.storage.local.get(['dockEnabled','kbMissing']).then(p => {
+    chrome.storage.local.get(['dockEnabled','kbMissing','formKeys']).then(p => {
+      keys = p.formKeys || {};
       missing = p.kbMissing || {};
       dock = TOP && p.dockEnabled === true;
       if (dock && touched) load();
