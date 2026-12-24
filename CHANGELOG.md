@@ -3,6 +3,16 @@
 Every version of Reel Catcher, newest first. The source is [`extension/CHANGELOG.txt`](extension/CHANGELOG.txt) —
 the extension shows it on its **What's new** page. Regenerate this file with `npm run changelog`.
 
+## [3.0.1] — Hybrid
+
+### Interface
+
+- Obsidian and Porcelain share a new layout and follow your system appearance by default.
+- The Paste button shows which visible clip Enter will use. Search to narrow the list or use the clipboard icon on a row.
+- Find Download original under the three dots. Saved contains your favourites.
+- The side panel, clip picker, capture controls, settings, downloads and studio use the updated styling.
+- Reduced motion disables automatic hover playback.
+
 ## [3.0.0] — Smart Paste and a redesigned library
 
 ### Library

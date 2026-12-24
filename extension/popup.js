@@ -20,7 +20,7 @@ const I = {
   dots: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
   film: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'
 };
-const mb = n => (n / 1e6).toFixed(n < 1e8 ? 2 : 0) + ' MB';
+const mb = n => Number((n / 1e6).toFixed(n < 1e8 ? 2 : 0)) + ' MB';
 const minsLeft = c => c.expires ? Math.max(0, Math.round((c.expires - Date.now()) / 60000)) : null;
 const left = c => {
   if (c.fav) return '★ favourite';
@@ -92,19 +92,19 @@ function cardNode(c) {
     <div class="body">
       <div class="top">
         <input class="name" value="${esc(c.name)}" maxlength="80" spellcheck="false" title="Click to rename">
-        <span class="pill" hidden>Selected</span>
+        <span class="pill" title="Selected" hidden>✓</span>
       </div>
       <div class="meta" title="${esc(c.fmt || info)}">
-        <b>${mb(c.size)}</b> · ${esc(info)} · <span class="timer"></span>
+        <b>${mb(c.size)}</b> · ${esc(resLabel(c) || format)}
         ${c.converting ? ' · <span class="conv">Converting…</span>' : ''}
         ${c.sentN ? ` · <span title="Last pasted into ${esc(c.sentTo)}">Pasted ${esc(c.sentN)}×</span>` : ''}
       </div>
       ${c.fav ? `<input class="tags" maxlength="120" value="${esc(c.tags)}" placeholder="Add tags…" spellcheck="false">` : ''}
-      <div class="actions">
-        <button class="ib go paste" title="Paste into the current tab (Enter)">${I.paste}Paste</button>
+      <div class="actions"><span class="timer"></span>
+        <button class="ib paste" title="Paste this clip" aria-label="Paste this clip">${I.paste}</button>
         ${/^image\//.test(c.mime || '') ? '' : `<button class="ib mkgif" title="Edit clip (G)">${I.cut}</button>`}
         <button class="ib fav ${c.fav ? 'on' : ''}" title="${c.fav ? 'Remove from favourites' : 'Add to favourites'} (F)">${I.star}</button>
-        <button class="ib save" title="Download original">${I.save}</button>
+
         <button class="ib dots" title="More actions" aria-haspopup="true">${I.dots}</button>
       </div>
     </div>`;
@@ -123,6 +123,7 @@ function openMenu(card,c) {
     button.append(text);
     menu.append(button);
   }
+  add('save',I.save,'Download original');
   if (chat) add('send',I.send,'Send to ' + chat.name);
   add('bk',I.tray,basket.has(c.id) ? 'Remove from queue' : 'Queue for pasting');
   if (!c.fav) {
@@ -210,6 +211,10 @@ let diskText = '';
     if (data) $('meter').textContent += diskText;
   } catch (_) {}
 })();
+// The footer and Enter must always resolve to the same visible result.
+function pasteTarget() {
+  return shown[kb] || shown.find(c => c.selected) || shown[0];
+}
 function render() {
   if (!data) return;
   document.body.classList.toggle('priv', !!S.privacy);
@@ -219,18 +224,12 @@ function render() {
   const library = all.concat(favs);
   const videos = all.filter(c => c.kind !== 'gif'), gifs = all.filter(c => c.kind === 'gif');
   const groups = { all:library, video:videos, gif:gifs, fav:favs };
-  const labels = { all:'Recent', video:'Videos', gif:'GIFs', fav:'Favourites' };
+  const labels = { all:'Recent', video:'Videos', gif:'GIFs', fav:'Saved' };
   for (const button of document.querySelectorAll('.tab')) {
     const k = button.dataset.k;
     button.innerHTML = labels[k]+' <i>'+groups[k].length+'</i>';
     button.classList.toggle('on',k === tab);
     button.setAttribute('aria-pressed',String(k === tab));
-  }
-  const selected = library.find(c => c.selected);
-  $('pasteSelected').hidden = !PANEL || !selected || selMode;
-  if (PANEL && selected) {
-    $('pasteSelected').dataset.id = selected.id;
-    $('pasteSelected').textContent = S.privacy ? 'Paste selected clip' : 'Paste · ' + selected.name;
   }
   const q = $('q').value.trim().toLowerCase();
   const base = groups[tab];
@@ -260,7 +259,11 @@ function render() {
     $('bFav').classList.toggle('on', !!allFav); $('bFav').title = allFav ? 'Remove from favourites' : 'Favourite (never expire)';
     ['bFav', 'bKeep', 'bBasket', 'bZip', 'bPack', 'bDel'].forEach(k => { $(k).disabled = !n; });
   }
-  if (kb >= shown.length) kb = shown.length - 1;
+  if (kb >= shown.length || (kb >= 0 && !selMode && !shown[kb].selected)) kb = -1;
+  const target = pasteTarget();
+  $('pasteSelected').hidden = !target || selMode;
+  $('pasteSelected').dataset.id = target?.id || '';
+  $('pasteName').textContent = !target ? '' : S.privacy ? 'Paste clip' : 'Paste ' + (target.name || 'clip');
   drawCards(q);
   // the "To send" basket
   const bk = (data.basket || []);
@@ -414,7 +417,7 @@ let hov = null, hovT = 0;
 function stopHover() { clearTimeout(hovT); if (hov) { const m = hov.querySelector('.pvm'); if (m) { if (m.pause) m.pause(); m.remove(); } hov = null; } }
 $('list').addEventListener('mouseover', e => {
   const th = e.target.closest('.thumb');
-  if (!th || th === hov || selMode) return;
+  if (!th || th === hov || selMode || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   stopHover(); hov = th;
   const id = th.closest('.card').dataset.id, c = shown.find(x => x.id === id);
   hovT = setTimeout(async () => {
@@ -452,7 +455,7 @@ $('list').addEventListener('click', async e => {
   if ((e.ctrlKey || e.metaKey) && !e.target.closest('.ib')) { selMode = true; return togglePick(i, false); }
   if (e.target.closest('.thumb')) return openViewer(c);
   const b = e.target.closest('.ib');
-  if (!b) { kb = i; await send({ type: 'select', id }); return load(); }
+  if (!b) { kb = -1; await send({ type: 'select', id }); return load(); }
   if (b.classList.contains('paste')) return pasteHere(id, 'paste');
   if (b.classList.contains('dots')) return openMenu(card,c);
   b.closest('.menu')?.hidePopover();
@@ -551,10 +554,10 @@ document.addEventListener('keydown', async e => {
   if (inSearch && !/^(ArrowUp|ArrowDown|Enter|Escape)$/.test(e.key)) return;
   if (e.key === 'Escape' && inSearch && $('q').value) { e.preventDefault(); $('q').value = ''; render(); return; }
   if (!shown.length) return;
-  const c = shown[kb] || shown.find(x => x.selected) || shown[0];
+  const c = pasteTarget();
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
-    kb = Math.max(0, Math.min(shown.length - 1, kb + (e.key === 'ArrowDown' ? 1 : -1)));
+    kb = Math.max(0, Math.min(shown.length - 1, shown.indexOf(c) + (e.key === 'ArrowDown' ? 1 : -1)));
     await send({ type: 'select', id: shown[kb].id }); await load(); render();
     const el = document.querySelector('.card.kb'); if (el) el.scrollIntoView({ block: 'nearest' });
   } else if (e.key === 'Enter' && c) { e.preventDefault(); pasteHere(c.id, 'paste'); }

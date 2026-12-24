@@ -89,10 +89,10 @@
     button{cursor:pointer;transition:background-color .14s,border-color .14s,box-shadow .14s}
     button:focus-visible{outline:2px solid #b6aeff;outline-offset:2px}
     .btn,.fbtn,.gbtn{position:fixed;display:none;pointer-events:auto;height:32px;padding:0 11px;color:#fff;
-      background:#10131df2;border:1px solid #ffffff38;border-radius:10px;white-space:nowrap;user-select:none;touch-action:none;
-      box-shadow:0 3px 12px #0004;backdrop-filter:blur(12px)}
+      background:#1b1924e8;border:1px solid #ffffff38;border-radius:14px;white-space:nowrap;user-select:none;touch-action:none;
+      box-shadow:inset 0 1px #ffffff10,0 5px 16px #0004;backdrop-filter:blur(14px) saturate(135%)}
     .btn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 7px 1px 0;
-      background:var(--dot,#af9bff);box-shadow:0 0 0 3px #ffffff0c}
+      background:var(--dot,#bba2ff);box-shadow:0 0 0 3px #ffffff0c}
     .btn.done{background:#0c352cfa;border-color:#51cfa78c;--dot:#50dcaf!important}
     .btn.drag{cursor:grabbing;opacity:.85;outline:2px dashed #b6aeff}
     .fbtn{width:34px;padding:0}.fbtn svg{display:block;margin:auto}
@@ -101,34 +101,34 @@
     @media(prefers-reduced-motion:no-preference){.pick,.job,.toast,.btn,.fbtn,.gbtn{animation:rise .16s ease-out}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important}}
     .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:min(620px,90vw);padding:10px 12px 10px 16px;color:#fff;
-      background:#141721fa;border-radius:10px;font-weight:500;font-size:13px;line-height:1.4;display:none;pointer-events:none;
+      background:#211f2af5;border-radius:10px;font-weight:500;font-size:13px;line-height:1.4;display:none;pointer-events:none;
       box-shadow:0 4px 18px rgba(0,0,0,.35);align-items:center;gap:10px}
     .toast.act{pointer-events:auto}
     .toast .acts{display:flex;gap:6px;flex:none}
     .toast button{border:0;border-radius:7px;padding:5px 10px;color:#fff;background:rgba(255,255,255,.16);cursor:pointer;font-weight:700}
     .toast button:hover{background:rgba(255,255,255,.28)}
-    .toast button.pri{background:#6550cc}
+    .toast button.pri{background:#6341bf}
     .jobs{position:fixed;right:14px;bottom:74px;display:flex;flex-direction:column-reverse;gap:6px;pointer-events:none;max-width:min(360px,80vw)}
-    .job{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:11px 10px 11px 14px;color:#fff;background:#141721fa;
+    .job{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:11px 10px 11px 14px;color:#fff;background:#211f2af5;
       width:min(320px,80vw);border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
     .job .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
     .job .t b{font-weight:700}
     .job .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden}
-    .job .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9587ff,#60c4ff);transition:width .2s}
+    .job .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#bba2ff,#9283fa);transition:width .2s}
     .x{flex:none;border:0;border-radius:7px;padding:4px 9px;color:#fff;background:#702438;cursor:pointer;font-weight:700}
     .x:hover{background:#9c2946}
     .all{pointer-events:auto;align-self:flex-end;border:0;border-radius:7px;padding:4px 9px;color:#fff;background:rgba(217,48,37,.9);cursor:pointer}
     .pick{position:fixed;display:none;pointer-events:auto;width:min(440px,94vw);max-height:min(420px,70vh);flex-direction:column;
-      background:#10131c;color:#f1f2f4;border:1px solid #343a49;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);overflow:hidden}
+      background:#19181fee;backdrop-filter:blur(18px);color:#faf9ff;border:1px solid #ffffff26;border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.5);overflow:hidden}
     .pick .top{display:flex;gap:6px;align-items:center;padding:12px 10px;flex-wrap:wrap}
-    .pick input{flex:1 1 120px;min-width:0;background:#1d2230;color:#f1f2f4;border:1px solid #343a49;border-radius:9px;padding:7px 10px;font-weight:500;outline:none}
-    .pick input:focus{border-color:#a99cff}
+    .pick input{flex:1 1 120px;min-width:0;background:#292830;color:#f1f2f4;border:1px solid #343a49;border-radius:9px;padding:7px 10px;font-weight:500;outline:none}
+    .pick input:focus{border-color:#bba2ff}
     .pick .tabs{display:flex;gap:4px}
-    .pick .tab{border:0;border-radius:8px;padding:6px 9px;background:#1d2230;color:#b3bcd1;cursor:pointer}
-    .pick .tab.on{color:#fff;background:#6550cc}
+    .pick .tab{border:0;border-radius:8px;padding:6px 9px;background:#292830;color:#b3bcd1;cursor:pointer}
+    .pick .tab.on{color:#fff;background:#6341bf}
     .pick .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:2px 10px 10px;overflow-y:auto}
-    .pick .tile{position:relative;border:2px solid transparent;border-radius:10px;background:#1d2230 center/cover no-repeat;height:110px;cursor:pointer;overflow:hidden;transition:border-color .14s}
-    .pick .tile:hover{border-color:#757c96}.pick .tile.sel{border-color:#a99cff;box-shadow:0 0 0 2px #a99cff29}
+    .pick .tile{position:relative;border:2px solid transparent;border-radius:10px;background:#292830 center/cover no-repeat;height:110px;cursor:pointer;overflow:hidden;transition:border-color .14s}
+    .pick .tile:hover{border-color:#757c96}.pick .tile.sel{border-color:#bba2ff;box-shadow:0 0 0 2px #bba2ff29}
     .pick .tile .n{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;font-weight:600;font-size:11px;color:#fff;
       background:linear-gradient(transparent,rgba(0,0,0,.85));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .pick .tile .k{position:absolute;top:5px;left:5px;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.65);font-size:10px}
@@ -575,7 +575,7 @@
     if (!k) keyOfTarget(curT).then(() => { if (curT && rawKey(curT) === raw) setLabel(); }).catch(() => {});
     const dt = curT.type === 'video' && dots.get(curT.el), dot = dt && dt.s && DOT[dt.s];
     btn.textContent = (isGif ? 'Copy GIF' : 'Copy video') + (dt && dt.s === 'partial' ? ' · ' + dt.pct + '%' : '');
-    btn.style.setProperty('--dot', dot ? dot[0] : '#af9bff');
+    btn.style.setProperty('--dot', dot ? dot[0] : '#bba2ff');
     btn.title = (dot ? dot[1] + '\n' : '') + 'Click to copy · Shift+click: copy as a GIF · Ctrl+click: record in real time · drag: move this button';
     if (curT.type === 'video' && !dragging) refreshDot(curT);
   };

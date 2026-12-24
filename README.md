@@ -1,4 +1,4 @@
-# Reel Catcher 3.0.0 beta
+# Reel Catcher 3.0.1 beta
 
 An earlier test build, kept for reference. Load the `extension/` folder with **Load unpacked**.
 

@@ -1,4 +1,4 @@
-# Reel Catcher 3.0.0 beta
+# Reel Catcher 3.0.1 Hybrid beta
 
 ## Install or upgrade
 
@@ -6,6 +6,10 @@
 2. Extract this archive. For an existing unpacked installation, replace the contents of the same extension folder, then press Reload on its extensions page. Do not uninstall first. A different folder can create a separate installation with an empty library.
 3. For a separate trial, disable the previous copy, open opera://extensions or chrome://extensions, enable Developer mode and choose Load unpacked. Select the folder containing manifest.json. Side panel and media codec support depend on your browser.
 4. Refresh previously open pages. Review shortcut assignments if a browser shortcut conflicts. To roll back, restore the saved folder and reload it.
+
+## Hybrid interface
+
+Choose Obsidian or Porcelain in Appearance, or follow the system theme. Your existing colour preferences carry over. In the popup, click a row to select, the thumbnail to preview, the clipboard icon to paste immediately, or the three dots to download the original. The main button and Enter follow visible search results. Alt+V in a chat uses your saved selection. Saved contains your favourites.
 
 ## First run
 

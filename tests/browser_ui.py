@@ -1,0 +1,111 @@
+"""Run with an isolated Chromium profile and synthetic library records."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from playwright.sync_api import sync_playwright, expect
+
+app = Path('extension').resolve()
+output = Path('evidence')
+output.mkdir(exist_ok=True)
+errors = []
+with TemporaryDirectory() as profile, sync_playwright() as pw:
+    ctx = pw.chromium.launch_persistent_context(
+        profile, channel='chromium', headless=True, color_scheme='dark',
+        args=[f'--disable-extensions-except={app}', f'--load-extension={app}'])
+    page = ctx.new_page()
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.set_default_timeout(10000)
+
+    def snapshot(name):
+        page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
+        page.screenshot(path=output / (name+'.png'), animations='disabled',full_page=name=='smart-paste')
+
+    try:
+        worker = next((w for w in ctx.service_workers if w.url.endswith('/background.js')), None)
+        if not worker:
+            worker = ctx.wait_for_event('serviceworker', timeout=15000)
+        base = worker.url.rsplit('/', 1)[0] + '/'
+        assert base.startswith('chrome-extension://'), base
+        page.set_viewport_size({'width':438, 'height':586})
+        page.goto(base+'popup.html')
+        assert page.evaluate('chrome.runtime.getManifest().version') == '3.0.1'
+        page.evaluate("""async () => {
+          for (let i=0;i<3;i++) {
+            const canvas = document.createElement('canvas');
+            canvas.width=400; canvas.height=240;
+            const pen=canvas.getContext('2d');
+            const colors=[['#81dcde','#218da9','#05648c','#1f365e'],['#cfe5cc','#579988','#205951','#0b3837'],['#ffc39d','#c88092','#794f80','#362858']][i];
+            pen.fillStyle=colors[0]; pen.fillRect(0,0,400,240);
+            pen.fillStyle='#fff3d8';pen.beginPath();pen.arc(295,65,31,0,2*Math.PI);pen.fill();
+            for(let layer=1;layer<4;layer++){
+              pen.fillStyle=colors[layer];pen.beginPath();pen.moveTo(0,240);
+              for(let x=0;x<=400;x++){
+                let y=32+layer*48+Math.sin(x/55+layer+i)*28+Math.sin(x/19+i)*6;
+                if(i===2)y+=30*Math.abs(Math.sin(x/28))-18;
+                if(i===1)y-=Math.abs(Math.sin(x/4))*14;
+                pen.lineTo(x,y);
+              }
+              pen.lineTo(400,240);pen.fill();
+            }
+            await ClipDB.putMeta({thumb:canvas.toDataURL('image/png'),id:'fixture'+i, name:['Pacific coast','Pine forest','Alpine glow'][i],
+              kind:'video',mime:'video/mp4',size:27000000,created:Date.now()-i*1000,
+              expires:Date.now()+3600000,w:1280,h:720,dur:20});
+          }
+        }""")
+        page.reload()
+        cards = page.locator('#list .card')
+        expect(cards).to_have_count(3)
+        footer = page.locator('#pasteSelected')
+        expect(footer).to_contain_text('Pacific coast')
+        snapshot('list')
+        page.emulate_media(color_scheme='light')
+        expect(page.locator("html")).to_have_attribute("data-theme","frost")
+        snapshot('light')
+        page.emulate_media(color_scheme='dark')
+        page.evaluate("chrome.storage.local.set({privacy:true})")
+        expect(footer).to_contain_text('Paste clip')
+        page.evaluate("chrome.storage.local.set({privacy:false})")
+        expect(footer).to_contain_text('Pacific coast')
+        page.locator('#q').fill('forest')
+        expect(cards).to_have_count(1)
+        expect(footer).to_contain_text('Pine forest')
+        page.locator('#q').fill('xyz123')
+        expect(footer).to_be_hidden()
+        page.locator('#q').fill('')
+        expect(cards).to_have_count(3)
+        page.locator('#viewBtn').click()
+        expect(page.locator('body.tiles')).to_have_count(1)
+        snapshot('grid')
+        page.set_viewport_size({'width':320,'height':720})
+        page.goto(base+'popup.html?panel=1')
+        expect(cards).to_have_count(3)
+        expect(footer).to_be_in_viewport(ratio=1)
+        snapshot('panel')
+        for width in [270,320,360,420]:
+            page.set_viewport_size({'width':width,'height':700})
+            expect(footer).to_be_in_viewport(ratio=1)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.set_viewport_size({'width':1200,'height':850})
+        page.goto(base+'options.html#paste')
+        expect(page.locator('#smartPaste')).to_be_checked()
+        expect(page.locator('#smartMB')).to_have_value('24.99')
+        expect(page.locator('#heading')).to_have_count(1)
+        expect(page.locator('.brand')).to_have_count(1)
+        snapshot('smart-paste')
+        page.locator('#smartMB').fill('18.5')
+        page.locator('#smartMB').press('Tab')
+        page.reload()
+        expect(page.locator("#smartMB")).to_have_value("18.5")
+        page.goto(base+'downloads.html')
+        expect(page.locator('#clips input')).to_have_count(3)
+        page.locator('#all').check()
+        expect(page.locator('#save')).to_have_text('Download ZIP')
+        snapshot('downloads')
+        assert not errors, errors
+        print('PASS Chromium extension startup, list, search, grid, panel, settings and export selection')
+    except Exception:
+        print('Browser errors',errors)
+        snapshot('failure')
+        raise
+    finally:
+        ctx.close()

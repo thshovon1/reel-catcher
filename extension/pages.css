@@ -1,11 +1,11 @@
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 system-ui,sans-serif}
+body{margin:0;background:var(--ambient) var(--bg) no-repeat;color:var(--fg);font:14px/1.55 system-ui,sans-serif}
 main{max-width:960px;margin:auto;padding:clamp(18px,5vw,62px) 24px}
 header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
 header img{width:40px;height:40px;border-radius:12px}
 h1{font-size:24px;letter-spacing:-.04em;margin:0}
 h2{font-size:16px;margin:0 0 8px}
 header a{margin-left:auto;text-decoration:none;font-weight:600;color:var(--accent)}
-main button:not(.plain):not(#reset),main summary .pill{background:var(--accent);color:var(--ink)}
+main button:not(.plain):not(#reset),main summary .pill{background:var(--primary);color:var(--ink)}
 button:hover:enabled,summary:hover{filter:brightness(1.1)}
-section,details{box-shadow:var(--shadow)}
+section,details{box-shadow:var(--edge),var(--shadow)}
