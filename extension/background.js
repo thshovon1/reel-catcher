@@ -789,6 +789,13 @@ function onMessage(msg, sender, send) {
         refresh();
         return { ok: true };
       }));
+      case 'pasteInfo': {
+        // Share the actual conversion rules with the UI. Only the origin
+        // is supplied, and the messaging path rechecks the cap on paste.
+        if (sender.url?.split('?')[0] !== chrome.runtime.getURL('popup.html')) return send({ok:false});
+        const limit = siteLimit({url:msg.origin}, await settings());
+        return send({ok:true, limit, bytes:uploadBytes(limit)});
+      }
       case 'pasteActive': {                      // popup: paste a clip (or its link) into the page you're on
         if (msg.id) await chrome.storage.local.set({ selId: msg.id });
         const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });

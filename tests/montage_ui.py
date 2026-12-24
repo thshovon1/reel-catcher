@@ -18,9 +18,20 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
         page.goto(url)
         page.evaluate("""async data=>{
           const file = new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))], {type:'video/webm'});
-          await ClipDB.put({id:'montage',kind:'video',name:'Montage test',size:file.size},file)
+          await ClipDB.put({id:'montage',kind:'video',name:'Montage test',size:file.size,mime:file.type,created:Date.now(),probed:99},file)
         }""",base64.b64encode(path.read_bytes()).decode())
-        page.reload()
+        page.set_viewport_size({'width':438, 'height':590})
+        page.goto(worker.url.rsplit('/',1)[0]+'/popup.html')
+        page.locator('.thumb').first.click()
+        player = page.locator('#vMedia video')
+        expect(player).to_be_visible()
+        expect(player).to_have_js_property('videoWidth',320)
+        expect(page.locator('#vStudio')).to_be_visible()
+        expect(page.locator('#vStrip')).to_be_hidden()
+        page.locator('#vX').click()
+        expect(player).to_have_count(0)
+        page.set_viewport_size({'width':1280,'height':800})
+        page.goto(url)
         expect(page.locator("#framePng")).to_be_enabled()
         page.locator("#v").evaluate("""v => v.readyState >= 2 && !v.seeking ? true : new Promise(resolve => {
             v.addEventListener(v.seeking ? "seeked" : "loadeddata", () => resolve(true), {once:true});

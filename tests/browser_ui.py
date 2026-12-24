@@ -27,7 +27,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
         assert base.startswith('chrome-extension://'), base
         page.set_viewport_size({'width':438, 'height':586})
         page.goto(base+'popup.html')
-        assert page.evaluate('chrome.runtime.getManifest().version') == '3.1.1'
+        assert page.evaluate('chrome.runtime.getManifest().version') == '4.0.0'
         page.evaluate("""async () => {
           for (let i=0;i<3;i++) {
             const canvas = document.createElement('canvas');
@@ -81,6 +81,53 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
         page.locator('#viewBtn').click()
         expect(page.locator('body.tiles')).to_have_count(1)
         snapshot('grid')
+        page.reload()
+        expect(page.locator('body.tiles')).to_have_count(1)
+        page.locator('#settingsBtn').click()
+        page.locator('#appearance').select_option('night')
+        expect(page.locator('html')).to_have_attribute('data-theme','night')
+        page.keyboard.press('Escape')
+        page.reload()
+        expect(page.locator('html')).to_have_attribute('data-theme','night')
+        snapshot('midnight')
+        page.evaluate('chrome.storage.local.set({theme:"system"})')
+        expect(page.locator('html')).to_have_attribute('data-theme','midnight')
+        # Simulate a real stored image, using the synthetic thumbnail as the file.
+        page.evaluate('''async () => {
+          for (let i=0;i<3;i++){
+            const c=await ClipDB.getMeta('fixture'+i);
+            const file=await (await fetch(c.thumb)).blob();
+            await ClipDB.put({...c,mime:file.type,size:file.size,probed:999},file);
+          }
+        }''')
+        page.reload()
+        expect(cards).to_have_count(3)
+        page.locator('.thumb').first.click()
+        expect(page.locator('#viewer')).to_be_visible()
+        expect(page.locator('#vMedia img')).to_be_visible()
+        expect(page.locator('#vPaste')).to_be_enabled()
+        expect(page.locator('#vStrip button')).to_have_count(3)
+        page.keyboard.press('ArrowRight')
+        expect(page.locator('#vName')).to_have_text('Pine forest')
+        expect(page.locator('#vMedia img')).to_be_visible()
+        snapshot('focus')
+        page.locator('#vStrip button').last.click()
+        expect(page.locator('#vName')).to_have_text('Alpine glow')
+        page.evaluate('chrome.storage.local.set({privacy:true})')
+        expect(page.locator('#vPaste')).to_have_text('Paste clip')
+        expect(page.locator('#vName')).to_have_text('Clip 3')
+        page.keyboard.press('Escape')
+        expect(page.locator('#viewer')).to_be_hidden()
+        expect(page.locator('#vMedia > *')).to_have_count(0)
+        page.evaluate('chrome.storage.local.set({privacy:false})')
+        expect(footer).to_contain_text('Pacific coast')
+        page.locator('#viewBtn').click()
+        page.reload()
+        expect(page.locator('body.tiles')).to_have_count(0)
+        expect(cards).to_have_count(3)
+        info=page.evaluate('''chrome.runtime.sendMessage({type:"pasteInfo",origin:"https://www.messenger.com"})''')
+        assert info['bytes']==24990000, info
+        print('PASS Focus navigation and teardown, privacy, persisted theme and layout, destination limit')
         page.set_viewport_size({'width':320,'height':720})
         page.goto(base+'popup.html?panel=1')
         expect(cards).to_have_count(3)

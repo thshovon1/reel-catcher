@@ -56,14 +56,15 @@ const icons = {
 for (const [key, path] of Object.entries(icons)) I[key] = `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 for (const [id, icon] of Object.entries({
   toPanel:I.toPanel, toolsBtn:I.dots, settingsBtn:I.settingsBtn, selBtn:I.selBtn,
-  bKeep:I.pin, bFav:I.star, bBasket:I.tray, bZip:I.save+' ZIP', bPack:I.box, bDel:I.del, bX:I.close, vX:I.close
+  bKeep:I.pin, bFav:I.star, bBasket:I.tray, bZip:I.save+' ZIP', bPack:I.box, bDel:I.del, bX:I.close
 })) $(id).innerHTML = icon;
 
 $('downloads').insertAdjacentHTML('afterbegin', I.save);
 const layoutKey = PANEL ? 'panelTiles' : 'popupTiles';
 function setLayout(tiles) {
   document.body.classList.toggle('tiles', tiles);
-  $('viewBtn').title = tiles ? 'List view' : 'Grid view';
+  $('viewBtn').title = tiles ? 'Switch to Library' : 'Switch to Gallery';
+  $('viewBtn').setAttribute('aria-label', $('viewBtn').title);
   $('viewBtn').innerHTML = tiles ? I.list : I.grid;
 }
 setLayout(localStorage.getItem(layoutKey) === '1');
@@ -84,7 +85,7 @@ function cardNode(c) {
   const format = /gif/.test(c.mime) ? 'GIF' : c.kind === 'gif' ? 'MP4 loop' : 'Video';
   const info = [c.site, resLabel(c), format].filter(Boolean).join(' · ');
   card.innerHTML = `
-    <div class="thumb" draggable="true" title="Preview or drag into a chat, folder or app">
+    <div class="thumb" draggable="true" role="button" tabindex="0" aria-label="Open in Focus" title="Open in Focus or drag to export">
       <span class="chk"></span>${thumb ? '' : I.film}
       ${fmtLen(c.dur) ? `<span class="len">${fmtLen(c.dur)}</span>` : ''}
       ${c.incog ? '<span class="pv">Private</span>' : ''}
@@ -333,7 +334,9 @@ function render() {
   $('pasteSelected').hidden = !target || selMode;
   $('pasteSelected').dataset.id = target?.id || '';
   $('pasteName').textContent = !target ? '' : S.privacy ? 'Paste clip' : 'Paste ' + (target.name || 'clip');
+  paintDestination($('destination'),selMode ? null : target);
   drawCards(q);
+  if (viewing) focusView.refresh();
   // the "To send" basket
   const bk = (data.basket || []);
   $('basketBar').hidden = !bk.length || selMode;
@@ -366,6 +369,7 @@ $('snackBtn').onclick = async () => { if (undoIds) { await send({ type: 'undo', 
 async function pasteHere(id, mode) {
   const r = await send({ type: 'pasteActive', id, mode });
   if (r && r.ok) closeUi();
+  else if (viewing) $('vStatus').textContent = r?.reason || 'This page does not accept paste.';
   else snack('Could not paste: ' + ((r && r.reason) || 'this page does not accept it'));
 }
 async function makeGif(id) {
@@ -523,18 +527,14 @@ $('list').addEventListener('mouseover', e => {
 });
 $('list').addEventListener('mouseout', e => { if (hov && !hov.contains(e.relatedTarget)) stopHover(); });
 let viewing = null;
-async function openViewer(c) {
-  stopHover();
-  const u = await fileUrl(c.id); if (!u) return snack('That clip\'s file is gone');
-  viewing = c;
-  $('vName').textContent = c.name || 'Clip';
-  $('vMedia').textContent = ''; $('vMedia').appendChild(mediaEl(c, u, true));
-  $('viewer').hidden = false;
-}
-function closeViewer() { const m = $('vMedia').firstChild; if (m && m.pause) m.pause(); $('vMedia').textContent = ''; $('viewer').hidden = true; viewing = null; }
-$('vX').onclick = closeViewer;
-$('viewer').addEventListener('click', e => { if (e.target === $('viewer')) closeViewer(); });
-$('vPaste').onclick = () => { if (viewing) pasteHere(viewing.id, 'paste'); };
+const focusView = createFocus({
+  $, I, stopHover, fileUrl, mediaEl, trimPreviews, makeGif, toggleFav, paintDestination,
+  clips:()=>shown, privacy:()=>S.privacy, current:()=>viewing, setCurrent:c=>{viewing=c},
+  describe:c=>[resLabel(c),fmtLen(c.dur),mb(c.size)].filter(Boolean).join(' · '),
+  thumb:c=>okThumb(c.thumb) ? c.thumb : '',
+  paste:id=>pasteHere(id,'paste')
+});
+const openViewer = focusView.open, closeViewer = focusView.close;
 
 $('list').addEventListener('contextmenu', e => {
   const card = e.target.closest('.card');
@@ -575,6 +575,9 @@ $('list').addEventListener('click', async e => {
 });
 $('list').addEventListener('focusin', e => { if (e.target.matches('.name,.tags')) editing = true; });
 $('list').addEventListener('keydown', e => {
+  if (e.target.matches('.thumb') && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault(); e.stopPropagation(); e.target.click(); return;
+  }
   if (!e.target.matches('.name,.tags')) return;
   e.stopPropagation();
   if (e.key === 'Enter') e.target.blur();
@@ -631,7 +634,7 @@ $('debug').onclick = async () => {
 // ---------------- keyboard ----------------
 document.addEventListener('keydown', async e => {
   if (document.querySelector(':popover-open') || (e.target.closest('button,summary') && ['Enter',' '].includes(e.key))) return;
-  if (viewing) { if (e.key === 'Escape') { e.preventDefault(); closeViewer(); } return; }
+  if (viewing) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('q').focus(); $('q').select(); return; }
   if (selMode && !document.activeElement.matches('input,textarea,select')) {
     if (e.key === 'Escape') { e.preventDefault(); return setSel(false); }
@@ -650,6 +653,7 @@ document.addEventListener('keydown', async e => {
   if (e.key === 'Escape' && inSearch && $('q').value) { e.preventDefault(); $('q').value = ''; render(); return; }
   if (!shown.length) return;
   const c = pasteTarget();
+  if (e.key === ' ' && c && !inSearch) { e.preventDefault(); openViewer(c); return; }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     kb = Math.max(0, Math.min(shown.length - 1, shown.indexOf(c) + (e.key === 'ArrowDown' ? 1 : -1)));
@@ -670,6 +674,7 @@ function summary() {
 }
 async function loadSettings() {
   S = await chrome.storage.local.get({...DEF,downloadPattern:DEFAULT_PATTERN});
+  $('appearance').value = S.theme || 'system';
   $('ttl').value = String(S.ttlMin);
   $('privacy').checked = !!S.privacy;
   $('afterPaste').value = ['keep', 'now', '10', '60'].includes(S.afterPaste) ? S.afterPaste : (S.oneShot ? 'now' : 'keep');
@@ -693,14 +698,42 @@ $('capture').onclick = async () => {
   } finally { button.disabled = false; }
 };
 const offList = () => [...new Set(String(S.hookOff || '').split(/[\s,]+/).map(cleanHost).filter(h => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)))];
-let siteHost = '';
+let siteHost = '', siteRequest = 0, destination = null;
+function paintDestination(button,c) {
+  button.hidden = !destination || !c;
+  if (button.hidden) return;
+  const {label,limit,bytes} = destination;
+  button.querySelector('span').textContent = S.privacy ? 'Smart Paste' : label;
+  button.querySelector('b').textContent = c.size > bytes
+    ? mb(c.size)+' → ≤ '+limit+' MB' : 'Within '+limit+' MB limit';
+}
+function paintLimits() {
+  paintDestination($('destination'),selMode ? null : pasteTarget());
+  paintDestination($('vDestination'),viewing);
+}
+$('destination').onclick = $('vDestination').onclick = () => {
+  chrome.tabs.create({url:chrome.runtime.getURL('options.html#paste')}); closeUi();
+};
 async function siteSwitch() {
+  const request = ++siteRequest;
+  destination = null;
+  paintLimits();
+  let origin;
   try {
     const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (request !== siteRequest) return;
     siteHost = t && /^https?:/.test(t.url || '') ? cleanHost(new URL(t.url).hostname) : '';
-  } catch (_) { siteHost = ''; }
+    if (siteHost) origin = new URL(t.url).origin;
+  } catch (_) { if (request !== siteRequest) return; siteHost = ''; }
   $('hookSiteLab').hidden = $('hookSiteSw').hidden = !siteHost;
   if (!siteHost) return;
+  send({type:'pasteInfo', origin}).then(r=>{
+    if (request !== siteRequest || !r?.ok || !r.bytes) return;
+    const label = /(^|\.)messenger\.com$/.test(siteHost) ? 'Messenger' :
+      /(^|\.)facebook\.com$/.test(siteHost) ? 'Facebook' : siteHost;
+    destination = {...r,label};
+    paintLimits();
+  }).catch(()=>{});
   $('hookSiteLab').textContent = 'Capture videos on ' + siteHost;
   $('hookSite').checked = !offList().some(h => siteHost === h || siteHost.endsWith('.' + h));
 }
@@ -753,6 +786,7 @@ $('allSettings').onclick = () => { chrome.runtime.openOptionsPage(); closeUi(); 
 $('diagBtn').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('diag.html') }); closeUi(); };
 $('packs').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('pack.html') }); closeUi(); };
 const save = async (k, v) => { S[k] = v; await chrome.storage.local.set({ [k]: v }); summary(); };
+$('appearance').onchange = () => save('theme', $('appearance').value);
 $('ttl').onchange = async () => { await save('ttlMin', +$('ttl').value); await send({ type: 'settingsChanged', ttlMin: S.ttlMin }); load(); };
 $('afterPaste').onchange = async () => { await save('afterPaste', $('afterPaste').value); await save('oneShot', $('afterPaste').value === 'now'); };
 $('privacy').onchange = async () => { await save('privacy', $('privacy').checked); render(); };
@@ -784,7 +818,7 @@ chrome.storage.onChanged.addListener((ch, area) => {
   if (area !== 'local') return;
   if (ch.clipKeys || ch.clipKeysPriv || ch.libRev || ch.basket) load();
   else if (ch.selId) applySelection(ch.selId.newValue);
-  if (ch.downloadPattern || ch.privacy || ch.hookOff || ch.afterPaste || ch.ttlMin) loadSettings().then(render);
+  if (ch.theme || ch.smartMB || ch.smartPaste || ch.fitRules || ch.downloadPattern || ch.privacy || ch.hookOff || ch.afterPaste || ch.ttlMin) loadSettings().then(render);
 });
 privP.then(p => { $('privNote').hidden = !p; });
 
@@ -794,6 +828,7 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) { load(); running(); }
   else {
     stopHover();
+    if (viewing) closeViewer();
     for (const id of blobs.keys()) if (id !== viewing?.id && !dragging?.includes(id) && !picked.has(id)) release(id);
   }
 });

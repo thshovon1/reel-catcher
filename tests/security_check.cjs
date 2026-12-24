@@ -45,6 +45,8 @@ async function checkSmartPaste() {
   const cap = (h, s = {}) => ctx.siteLimit({url:'https://' + h}, s)
   assert.equal(cap('www.facebook.com'), 24.99)
   assert.equal(cap('messenger.com'), 24.99)
+  assert.equal((await message('pasteInfo',{origin:'https://www.messenger.com'})).bytes,24990000)
+  assert.equal((await request({type:'pasteInfo',origin:'https://www.messenger.com'})).ok,false)
   assert.equal(cap('facebook.com.evil.example'), 0)
   assert.equal(cap('fakemessenger.com'), 0)
   assert.equal(cap('facebook.com', {smartPaste:false}), 0)

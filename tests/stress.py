@@ -36,7 +36,7 @@ def sample(pw, app):
             result['fullLoads']=sum(s[1] for s in status)
             print('Tab status',result,flush=True)
             assert result['tabs']==50
-            if version=='3.1.1':
+            if version in ('3.1.1', '4.0.0'):
                 assert not result['fullLoads']
             sessions=[ctx.new_cdp_session(p) for p in pages]
             for session in sessions:

@@ -1,4 +1,13 @@
-# Reel Catcher 3.1.1 Hybrid beta
+# Reel Catcher 4.0.0 Alpha 1
+
+This first 4.0 build focuses on the adaptive popup and panel. Keep the 3.1.1 folder for rollback. For an isolated trial, disable 3.1.1 and load this version in a new folder or separate browser profile. A new folder has a separate library. Back up favourites using Clip packs before an in-place upgrade.
+
+- Use the grid/list icon beside Search to switch between Gallery and Library. The toolbar popup and side panel remember their own view.
+- Click a thumbnail or press Space to open Focus. Use the arrows or nearby thumbnails to move through the filtered list. Escape returns to the same position. Browsing in Focus keeps your prior selection until you paste.
+- Change Appearance in Quick Settings. Match system follows Obsidian and Porcelain. Midnight is the deeper blue theme. Existing colours remain available.
+- On sites with a configured paste limit, the bar above Paste shows that limit. Click it to adjust Smart Paste. Fit estimates refer to the selected file. The actual destination and byte count are checked during paste.
+- Privacy mode hides titles and nearby thumbnails in Focus. Opening a clip still displays that clip. Switching tabs closes an active preview when the panel is hidden.
+
 
 ## Install or upgrade
 
