@@ -21,3 +21,11 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 #status:empty{display:none}
 @media(max-width:740px){.layout{grid-template-columns:1fr}.filters{flex-wrap:wrap}.summary{position:static}}
 #profile{display:block;width:100%;margin:8px 0 16px}#collection{margin-top:8px}.filters select{max-width:48%}
+.scan-bar{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12.5px}
+.scan-bar button{width:auto;margin:0;white-space:nowrap;color:var(--fg)}
+.match{color:var(--accent);font-weight:600}
+#scanInfo{overflow-wrap:anywhere}
+@media(max-width:540px){.scan-bar{align-items:start;flex-direction:column;gap:6px}}
+#comparisons:empty{display:none}
+#comparisons{padding:0;list-style:none;max-height:125px;overflow:auto;font-size:12px;color:var(--muted)}
+#comparisons li{padding:4px 0}

@@ -1,5 +1,5 @@
 // Reel Catcher — starter. Runs in every frame and stays tiny: it only notes where you point, right-click and type,
-// and loads the full page script (content.js) the first time a frame is actually used. Frames you never touch
+// and loads the full page script (content.js) only for media, dock or extension actions. Frames you never touch
 // (ads, embeds, background tabs) never load it.
 (() => {
   if (window.__vcp || globalThis.__rcBoot) return;
@@ -34,28 +34,75 @@
   const isEditable = el => !!el && el.nodeType === 1 && (el.isContentEditable || el.tagName === 'TEXTAREA' ||
     (el.tagName === 'INPUT' && /^(text|search|url|email|)$/i.test(el.type || '')));
   const first = e => (e.composedPath ? e.composedPath()[0] : e.target);
-  const L = [
-    [document, 'mousemove', e => { B.mx = e.clientX; B.my = e.clientY; B.lastMove = Date.now(); load(); }],
-    [document, 'pointerdown', load],
-    [document, 'touchstart', load],
-    [document, 'contextmenu', e => { B.ctxTarget = first(e); B.ctxX = e.clientX; B.ctxY = e.clientY; load(); }],
-    [document, 'focusin', e => { const el = first(e); if (isEditable(el)) B.lastEditable = el; load(); }],
-    [window, 'keydown', e => {
-      if (!e.isTrusted) return;
-      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyG') {   // Alt+G as the very first key
-        e.preventDefault(); e.stopImmediatePropagation(); B.pending.push({ msg: { type: '__picker' } });
-      } else if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyC' && !e.repeat) {   // Alt+Shift+C: copy and send
-        e.preventDefault(); e.stopImmediatePropagation(); B.pending.push({ msg: { type: 'copyHover', send: true } });
+  // A plain article, form or background frame only needs this starter.
+  // Keep coordinates current for shortcuts. Probe overlays once per target
+  // and occasionally recheck it for dynamically inserted video.
+  let target, nextProbe = 0, frame = 0, touched = false, dock = false, missing = {};
+  const probe = () => {
+    frame = 0;
+    if (B.loaded || B.loading || document.hidden) return;
+    for (const el of document.elementsFromPoint(B.mx, B.my)) {
+      if (el.tagName === 'VIDEO' ||
+          (el.tagName === 'IMG' && /\.gif([?#]|$)|^data:image\/gif/i.test(el.currentSrc || el.src)) ||
+          el.shadowRoot ||
+          el.closest('a[href*="redgifs" i],a[href*="gifdeliverynetwork" i],a[href*="//t.co/"],shreddit-post,[data-url].thing,iframe[src*="redgifs" i]')) {
+        load(); return;
       }
-      load();
+    }
+  };
+  const point = e => {
+    touched = true;
+    B.mx = e.clientX; B.my = e.clientY; B.lastMove = Date.now();
+    if (dock) return load();
+    if (B.loading || B.fails >= 3 || (target === e.target && B.lastMove < nextProbe)) return;
+    target = e.target; nextProbe = B.lastMove + 300;
+    if (!frame) frame = requestAnimationFrame(probe);
+  };
+  const change = (ch, area) => {
+    if (area !== 'local') return;
+    if (ch.kbMissing) missing = ch.kbMissing.newValue || {};
+    if (TOP && ch.dockEnabled) {
+      dock = ch.dockEnabled.newValue === true;
+      if (dock && touched) load();
+    }
+  };
+  B.commandFor = e => e.code === 'KeyV' ? (e.shiftKey ? 'drop-video' : 'paste-video') :
+    e.code === 'KeyC' && !e.shiftKey ? 'copy-hovered' : e.code === 'Delete' && e.shiftKey ? 'wipe-all' : null;
+  const L = [
+    [document, 'mousemove', point],
+    [document, 'pointerdown', point],
+    [document, 'contextmenu', e => { B.ctxTarget = first(e); B.ctxX = e.clientX; B.ctxY = e.clientY; }],
+    [document, 'focusin', e => { const el = first(e); if (isEditable(el)) B.lastEditable = el; }],
+    [window, 'keydown', e => {
+      if (!e.isTrusted || !e.altKey || e.ctrlKey || e.metaKey || e.repeat || B.fails >= 3) return;
+      let msg;
+      if (e.code === 'KeyG' && !e.shiftKey) msg = { type: '__picker' };
+      else if (e.code === 'KeyC' && e.shiftKey) msg = { type: 'copyHover', send: true };
+      else {
+        const command = B.commandFor(e);
+        if (!command || !missing[command]) return;
+        msg = { type:'__bootShortcut', command };
+      }
+      e.preventDefault(); e.stopImmediatePropagation();
+      B.pending.push({ msg }); load();
     }]
   ];
+  try {
+    chrome.storage.onChanged.addListener(change);
+    chrome.storage.local.get(['dockEnabled','kbMissing']).then(p => {
+      missing = p.kbMissing || {};
+      dock = TOP && p.dockEnabled === true;
+      if (dock && touched) load();
+    }).catch(()=>{});
+  } catch (_) {}
   for (const [t, ev, fn] of L) t.addEventListener(ev, fn, { capture: true, passive: ev !== 'keydown' });
   try { if (TOP && sessionStorage.getItem('rc-retry')) load(); } catch (_) {}   // "Reload & retry" continues here
 
   const onMsg = (msg, _s, reply) => {
     if (B.loaded || !msg || !msg.type) return;
     const t = msg.type;
+    if (t === 'openCapture' && !TOP) return;
+    if (B.fails >= 3) { if(msg.fromPopup) reply({ok:false,reason:'Reload this page to try again.'}); return; }
     if (t === 'jobs' || t === 'cancelAll' || t === 'jobProgress' || t === 'jobDone') return;   // nothing runs here yet
     const aimed = msg.fromMenu || msg.fromPopup || t === 'copyAt' || t === 'copyFrameAt' || t === 'grabLink' || t === 'toast';
     if (!TOP && !aimed) return;                    // key presses go to every frame: an untouched embed stays asleep
@@ -67,6 +114,9 @@
 
   B.stop = () => {                                 // the full script has taken over
     B.loaded = true;
+    if (frame) cancelAnimationFrame(frame);
+    target = null;
+    try { chrome.storage.onChanged.removeListener(change); } catch (_) {}
     for (const [t, ev, fn] of L) t.removeEventListener(ev, fn, { capture: true });
     try { if (po) po.disconnect(); } catch (_) {}
     try { chrome.runtime.onMessage.removeListener(onMsg); } catch (_) {}

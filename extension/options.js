@@ -22,6 +22,9 @@
   const numOf = list => v => list.includes(+v) ? +v : undefined;
   const bool = v => typeof v === 'boolean' ? v : undefined;
   const SCHEMA = {
+    dockEnabled: { el: 'dockEnabled', fix: bool },
+    smartQuality: { el: 'smartQuality', fix: oneOf(['balanced', 'detail', 'compact']) },
+    smartRepair: { el: 'smartRepair', fix: bool },
     smartPaste: { el: 'smartPaste', fix: bool },
     smartPrep: { el: 'smartPrep', fix: bool },
     smartMB: { el: 'smartMB', fix: v => /^\d{1,2}(?:\.\d{1,2})?$/.test(String(v)) && +v >= 1 && +v <= 24.99 ? +v : undefined },
@@ -118,6 +121,19 @@
     });
   }
 
+  async function showEncoderSupport() {
+    let supported = false;
+    try {
+      const result = await VideoEncoder.isConfigSupported({
+        codec: 'avc1.42001f', width: 1280, height: 720, bitrate: 2000000,
+        framerate: 30, hardwareAcceleration: 'prefer-hardware'
+      });
+      supported = result.supported;
+    } catch {} // WebCodecs is optional.
+    $('hardware').textContent = supported ? 'Hardware preference supported' : 'Hardware unconfirmed';
+  }
+  showEncoderSupport();
+
   $('clearAccent').onclick = () => saveAll({ accent: '' });
   $('version').textContent = 'Version ' + chrome.runtime.getManifest().version;
   const links = [...document.querySelectorAll('nav a')];
@@ -198,8 +214,8 @@
       if (f.size > 200000) throw new Error('that file is too big to be a settings file');
       const j = JSON.parse(await f.text());
       if (!j || j.app !== 'reel-catcher' || !j.values || typeof j.values !== 'object') throw new Error('this is not a Reel Catcher settings file');
-      if ((j.values.workerCap === true || j.values.updateUrl || j.values.smartPrep === true) &&
-          !confirm('This file can enable page worker capture, destination history or automatic network checks. Apply these settings only if you trust its source. Continue?')) return;
+      if ((j.values.workerCap === true || j.values.updateUrl || j.values.smartPrep === true || j.values.dockEnabled === true) &&
+          !confirm('This file can enable page worker capture, destination history, the floating dock or automatic network checks. Apply these settings only if you trust its source. Continue?')) return;
       const n = await saveAll(j.values, true);
       snack(n ? '✓ Settings loaded (' + n + ')' : 'Nothing in that file could be used');
     } catch (e) { snack('Could not load: ' + (e instanceof SyntaxError ? 'the file is damaged' : e.message)); }

@@ -3,6 +3,29 @@
 Every version of Reel Catcher, newest first. The source is [`extension/CHANGELOG.txt`](extension/CHANGELOG.txt) —
 the extension shows it on its **What's new** page. Regenerate this file with `npm run changelog`.
 
+## [3.1.1] — Performance
+
+### Browsing and exports
+
+- Ordinary pages defer capture tools until you point at media or invoke an extension action.
+- Reduced work while hovering over stationary video, searching the library and packing downloads.
+
+## [3.1.0] — Capture and Studio
+
+### Capture
+
+- Scan this page with Capture, choose available sources and retry failed downloads. Use Save over a player for a single file.
+- Enable the floating dock in Settings for recent clips, previews and drag preparation.
+
+### Paste and library
+
+- Choose a compression profile, check MP4 compatibility and compare file sizes.
+- Review exact duplicates and similar thumbnails, or save audio as WAV in Downloads.
+
+### Studio
+
+- Save a frame as PNG or assemble ranges in Montage. Add music, text, colour and a fixed mask before export.
+
 ## [3.0.1] — Hybrid
 
 ### Interface

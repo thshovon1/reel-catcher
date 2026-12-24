@@ -82,7 +82,7 @@
 
   // ================= our on-page UI (created on first use, inside its own shadow root) =================
   let uiGuard = null;
-  let host = null, shadow, btn, fbtn, gbtn, jobsBox, toastEl, toastMsg, toastActs;
+  let host = null, shadow, btn, fbtn, gbtn, tools, jobsBox, toastEl, toastMsg, toastActs;
   const CSS = `
     :host{all:initial}
     *{box-sizing:border-box;font:600 12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -170,6 +170,14 @@
       icon.append(camera); fbtn.append(icon); fbtn.setAttribute('aria-label', 'Copy frame');
       fbtn.title = 'Copy this frame as a picture (paste anywhere with Ctrl+V)';
       gbtn = mk('button', 'gbtn', 'GIF'); gbtn.title = 'Make a GIF from part of this video (opens the GIF maker)';
+      const quick = mk('button', 'gbtn', '↓ Save');
+      quick.title = 'Download video at your preferred quality';
+      quick.onclick = e => { if (e.isTrusted && curT) globalThis.RCCapture.quick(curT.el); };
+      const more = mk('button', 'gbtn', '•••');
+      more.title = 'Choose source quality or download several videos';
+      more.onclick = e => { if (e.isTrusted && curT) globalThis.RCCapture.open(curT.el); };
+      tools = [quick, fbtn, gbtn, more];
+      tools.forEach(keepFocus);
       jobsBox = mk('div', 'jobs');
       toastEl = mk('div', 'toast'); toastEl.setAttribute('role', 'status');
       toastMsg = document.createElement('div'); toastActs = document.createElement('div'); toastActs.className = 'acts';
@@ -178,9 +186,14 @@
     }
     if (!host.isConnected) document.documentElement.appendChild(host);
     if (!uiGuard) {                              // an orphaned older copy of this script (extension reloaded) may
-      const sweepOld = () => document.querySelectorAll('reel-catcher-ui').forEach(x => { if (x !== host) x.remove(); });
-      sweepOld();                                // still draw its own button: keep only ours
-      try { uiGuard = new MutationObserver(sweepOld); uiGuard.observe(document.documentElement, { childList: true }); } catch (_) { uiGuard = true; }
+      const removeOld = node => { if (node !== host && node.localName === 'reel-catcher-ui') node.remove(); };
+      for (const child of document.documentElement.children || []) removeOld(child);
+      try {
+        uiGuard = new MutationObserver(records => {
+          for (const record of records) for (const node of record.addedNodes) removeOld(node);
+        });
+        uiGuard.observe(document.documentElement, {childList:true});
+      } catch (_) { uiGuard = true; }
     }
     return shadow;
   }
@@ -234,6 +247,8 @@
     set(text, pct) {
       this.text = text;
       if (pct !== undefined) this.pct = pct;
+      this.progress?.(text, this.pct);
+      if (TOP) globalThis.RCDock?.progress(this.id, this.pct);
       if (Date.now() - (this.tickAt || 0) > 700) { this.tickAt = Date.now(); send({ type: 'jobTick', job: this.id, p: this.pct, label: this.label }).catch(() => {}); }
       this.lab.textContent = '';
       const b = document.createElement('b'); b.textContent = text;
@@ -254,6 +269,7 @@
     end() {
       if (this.ended) return;
       this.ended = true;
+      if (TOP) globalThis.RCDock?.progress(this.id, null);
       send({ type: 'jobTick', job: this.id, end: true }).catch(() => {});
       jobs.delete(this.id); if (this.el && jobOf.get(this.el) === this) jobOf.delete(this.el);
       this.pill.remove(); renderAllBtn();
@@ -271,16 +287,18 @@
 
   // ================= overlay buttons: follow their target; position configurable / draggable =================
   let cur = null, curT = null, mx = B ? B.mx : -1, my = B ? B.my : -1, raf = 0, lastMove = B ? B.lastMove : 0, dragging = false;
-  let lastPos = '';
+  let lastPos = '', idleTimer = 0, stillFrames = 0, needsHit = false, toolWidths = null;
   const visRect = r => ({ left: Math.max(r.left, 0), top: Math.max(r.top, 0), right: Math.min(r.right, innerWidth), bottom: Math.min(r.bottom, innerHeight) });
   const inView = r => r.width > 60 && r.height > 60 && r.bottom > 40 && r.top < innerHeight - 40 && r.right > 0 && r.left < innerWidth;
   const onScreen = r => r.width > 6 && r.height > 6 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  function place() {
-    if (!cur || !cur.isConnected || !btn) return false;
-    const r = cur.getBoundingClientRect();
-    const fw = curT && curT.type === 'video' ? (fbtn.offsetWidth || 34) + 4 + (gbtn.offsetWidth || 52) + 4 : 0;
-    const bw = (btn.offsetWidth || 112) + fw, bh = btn.offsetHeight || 27, m = 8;
+  function place(r) {
+    // Read all geometry before writing styles. Only the copy label changes size
+    // while hovering. Other widths are invalidated when the layout changes.
+    if (!toolWidths) toolWidths = tools.map(el => el.offsetWidth);
+    const fw = toolWidths.reduce((sum, width) => width ? sum + width + 4 : sum, 0);
+    const mainWidth = btn.offsetWidth || 112;
+    const bw = mainWidth + fw, bh = btn.offsetHeight || 27, m = 8;
     let x, y;
     if (inView(r)) {
       const v = visRect(r);
@@ -302,33 +320,63 @@
       y = clamp(r.top + r.height / 2 - bh / 2, 4, innerHeight - bh - 4);
     } else return false;
     const pos = Math.round(x) + ',' + Math.round(y) + ',' + bw;
-    if (pos === lastPos) return true;              // nothing moved: no style writes this frame
+    if (pos === lastPos) { stillFrames++; return true; }
+    stillFrames = 0;
     lastPos = pos;
     btn.style.left = x + 'px'; btn.style.top = y + 'px';
-    if (fw) {
-      const fx = x + (btn.offsetWidth || 112) + 4;
-      fbtn.style.left = fx + 'px'; fbtn.style.top = y + 'px';
-      gbtn.style.left = (fx + (fbtn.offsetWidth || 34) + 4) + 'px'; gbtn.style.top = y + 'px';
+    let left = x + mainWidth + 4;
+    for (let i = 0; i < tools.length; i++) {
+      if (!toolWidths[i]) continue;
+      tools[i].style.left = left + 'px'; tools[i].style.top = y + 'px';
+      left += toolWidths[i] + 4;
     }
     return true;
   }
   const within = r => mx >= r.left - 6 && mx <= r.right + 6 && my >= r.top - 6 && my <= r.bottom + 6;
+  function showTools(video) {
+    const compact = innerWidth < 360;
+    for (const el of tools) {
+      const display = video && !(compact && (el === fbtn || el === gbtn)) ? 'block' : 'none';
+      if (el.style.display !== display) {
+        el.style.display = display;
+        toolWidths = null;
+        lastPos = '';
+      }
+    }
+  }
   function hideBtn(force) {
-    if (!btn || (dragging && !force)) return;
-    btn.style.display = 'none'; fbtn.style.display = 'none'; gbtn.style.display = 'none'; lastPos = '';
+    if (dragging && !force) return;
+    if (raf) cancelAnimationFrame(raf);
+    if (idleTimer) clearTimeout(idleTimer);
+    raf = idleTimer = stillFrames = 0;
+    needsHit = false;
+    if (!btn || btn.style.display === 'none') return;
+    btn.style.display = 'none';
+    showTools(false);
+    lastPos = '';
+    toolWidths = null;
+  }
+  function startLoop() {
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = 0; }
+    if (!raf && !dragging && !dead) raf = requestAnimationFrame(loop);
   }
   function loop() {
     raf = 0;
+    if (dragging || dead) return;
+    if (needsHit) { needsHit = false; updateTarget(); }
     if (!btn || btn.style.display === 'none') return;
-    if (!dragging && (!place() || !(within(cur.getBoundingClientRect()) || within(btn.getBoundingClientRect()) ||
-      (fbtn.style.display !== 'none' && (within(fbtn.getBoundingClientRect()) || within(gbtn.getBoundingClientRect())))))) return hideBtn();
-    raf = requestAnimationFrame(loop);
+    if (!cur?.isConnected) return hideBtn();
+    const rect = cur.getBoundingClientRect();
+    if (!place(rect) || !(within(rect) || within(btn.getBoundingClientRect()) ||
+        tools.some((el,i) => toolWidths[i] && within(el.getBoundingClientRect())))) return hideBtn();
+    // CSS transforms can move a player even without pointer events. Follow
+    // movement each frame, then check occasionally until the next mouse move.
+    if (stillFrames < 5) startLoop();
+    else idleTimer = setTimeout(startLoop, 125);
   }
-  const startLoop = () => { if (!raf) raf = requestAnimationFrame(loop); };
 
   function wireButton() {
     let down = null;
-    keepFocus(fbtn); keepFocus(gbtn);
     btn.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });   // don't steal the chat box's focus
     btn.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
@@ -338,7 +386,7 @@
     btn.addEventListener('pointermove', e => {
       if (!down) return;
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
-      if (!dragging && Math.hypot(dx, dy) > 5) { dragging = true; btn.classList.add('drag'); fbtn.style.display = 'none'; gbtn.style.display = 'none'; try { btn.setPointerCapture(down.id); } catch (_) {} }
+      if (!dragging && Math.hypot(dx, dy) > 5) { dragging = true; btn.classList.add('drag'); showTools(false); try { btn.setPointerCapture(down.id); } catch (_) {} }
       if (dragging) { btn.style.left = (down.bx + dx) + 'px'; btn.style.top = (down.by + dy) + 'px'; lastPos = ''; }
     });
     btn.addEventListener('pointerup', e => {
@@ -351,7 +399,10 @@
         toast('Button position saved — change it any time in the Reel Catcher popup', 3000);
         btn.dataset.justDragged = '1'; setTimeout(() => { delete btn.dataset.justDragged; }, 50);
       }
-      dragging = false; down = null; btn.classList.remove('drag'); startLoop();
+      dragging = false; down = null; btn.classList.remove('drag'); showTools(curT?.type === 'video'); startLoop();
+    });
+    btn.addEventListener('pointercancel', () => {
+      down = null; dragging = false; btn.classList.remove('drag'); hideBtn();
     });
     btn.addEventListener('mouseup', e => e.stopPropagation());
     btn.addEventListener('click', e => {
@@ -564,42 +615,54 @@
     return TOP ? location.href : (document.referrer && SITE !== 'redgifs' ? document.referrer : location.href);
   }
 
+  function applyLabel(text, title, done = false) {
+    if (btn.textContent !== text) btn.textContent = text;
+    if (btn.title !== title) btn.title = title;
+    btn.classList.toggle('done', done);
+  }
   const setLabel = () => {
     if (!curT || dragging || !btn) return;
     const j = runningJob(curT);
-    btn.classList.remove('done');
-    if (j) { btn.textContent = j.text + ' · ✕'; btn.title = 'Click to cancel this copy'; return; }
-    const isGif = curT.type !== 'video' || isGifSource(curT.el);
+    if (j) return applyLabel(j.text + ' · ✕', 'Click to cancel this copy');
     const raw = rawKey(curT), k = hashes.get(raw);
-    if (k && known.has(k)) { btn.textContent = '✓ Copied'; btn.classList.add('done'); btn.title = 'Already in Reel Catcher — click to select it for pasting'; return; }
+    if (k && known.has(k)) return applyLabel('✓ Copied', 'Already in Reel Catcher — click to select it for pasting', true);
     if (!k) keyOfTarget(curT).then(() => { if (curT && rawKey(curT) === raw) setLabel(); }).catch(() => {});
+    const isGif = curT.type !== 'video' || isGifSource(curT.el);
     const dt = curT.type === 'video' && dots.get(curT.el), dot = dt && dt.s && DOT[dt.s];
-    btn.textContent = (isGif ? 'Copy GIF' : 'Copy video') + (dt && dt.s === 'partial' ? ' · ' + dt.pct + '%' : '');
-    btn.style.setProperty('--dot', dot ? dot[0] : '#bba2ff');
-    btn.title = (dot ? dot[1] + '\n' : '') + 'Click to copy · Shift+click: copy as a GIF · Ctrl+click: record in real time · drag: move this button';
-    if (curT.type === 'video' && !dragging) refreshDot(curT);
+    applyLabel((isGif ? 'Copy GIF' : 'Copy video') + (dt && dt.s === 'partial' ? ' · ' + dt.pct + '%' : ''),
+      (dot ? dot[1] + '\n' : '') + 'Click to copy · Shift+click: copy as a GIF · Ctrl+click: record in real time · drag: move this button');
+    const color = dot ? dot[0] : '#bba2ff';
+    if (btn.style.getPropertyValue('--dot') !== color) btn.style.setProperty('--dot', color);
+    if (curT.type === 'video') refreshDot(curT);
   };
 
-  let pend = false, warmT = 0;
+  let warmT = 0, labelAt = 0, labelSource = '';
   function hitTest() {
-    if (pend || dragging || dead) return;
-    pend = true;
-    requestAnimationFrame(() => {                 // at most one hit-test per frame
-      pend = false;
-      const { els, t } = targetAt(mx, my);
-      if (els[0] === host) return;
-      if (!t) { curT = null; altOn = null; return hideBtn(); }
-      if (t.el !== cur) { lastPos = ''; if (altOn && altOn !== t.el) altOn = null; }
-      cur = t.el; curT = t;
-      const mode = btnMode();
-      if (mode === 'never' || (mode === 'alt' && !altHeld && altOn !== t.el)) return hideBtn();
-      if (mode === 'alt') altOn = t.el;            // stays up over this video after Alt is let go, so it can be clicked
-      ui(); setLabel();
-      if (Date.now() - warmT > 60000) { warmT = Date.now(); send({ type: 'warm' }).catch(() => {}); }
-      if (btn.style.display !== 'block') { btn.style.display = 'block'; lastPos = ''; }
-      fbtn.style.display = gbtn.style.display = t.type === 'video' ? 'block' : 'none';
-      if (place()) startLoop(); else hideBtn();
-    });
+    if (needsHit || dragging || dead || btnMode() === 'never') return;
+    needsHit = true;
+    startLoop();
+  }
+  function updateTarget() {
+    const els = document.elementsFromPoint(mx, my);
+    if (els[0] === host) return;
+    const t = mediaAt(els,mx,my) || rgAt(els);
+    if (!t) { cur = curT = altOn = null; return hideBtn(); }
+    const changed = t.el !== cur || t.type !== curT?.type;
+    if (changed) { lastPos = ''; if (altOn && altOn !== t.el) altOn = null; }
+    cur = t.el; curT = t;
+    const mode = btnMode();
+    if (mode === 'never' || (mode === 'alt' && !altHeld && altOn !== t.el)) return hideBtn();
+    if (mode === 'alt') altOn = t.el;
+    if (!host?.isConnected) ui();
+    const now = Date.now(), source = t.el.currentSrc || t.el.src || t.rg?.id || '';
+    const showing = btn.style.display !== 'block';
+    if (showing || changed || source !== labelSource || now - labelAt >= 200) {
+      labelAt = now; labelSource = source;
+      setLabel();
+    }
+    if (now - warmT > 60000) { warmT = now; send({ type: 'warm' }).catch(() => {}); }
+    if (showing) { btn.style.display = 'block'; lastPos = ''; }
+    if (showing || changed) showTools(t.type === 'video');
   }
   // "Show the copy button: only while holding Alt" — Alt held over a video brings the buttons up; they stay until the mouse leaves it
   // (letting go of Alt alone can move focus to the browser's menu button on Windows: that blur doesn't hide them)
@@ -744,7 +807,7 @@
     return brP;
   }
   // the bytes of a clip the extension answered with: straight from the library, else in pieces
-  async function takeBlob(r, mime) {
+  async function takeBlob(r, mime, job) {
     if (r.ref) {
       const br = await bridge();
       if (br) {
@@ -757,7 +820,7 @@
         } catch (_) { bridgeOff(); }
       }
     }
-    return { blob: new Blob([await pullBig(r.big, r.size, pendingPaste)], { type: mime }), how: 'pieces' };
+    return { blob: new Blob([await pullBig(r.big, r.size, job)], { type: mime }), how: 'pieces' };
   }
 
   async function bgBytes(url, range, job) {
@@ -768,15 +831,41 @@
       return await pullBig(r.big, r.size, job);
     } catch (e) { if (isCancel(e) || e.message === DEAD) throw e; return null; }
   }
-  async function fetchBytes(url, range, job) {
+  // Read direct exports incrementally to enforce the memory ceiling even if there
+  // is no Content-Length. Progress redraws are throttled independently of reads.
+  async function readExport(response, job) {
+    const size = Number(response.headers.get('content-length'));
+    const stream = response.body.getReader(), parts = [];
+    let received = 0, next = 0;
+    for (;;) {
+      const {done,value} = await stream.read();
+      if (done) break;
+      received += value.byteLength;
+      if (received > MAX_FILE || size > MAX_FILE) {
+        await stream.cancel().catch(() => {});
+        throw new RangeError('Video exceeds the 200 MiB capture limit.');
+      }
+      parts.push(value);
+      if (Date.now() >= next) {
+        next = Date.now() + 180;
+        job.set('Reading ' + (received / 1e6).toFixed(1) + ' MB', size > 0 ? Math.min(.96,received / size) : .05);
+      }
+    }
+    const result = new Uint8Array(received);
+    let offset = 0;
+    for (const part of parts) { result.set(part, offset); offset += part.length; }
+    return result;
+  }
+  async function fetchBytes(url, range, job, exporting = false) {
     if (job) job.check();
     try {
       const r = await fetch(url, { signal: job && job.signal, headers: range ? { Range: 'bytes=' + range.off + '-' + (range.off + range.len - 1) } : {} });
       if (r.ok || r.status === 206) {
+        if (exporting && r.body) return await readExport(r,job);
         const u8 = new Uint8Array(await r.arrayBuffer());
         return range && r.status === 200 && u8.length > range.len ? u8.subarray(range.off, range.off + range.len) : u8;
       }
-    } catch (e) { if (job && job.cancelled) throw cancelErr(); }
+    } catch (e) { if (job && job.cancelled) throw cancelErr(); if (e instanceof RangeError) throw e; }
     return bgBytes(url, range, job);
   }
   hookOn(async d => {
@@ -803,13 +892,9 @@
   };
 
   // ================= capture methods =================
-  async function direct(video, job) {
-    const urls = [];
-    const add = u => { if (u && /^https?:/.test(u) && !urls.includes(u)) urls.push(u); };
-    add(video.currentSrc); add(video.src);
-    video.querySelectorAll && video.querySelectorAll('source').forEach(x => add(x.src));
+  async function direct(video, job, urls = playingUrls(video)) {
     for (const u of urls.slice(0, 3)) {
-      const b = await fetchBytes(u, null, job);
+      const b = await fetchBytes(u, null, job, !!job.progress);
       if (!looksLikeVideo(b)) continue;
       const blob = new Blob([b], { type: b[0] === 0x1A ? 'video/webm' : 'video/mp4' });
       if (await lengthOk(blob, video)) return blob;
@@ -1260,7 +1345,7 @@
   const playingUrls = el => {
     const urls = [];
     // (not playlists, and not URLs that ask for just a byte range of the file — those aren't the whole clip)
-    const add = u => { if (u && /^https?:/.test(u) && !/\.m3u8(\?|#|$)/i.test(u) && !/[?&](bytestart|byteend|range)=/i.test(u) && !urls.includes(u)) urls.push(u); };
+    const add = u => { if (u && /^https?:/.test(u) && !/\.(?:m3u8|mpd)(\?|#|$)/i.test(u) && !/[?&](bytestart|byteend|range)=/i.test(u) && !urls.includes(u)) urls.push(u); };
     add(el.currentSrc); add(el.src);
     if (el.querySelectorAll) el.querySelectorAll('source').forEach(x => add(x.src));
     return urls;
@@ -1842,7 +1927,7 @@
     for (const x of items) {
       const t0 = Date.now();
       run.check();
-      const got = await takeBlob(x.r, x.mime), blob = got.blob;
+      const got = await takeBlob(x.r, x.mime, run), blob = got.blob;
       x.r.big = null;
       if (!blob.size || (x.r.limit && blob.size > Math.floor(x.r.limit * 1_000_000))) {
         throw new Error('Could not verify the final file size. The original is unchanged.');
@@ -1851,7 +1936,7 @@
       const ext = extOf(x.mime);
       dt.items.add(new File([blob], fileBase(x.c, ext) + '.' + ext, { type: x.mime }));
       if (items.length === 1) {
-        if (x.r.fitted === 'size') note = ' · ' + (blob.size / 1e6).toFixed(2) + ' MB';
+        if (x.r.fitted === 'size') note = ' · ' + (x.r.comparison || (blob.size / 1e6).toFixed(2) + ' MB');
         else if (x.r.fitted) note = ' · optimized for Telegram';
       }
     }
@@ -2126,20 +2211,26 @@
     chrome.storage.local.get({ kbMissing: {} }).then(v => { kbMissing = v.kbMissing || {}; }).catch(() => {});
     chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.kbMissing) kbMissing = ch.kbMissing.newValue || {}; });
   } catch (_) {}
+  function runShortcut(command) {
+    if (command === 'wipe-all') send({type:'wipeNow'}).then(() => toast('Everything wiped'), () => {});
+    else if (command === 'copy-hovered') copyHover();
+    else if (command === 'paste-video' || command === 'drop-video') {
+      paste(command === 'drop-video' ? 'drop' : 'paste', false).catch(e => toast('Paste failed: ' + e.message, 6000));
+    }
+  }
   window.addEventListener('keydown', e => {
-    if (!e.isTrusted) return;
-    if (!e.altKey || e.ctrlKey || e.metaKey || dead || e.repeat) return;
-    let act = null;
-    if (e.code === 'KeyV' && !e.shiftKey && kbMissing['paste-video']) act = () => paste('paste', false);
-    else if (e.code === 'KeyV' && e.shiftKey && kbMissing['drop-video']) act = () => paste('drop', false);
-    else if (e.code === 'KeyC' && !e.shiftKey && kbMissing['copy-hovered']) act = () => copyHover();
-    else if (e.code === 'Delete' && e.shiftKey && kbMissing['wipe-all']) act = () => send({ type: 'wipeNow' }).then(() => toast('Everything wiped'), () => {});
-    if (!act) return;
+    if (!e.isTrusted || !e.altKey || e.ctrlKey || e.metaKey || dead || e.repeat) return;
+    const command = B?.commandFor?.(e);
+    if (!command || !kbMissing[command]) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    Promise.resolve().then(act).catch(err => toast('Failed: ' + err.message, 6000));
+    runShortcut(command);
   }, true);
   const ownsFocus = () => document.hasFocus() && !(document.activeElement && /^(IFRAME|FRAME|OBJECT|EMBED)$/.test(document.activeElement.tagName));
   const onMsg = (msg, _s, reply) => {
+    if (msg.type === '__bootShortcut') return runShortcut(msg.command);
+    if (msg.type === 'openCapture') {
+      globalThis.RCCapture.open(); reply({ok:true}); return;
+    }
     if (msg.type === 'paste') {
       if (msg.fromPopup) {
         paste(msg.mode, false, msg.id, msg.ids, { basket: !!msg.basket, force: !!msg.force }).then(reply, e => reply({ ok: false, reason: e.message }));
@@ -2156,7 +2247,7 @@
       if (j) { const b = j.base === undefined ? 0.5 : j.base; j.set(msg.text, msg.abs ? msg.p : b + (msg.p || 0) * (0.98 - b)); }
       else if (pendingPaste && !pendingPaste.cancelled && (msg.token === pendingPaste.id || /^up-/.test(msg.job))) {
         const progress = clamp(msg.p || 0, 0, 1);
-        const action = /^up-/.test(msg.job) ? 'Converting to H.264' : 'Optimizing';
+        const action = msg.text || (/^up-/.test(msg.job) ? 'Converting to H.264' : 'Optimizing');
         pendingPaste.set(action + ' · ' + Math.round(progress * 100) + '%', progress);
       }
     } else if (msg.type === 'jobDone') {
@@ -2188,15 +2279,46 @@
     } else if (msg.type === 'jobs') {
       if (jobs.size) reply({ n: jobs.size, list: [...jobs.values()].map(j => j.text + ' — ' + j.label) });
     } else if (msg.type === 'cancelAll') {
-      jobs.forEach(j => j.cancel()); reply({ ok: true });
+      globalThis.RCCapture?.cancel(); jobs.forEach(j => j.cancel()); reply({ ok: true });
     } else if (msg.type === '__picker') {
       if (!picker.open) openPicker();
     }
   };
+  // Direct exports use the same validated player pipeline, without creating a
+  // temporary library clip, evicting existing clips, or falling back to recording.
+  async function exportVideo(el, url, signal, progress) {
+    if (jobs.size >= MAX_JOBS || jobOf.has(el)) throw new Error('Player busy. Retry when the current job finishes.');
+    signal.throwIfAborted();
+    const job = new Job(PRIV || S.privacy ? 'Video' : guessTitle(el).slice(0, 40), el);
+    job.progress = progress;
+    job.raw = rawKey({el, type:'video'});
+    const cancel = () => job.cancel();
+    signal.addEventListener('abort', cancel, {once:true});
+    try {
+      await ensureLib();
+      job.check();
+      const blob = url ? await direct(el, job, [url]) : await captureMedia(el, false, job);
+      job.check();
+      if (!blob?.size) throw new Error('Source unavailable. Try another quality or Auto.');
+      if (blob.size > MAX_FILE) throw new Error('Video exceeds the 200 MiB capture limit.');
+      return blob;
+    } finally {
+      signal.removeEventListener('abort', cancel);
+      job.end();
+      if (curT?.el === el) setLabel();
+    }
+  }
+  globalThis.RCCapture?.init({ ui, playingUrls, guessTitle, thumbOf, exportVideo, toast,
+    privateMode: () => PRIV || S.privacy, remember: () => !PRIV && !S.noMeta });
+  if (TOP) globalThis.RCDock?.init({send, takeBlob, paste, ui});
   chrome.runtime.onMessage.addListener(onMsg);
   // take over from the starter script: what it was asked meanwhile is done now, and the button shows at once
   if (B) {
     try { if (B.stop) B.stop(); } catch (_) {}
+    // The resource lists and last targets are already owned by this script.
+    B.resLog.length = B.resUrls.length = 0;
+    if (B.mpdLog) B.mpdLog.length = 0;
+    B.ctxTarget = B.lastEditable = B.stop = null;
     for (const p of B.pending.splice(0)) { try { onMsg(p.msg, null, p.reply || (() => {})); } catch (_) {} }
     if (mx >= 0 && Date.now() - lastMove < 1500) hitTest();
   }

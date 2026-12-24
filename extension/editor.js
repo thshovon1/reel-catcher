@@ -82,6 +82,12 @@
     else { inT = 0; outT = 5; }
     v.currentTime = inT;
     ready = true;
+    $('framePng').disabled = false;
+    globalThis.ReelMontage?.init({
+      blob, url, dur, width: v.videoWidth, height: v.videoHeight,
+      selection: () => ({ start: inT, end: outT }),
+      pause: () => { rev = false; v.pause(); icon(false); }
+    });
     strip(); paintStudio(); estimate(); checkpoint();
   }
 
@@ -134,6 +140,22 @@
   function step(d) { if (!ready) return; rev = false; v.pause(); v.currentTime = clamp(v.currentTime + d, 0, dur); }
 
   // Keep edit history in this page only. A drag or caption edit is one undo step.
+  $('framePng').onclick = async () => {
+    const button = $('framePng');
+    button.disabled = true;
+    try {
+      v.pause();
+      if (v.readyState < 2 || v.seeking) throw new Error('Wait for the video to finish seeking.');
+      const frame = document.createElement('canvas');
+      frame.width = v.videoWidth;
+      frame.height = v.videoHeight;
+      frame.getContext('2d').drawImage(v, 0, 0);
+      const image = await new Promise(resolve => frame.toBlob(resolve, 'image/png'));
+      if (!image) throw new Error('This frame could not be saved.');
+      saveBlob(image, clipFilename({name:'Frame '+v.currentTime.toFixed(3)+'s'}, image));
+    } catch (error) { alert(error.message); }
+    finally { button.disabled = false; }
+  };
   const snapshots = [];
   let cursor = -1;
   function updateHistory() {
@@ -501,6 +523,7 @@
 
   // ---------------- keyboard ----------------
   addEventListener('keydown', e => {
+    if ($('montage').open) return;
     if (e.target.matches && e.target.matches('input')) { if (e.key === 'Enter') e.target.blur(); return; }
     if (e.target.matches('select')) return;
     if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key)) {

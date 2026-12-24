@@ -1,12 +1,50 @@
 // Hidden extension page that hosts the processing worker (so conversions never run on a website's page).
 // It also measures stored clips (length, picture size) for the badges in the popup and the Alt+G picker.
-const worker = new Worker('proc.js');
-worker.onmessage = ev => chrome.runtime.sendMessage({ type: 'proc', data: ev.data }).catch(() => {});
-worker.onerror = e => console.error('[Reel Catcher] worker error', e.message);
+// Metadata-only probes need no codec worker. Reuse one for conversion bursts,
+// then free its decoder caches even if new probes keep the document alive.
+const activeJobs = new Set();
+let worker = null, idleTimer;
+const forward = data => chrome.runtime.sendMessage({ type: 'proc', data }).catch(() => {});
+function releaseWorker() {
+  clearTimeout(idleTimer);
+  worker.terminate();
+  worker = null;
+}
+function startWorker() {
+  const current = new Worker('proc.js');
+  current.onmessage = ({ data }) => {
+    if (current !== worker) return;
+    if (data.type !== 'progress') {
+      activeJobs.delete(data.job);
+      if (!activeJobs.size) {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(releaseWorker, 90000);
+      }
+    }
+    forward(data);
+  };
+  current.onerror = current.onmessageerror = () => {
+    if (current !== worker) return;
+    releaseWorker();
+    for (const job of activeJobs) {
+      forward({ type: 'done', job, ok: false, reason: 'The converter stopped. Please retry.' });
+    }
+    activeJobs.clear();
+  };
+  return current;
+}
 chrome.runtime.onMessage.addListener((msg, _s, send) => {
   if (msg.target !== 'offscreen') return;
   if (msg.probe) { probe(msg.probe).then(send, e => send({ ok: false, reason: String(e && e.message || e) })); return true; }
-  worker.postMessage(msg.payload);
+  const task = msg.payload;
+  if (task.op === 'cancel') {
+    worker?.postMessage(task);
+  } else {
+    worker ??= startWorker();
+    worker.postMessage(task);
+    clearTimeout(idleTimer);
+    activeJobs.add(task.job);
+  }
   send({ ok: true });
 });
 
@@ -50,9 +88,9 @@ function stripOut(cv) {
   for (const q of [0.62, 0.45, 0.3]) { const u = cv.toDataURL('image/jpeg', q); if (u.length < 300000) return u; }
   return '';
 }
-async function gifStrip(blob, w, h) {
+async function gifStrip(data, w, h) {
   if (typeof ImageDecoder === 'undefined') return '';
-  const dec = new ImageDecoder({ data: await blob.arrayBuffer(), type: 'image/gif' });
+  const dec = new ImageDecoder({ data, type: 'image/gif' });
   try {
     await dec.tracks.ready;
     const n = dec.tracks.selectedTrack.frameCount;
@@ -60,7 +98,7 @@ async function gifStrip(blob, w, h) {
     const { cv, ctx, fw } = stripCanvas(w, h);
     for (let i = 0; i < STRIP_N; i++) {
       const { image } = await dec.decode({ frameIndex: Math.min(n - 1, Math.floor((i + 0.5) * n / STRIP_N)) });
-      ctx.drawImage(image, i * fw, 0, fw, STRIP_H); image.close();
+      try { ctx.drawImage(image, i * fw, 0, fw, STRIP_H); } finally { image.close(); }
     }
     return stripOut(cv);
   } finally { dec.close(); }
@@ -81,9 +119,10 @@ async function probe(id) {
   if (!blob) return { ok: false, reason: 'no file' };
   const mime = blob.type || (m && m.mime) || '';
   if (/gif/.test(mime)) {
-    const g = gifInfo(new Uint8Array(await blob.arrayBuffer()));
+    const data = new Uint8Array(await blob.arrayBuffer());
+    const g = gifInfo(data);
     if (!g) return { ok: false, reason: 'not a GIF' };
-    try { g.strip = await gifStrip(blob, g.w, g.h); g.n = STRIP_N; } catch (_) {}
+    try { g.strip = await gifStrip(data, g.w, g.h); g.n = STRIP_N; } catch (_) {}
     return g;
   }
   if (/^image\//.test(mime)) { const b = await createImageBitmap(blob); const r = { ok: true, dur: 0, w: b.width, h: b.height }; b.close(); return r; }

@@ -27,7 +27,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
         assert base.startswith('chrome-extension://'), base
         page.set_viewport_size({'width':438, 'height':586})
         page.goto(base+'popup.html')
-        assert page.evaluate('chrome.runtime.getManifest().version') == '3.0.1'
+        assert page.evaluate('chrome.runtime.getManifest().version') == '3.1.1'
         page.evaluate("""async () => {
           for (let i=0;i<3;i++) {
             const canvas = document.createElement('canvas');
@@ -56,10 +56,16 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
         expect(cards).to_have_count(3)
         footer = page.locator('#pasteSelected')
         expect(footer).to_contain_text('Pacific coast')
+        expect(page.locator('#capture')).to_be_in_viewport(ratio=1)
         snapshot('list')
+        # Compare stable header pixels before and after changing schemes.
+        header = page.locator('header')
+        dark = header.screenshot(animations='disabled')
         page.emulate_media(color_scheme='light')
         expect(page.locator("html")).to_have_attribute("data-theme","frost")
         snapshot('light')
+        assert header.screenshot(animations='disabled') != dark
+        assert page.evaluate("document.querySelector('header h1').offsetHeight < 34")
         page.emulate_media(color_scheme='dark')
         page.evaluate("chrome.storage.local.set({privacy:true})")
         expect(footer).to_contain_text('Paste clip')
@@ -101,6 +107,37 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
         page.locator('#all').check()
         expect(page.locator('#save')).to_have_text('Download ZIP')
         snapshot('downloads')
+        page.goto(base+'popup.html?panel=1')
+        expect(cards).to_have_count(3)
+        stats = page.evaluate("""async () => {
+          const input = document.querySelector('#q'), times = [];
+          for(let i=0;i<20;i++) {
+            const start = performance.now();
+            input.value = i%2 ? '' : 'forest';
+            input.dispatchEvent(new Event('input'));
+            await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+            times.push(performance.now()-start);
+          }
+          times.sort((a,b)=>a-b);
+          return {medianMs:times[10],p95Ms:times[18],nodes:document.querySelectorAll('*').length};
+        }""")
+        import json
+        print('Search and two animation frames',stats)
+        (output/'benchmark.json').write_text(json.dumps(stats))
+        expect(cards).to_have_count(3)
+        # Exercise the popup's real tab lookup and lazy frame injection.
+        site = ctx.new_page()
+        site.route('http://127.0.0.1:9175/**',lambda r:r.fulfill(content_type='text/html',
+            body='<title>Demo</title><video preload="none" title="Sample"><source src="/a.mp4" label="720p"><source src="/b.mp4" label="360p"></video>'))
+        site.goto('http://127.0.0.1:9175/demo')
+        site.bring_to_front()
+        page.evaluate("document.querySelector('#capture').click()")
+        expect(site.locator('reel-catcher-ui')).to_have_count(1)
+        session = ctx.new_cdp_session(site)
+        def tree():
+            return json.dumps(session.send('DOM.getDocument',{'depth':-1,'pierce':True}))
+        assert 'Preferred source' in tree() and '720p' in tree()
+        site.screenshot(path=output/'capture.png')
         assert not errors, errors
         print('PASS Chromium extension startup, list, search, grid, panel, settings and export selection')
     except Exception:

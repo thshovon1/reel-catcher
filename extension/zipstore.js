@@ -5,7 +5,7 @@
   const crcPart = (crc, u8) => { for (let i = 0; i < u8.length; i++) crc = T[(crc ^ u8[i]) & 255] ^ (crc >>> 8); return crc; };
   async function crc32(blob, onBytes) {
     let crc = 0xFFFFFFFF;
-    const STEP = 8 * 1048576;
+    const STEP = 1048576; // bound transient checksum reads to 1 MiB
     for (let off = 0; off < blob.size; off += STEP) {
       const u8 = new Uint8Array(await blob.slice(off, off + STEP).arrayBuffer());
       crc = crcPart(crc, u8);
@@ -16,15 +16,28 @@
   const enc = new TextEncoder(), dec = new TextDecoder();
   const MAX_TOTAL = 3.9 * 1024 * 1048576;          // plain ZIP (no ZIP64) stops at 4 GB
 
-  // files: [{ name, blob }] -> one Blob (.zip). Nothing is copied in memory: the result just points at the parts.
-  async function write(files, onProgress) {
-    const total = files.reduce((a, f) => a + f.blob.size, 0);
-    if (total > MAX_TOTAL || files.length > 60000) throw new Error('too much for one pack (limit about 3.9 GB) — export fewer clips');
+  // Without a loader, accept the original [{name,blob}] API. A loader prepares
+  // one clip at a time. Weight progress by input size even if output is resized.
+  async function write(files, onProgress, load) {
+    const weight = f => load ? f.size : f.blob.size;
+    const total = files.reduce((sum,f) => sum + weight(f), 0);
+    const tooLarge = () => new Error('too much for one pack (limit about 3.9 GB) — export fewer clips');
+    if ((!load && total > MAX_TOTAL) || files.length > 60000) throw tooLarge();
     const parts = [], central = [];
-    let off = 0, seen = 0;
-    for (const f of files) {
+    let off = 0, seen = 0, payload = 0, cdSize = 0;
+    for (const source of files) {
+      const f = load ? await load(source) : source;
       const name = enc.encode(f.name), size = f.blob.size;
-      const crc = await crc32(f.blob, n => { seen += n; if (onProgress) onProgress(total ? seen / total : 1); });
+      payload += size;
+      cdSize += 46 + name.length;
+      if (payload > MAX_TOTAL || name.length > 65535 ||
+          off + 30 + name.length + size + cdSize + 22 > 0xffffffff) throw tooLarge();
+      let current = 0;
+      const crc = await crc32(f.blob, onProgress && (n => {
+        current += n;
+        onProgress(total ? (seen + weight(source) * (current / size)) / total : 1, payload - size + current);
+      }));
+      seen += weight(source);
       const h = new DataView(new ArrayBuffer(30));
       h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
       h.setUint16(10, 0, true); h.setUint16(12, 0x21, true);
@@ -38,7 +51,6 @@
       central.push(c.buffer, name);
       off += 30 + name.length + size;
     }
-    const cdSize = central.reduce((a, p) => a + (p.byteLength !== undefined ? p.byteLength : p.length), 0);
     const e = new DataView(new ArrayBuffer(22));
     e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
     e.setUint32(12, cdSize, true); e.setUint32(16, off, true);

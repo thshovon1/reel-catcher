@@ -26,12 +26,13 @@
     <button class="btn" id="setIn" title="Start the GIF at the current moment">Start here<kbd>I</kbd></button>
     <button class="btn" id="setOut" title="End the GIF at the current moment">End here<kbd>O</kbd></button>
     <button class="btn" id="whole" title="Use the whole clip">Whole clip</button>
+    <button class="btn" id="framePng" title="Save the original video frame without effects" disabled>Frame PNG</button>
     <span class="hint">← → step a frame · Shift+← → 1 second</span>
   </div>
 
   <div id="scroll">
   <div class="tl" id="tl">
-    <canvas id="strip"></canvas>
+    <canvas id="strip"></canvas><canvas hidden id="wave"></canvas>
     <div class="dim l" id="dimL"></div><div class="dim r" id="dimR"></div>
     <div class="sel" id="selBox"></div>
     <div class="ph" id="ph"></div>
@@ -47,6 +48,12 @@
     <span id="lenWarn" class="warnTxt"></span>
   </div>
 
+  <div class="tools">
+    <button class="btn" id="waveBtn" disabled>Show waveform</button>
+    <span id="waveMsg" class="hint" role="status"></span>
+    <button class="btn" id="addRange" disabled>+ Add range</button>
+    <button class="btn" id="montageBtn" disabled>Montage</button>
+  </div>
   <div class="go">
     <button class="make" id="make" disabled>Create GIF <kbd>Enter</kbd></button>
     <button class="btn" id="cut" disabled title="Saves the chosen part as its own video (MP4, with sound) in your Videos list — any length">Save video <small>MP4 · sound</small></button>
@@ -103,6 +110,61 @@
     </div>
   </div>
 </main>
+<dialog id="montage" aria-labelledby="montageTitle">
+  <header>
+    <h1 id="montageTitle">Montage</h1>
+    <span class="sp"></span>
+    <button id="closeMix" class="btn">Back to timeline</button>
+  </header>
+  <div class="mixGrid">
+    <section>
+      <div class="mixStage"><canvas id="mixPreview" width="640" height="360"></canvas><video controls playsinline id="reviewMix" hidden></video></div>
+      <div class="tools">
+        <button id="renderMix" class="make">Render video</button>
+        <button id="stopMix" class="btn" hidden>Cancel</button>
+        <a class="btn" id="saveMix" hidden>Download</a>
+        <span class="hint" id="mixStatus" role="status"></span>
+      </div>
+      <p class="hint">Renders in real time. Keep this tab visible. Montage uses the original frames and audio with the controls here. Timeline edits apply to quick exports only.</p>
+      <div class="tools"><h2>Sequence</h2><span id="mixTime"></span>
+        <button class="btn" id="addMix">+ Current range</button>
+        <button class="btn" id="importMix">+ Local video</button>
+        <input id="localMix" type="file" accept="video/mp4,video/webm" hidden>
+      </div>
+      <ol id="mixList"></ol>
+    </section>
+    <div class="panel" id="mixSettings">
+      <h2>Picture</h2>
+      <label for="qualityMix">Longest edge</label>
+      <select id="qualityMix"><option value="1280">1,280 px · Standard</option><option value="1920">1,920 px · High</option><option value="854">854 px · Compact</option></select>
+      <label for="look">Colour</label>
+      <select id="look"><option value="original">Original</option><option value="vivid">Vivid</option><option value="warm">Warm film</option><option value="mono">Monochrome</option><option value="cool">Cool</option></select>
+      <label for="light">Brightness</label><input id="light" type="range" min="50" max="150" value="100">
+      <label for="contrast">Contrast</label><input id="contrast" type="range" min="50" max="150" value="100">
+      <label for="mask">Fixed region</label>
+      <select id="mask"><option value="off">None</option><option value="blur">Blur</option><option value="pixel">Pixelate</option><option value="solid">Black box</option></select>
+      <div id="region" hidden>
+        <label>Left<input id="mx" type="range" value="35"></label>
+        <label>Top<input id="my" type="range" value="30"></label>
+        <label>Width<input id="mw" type="range" min="5" value="30"></label>
+        <label>Height<input id="mh" type="range" min="5" value="40"></label>
+        <span class="hint">The region stays in one place throughout the sequence. Review all frames before sharing.</span>
+      </div>
+      <h2>Text layers</h2>
+      <label for="headline">Title</label><input id="headline" maxlength="90" placeholder="Top centre">
+      <label for="subtitle">Caption</label><input id="subtitle" maxlength="90" placeholder="Bottom centre">
+      <label for="ink">Text colour</label><input type="color" id="ink" value="#ffffff">
+      <label for="stamp">Watermark</label><input id="stamp" maxlength="48" placeholder="Top right">
+      <h2>Audio mix</h2>
+      <label for="sourceGain">Original</label><input id="sourceGain" type="range" value="100">
+      <label for="music">Music loop</label><input type="file" id="music" accept="audio/*">
+      <label for="musicGain">Music</label><input type="range" id="musicGain" value="25">
+      <button class="btn" id="clearMusic">Remove music</button>
+    </div>
+  </div>
+</dialog>
+<script src="montage.js"></script>
 <script src="idb.js"></script>
+<script src="filenames.js"></script>
 <script src="editor.js"></script>
 </body></html>
