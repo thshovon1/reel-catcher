@@ -86,37 +86,125 @@ function abortJob(job) {
   const s = jobCtl.get(job); if (s) s.forEach(c => c.abort());
   jobCtl.delete(job);
 }
-async function download(url, { range, limit = MAX_FILE, timeout = 180000, job, onProgress } = {}) {
-  const ctl = ctlFor(job), to = setTimeout(() => ctl.abort('timeout'), timeout);
-  try {
-    const h = {};
-    if (range) h.Range = 'bytes=' + range.off + '-' + (range.off + range.len - 1);
-    const r = await fetch(url, { credentials: 'omit', signal: ctl.signal, headers: h });
-    if (!r.ok && r.status !== 206) return { ok: false, status: r.status, reason: 'HTTP ' + r.status };
-    const len = +r.headers.get('content-length') || 0;
-    if (len > limit) { ctl.abort(); return { ok: false, reason: 'file too large (' + Math.round(len / MB) + ' MB, limit ' + Math.round(limit / MB) + ' MB)' }; }
-    // the file is collected as a Blob (the browser may keep it on disk), never as one big array in memory
-    let blob;
-    if (r.body) {
-      const rd = r.body.getReader(), done8 = []; let parts = [], held = 0, got = 0, last = 0;
-      for (;;) {
-        const { done, value } = await rd.read();
-        if (done) break;
-        parts.push(value); got += value.length; held += value.length;
-        if (got > limit) { ctl.abort(); return { ok: false, reason: 'file too large (limit ' + Math.round(limit / MB) + ' MB)' }; }
-        if (held >= CHUNK) { done8.push(new Blob(parts)); parts = []; held = 0; }
-        if (onProgress && len && Date.now() - last > 250) { last = Date.now(); try { onProgress(Math.min(1, got / len)); } catch (_) {} }
-      }
-      if (parts.length) done8.push(new Blob(parts));
-      blob = done8.length === 1 ? done8[0] : new Blob(done8);
-    } else blob = await r.blob();
-    if (blob.size > limit) return { ok: false, reason: 'file too large (limit ' + Math.round(limit / MB) + ' MB)' };
-    return { ok: true, blob, size: blob.size, head: new Uint8Array(await blob.slice(0, 16).arrayBuffer()) };
-  } catch (e) {
-    if (job && dead.has(job)) return { ok: false, reason: 'Cancelled' };
-    return { ok: false, reason: ctl.signal.aborted ? 'timed out' : String(e && e.message || e) };
-  } finally { clearTimeout(to); release(job, ctl); }
+// Whole files wait for a free place (Settings: at most N at once, and N per site). Pieces of a stream and small pictures do not:
+// their callers already limit themselves.
+const lanes = { all: 0, hosts: new Map(), queue: [] };
+const hostOf = u => { try { return new URL(u).hostname; } catch (_) { return ''; } };
+function nextLane() {
+  for (let i = 0; i < lanes.queue.length; i++) {
+    const w = lanes.queue[i], n = lanes.hosts.get(w.host) || 0;
+    if (lanes.all >= w.max) return;
+    if (n >= w.perHost) continue;
+    lanes.queue.splice(i--, 1); lanes.all++; lanes.hosts.set(w.host, n + 1); w.go();
+  }
 }
+async function takeLane(host, signal) {
+  const S = await settings(), lim = (v, d, m) => Math.max(1, Math.min(m, Math.round(+v) || d));
+  await new Promise((go, no) => {
+    const w = { host, max: lim(S.dlGlobal, 4, 8), perHost: lim(S.dlHost, 2, 6), go: () => { signal.removeEventListener('abort', off); go(); } };
+    const off = () => { const i = lanes.queue.indexOf(w); if (i >= 0) { lanes.queue.splice(i, 1); no(new DOMException('stopped', 'AbortError')); } };
+    if (signal.aborted) return no(new DOMException('stopped', 'AbortError'));
+    signal.addEventListener('abort', off, { once: true }); lanes.queue.push(w); nextLane();
+  });
+  let held = true;
+  return () => { if (!held) return; held = false; lanes.all--; const n = lanes.hosts.get(host) - 1; n ? lanes.hosts.set(host, n) : lanes.hosts.delete(host); nextLane(); };
+}
+// what is being downloaded now, for the popup: site, bytes, speed. Never an address or a title.
+const transfers = new Map();
+const PAUSE_MAX = 10 * 60000;
+function transferList(priv) { return [...transfers.values()].filter(t => !t.incog === !priv).map(({ id, host, state, got, len, speed, eta, tries, resumed }) => ({ id, host, state, got, len, speed, eta, tries, resumed })); }
+function transferOp(id, op, priv) {
+  const t = transfers.get(id); if (!t || !t.incog !== !priv) return false;
+  if (op === 'pause' && !t.paused) { t.paused = true; t.state = 'paused'; t.stop?.('pause'); }
+  if (op === 'resume' && t.paused) { t.paused = false; t.state = 'waiting'; t.wake?.(); }
+  if (op === 'cancel') { if (t.job) cancelJob(t.job); else t.ctl.abort(); }
+  return true;
+}
+const strongTag = h => { const e = h.get('etag'); return e && !/^W\//.test(e) ? e : h.get('last-modified') || ''; };
+const retryable = s => s === 408 || s === 425 || s === 429 || s >= 500 && s !== 501 && s !== 505;
+// One file. A cut connection continues where it stopped, but only if the server proves it is still the same file
+// (same validator, same total, exactly the asked position); otherwise it starts again. The length is checked at the end.
+async function download(url, { range, limit = MAX_FILE, timeout = 180000, job, incog, onProgress } = {}) {
+  const ctl = ctlFor(job), signal = ctl.signal, whole = !range && timeout >= 60000, stall = Math.min(timeout, 30000);
+  const t = { id: crypto.randomUUID().slice(0, 8), job, incog: !!incog, host: hostOf(url), state: 'waiting', got: 0, len: 0, speed: 0, eta: 0, tries: 0, resumed: 0, paused: false, ctl };
+  const big = () => ({ ok: false, reason: 'file too large (limit ' + Math.round(limit / MB) + ' MB)' });
+  const sleep = ms => new Promise((ok, no) => { const id = setTimeout(done, ms); function done() { clearTimeout(id); signal.removeEventListener('abort', bad); ok(); } function bad() { clearTimeout(id); no(new DOMException('stopped', 'AbortError')); } signal.addEventListener('abort', bad, { once: true }); });
+  let done8 = [], parts = [], held = 0, tag = '', free = null, last = 0, mark = [];
+  const reset = () => { done8 = []; parts = []; held = 0; t.got = 0; tag = ''; };
+  const total = Date.now(), CAP = whole ? 60 * 60000 : timeout;
+  if (whole) transfers.set(t.id, t);
+  try {
+    const S = whole ? await settings() : {}, most = whole ? Math.max(0, Math.min(8, S.dlRetries === undefined ? 3 : Math.round(+S.dlRetries) || 0)) : 0;
+    for (;;) {
+      if (t.paused) {                              // pausing gives the place to the next file and keeps what was received
+        free?.(); free = null; const beat = setInterval(() => chrome.runtime.getPlatformInfo?.(() => {}), 20000), end = setTimeout(() => ctl.abort(), PAUSE_MAX);
+        try { await new Promise((ok, no) => { t.wake = ok; signal.addEventListener('abort', () => no(new DOMException('stopped', 'AbortError')), { once: true }); }); } finally { clearInterval(beat); clearTimeout(end); }
+      }
+      if (whole && !free) { t.state = 'waiting'; free = await takeLane(t.host, signal); if (t.paused) continue; }
+      signal.throwIfAborted();
+      const one = new AbortController(), stop = why => one.abort(why), out = () => stop('cancel'); signal.addEventListener('abort', out, { once: true }); t.stop = stop;
+      let to = setTimeout(() => stop('timeout'), stall), why = '', wait = 0;
+      const beat = () => { clearTimeout(to); to = setTimeout(() => stop('timeout'), stall); };
+      try {
+        const h = {}, from = t.got;
+        if (range) h.Range = 'bytes=' + range.off + '-' + (range.off + range.len - 1);
+        else if (from && tag) { h.Range = 'bytes=' + from + '-'; h['If-Range'] = tag; }
+        t.state = 'running';
+        const r = await fetch(url, { credentials: 'omit', signal: one.signal, headers: h });
+        beat();
+        if (from && !range) {
+          const cr = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(r.headers.get('content-range') || '');
+          if (r.status === 206 && cr && +cr[1] === from && +cr[3] === t.len && strongTag(r.headers) === tag) t.resumed++;
+          else if (r.status === 200) reset();
+          else if (r.ok || r.status === 416) { reset(); one.abort('changed'); throw new Error('changed'); }
+        }
+        if (!r.ok && r.status !== 206) {
+          if (!retryable(r.status)) return { ok: false, status: r.status, reason: 'HTTP ' + r.status };
+          wait = Math.min(15000, (+r.headers.get('retry-after') || 0) * 1000); const e = new Error('HTTP ' + r.status); e.status = r.status; throw e;
+        }
+        if (!t.got) {
+          t.len = +r.headers.get('content-length') || 0; if (r.headers.get('content-encoding')) t.len = 0;
+          if (t.len > limit) { stop('cancel'); return { ok: false, reason: 'file too large (' + Math.round(t.len / MB) + ' MB, limit ' + Math.round(limit / MB) + ' MB)' }; }
+          tag = whole && t.len && r.headers.get('accept-ranges') !== 'none' ? strongTag(r.headers) : '';
+        }
+        // the file is collected as a Blob (the browser may keep it on disk), never as one big array in memory
+        if (r.body) {
+          const rd = r.body.getReader(); mark = [[Date.now(), t.got]];
+          for (;;) {
+            const { done, value } = await rd.read();
+            if (done) break;
+            beat(); parts.push(value); t.got += value.length; held += value.length;
+            if (t.got > limit) { stop('cancel'); return big(); }
+            if (Date.now() - total > CAP) { stop('cancel'); return { ok: false, reason: 'timed out' }; }
+            if (held >= CHUNK) { done8.push(new Blob(parts)); parts = []; held = 0; }
+            const now = Date.now();
+            if (now - last > 250) {
+              last = now; mark.push([now, t.got]); if (mark.length > 12) mark.shift();
+              const [t0, g0] = mark[0]; t.speed = now > t0 ? Math.round((t.got - g0) / (now - t0) * 1000) : 0; t.eta = t.speed && t.len ? Math.max(0, Math.round((t.len - t.got) / t.speed)) : 0;
+              if (onProgress && t.len) try { onProgress(Math.min(1, t.got / t.len), t); } catch (_) {}
+            }
+          }
+        } else { const b = await r.blob(); done8.push(b); t.got += b.size; }
+        if (t.len && t.got < t.len) throw new Error('the connection was cut');
+        if (parts.length) { done8.push(new Blob(parts)); parts = []; held = 0; }
+        const blob = done8.length === 1 ? done8[0] : new Blob(done8);
+        if (blob.size > limit) return big();
+        return { ok: true, blob, size: blob.size, head: new Uint8Array(await blob.slice(0, 16).arrayBuffer()), tries: t.tries, resumed: t.resumed };
+      } catch (e) {
+        if (signal.aborted) throw e;
+        if (one.signal.reason === 'pause') continue;
+        why = one.signal.reason === 'timeout' ? 'timed out' : String(e && e.message || e);
+        if (!tag) reset();                         // no proof the file stays the same: never join two halves
+        if (t.tries >= most) return Object.assign({ ok: false, reason: why }, e.status ? { status: e.status } : {});
+      } finally { clearTimeout(to); signal.removeEventListener('abort', out); t.stop = null; }
+      t.tries++; t.state = 'retrying'; t.speed = t.eta = 0; free?.(); free = null;
+      await sleep(Math.max(wait, Math.min(8000, 400 * 2 ** (t.tries - 1)) * (.75 + Math.random() / 2)));
+    }
+  } catch (e) {
+    return { ok: false, reason: 'Cancelled' };
+  } finally { free?.(); transfers.delete(t.id); release(job, ctl); }
+}
+const rateText = t => (t.speed ? ' · ' + F.size(t.speed) + '/s' : '') + (t.eta > 1 ? ' · ' + (t.eta > 90 ? Math.round(t.eta / 60) + ' min' : t.eta + ' s') + ' left' : '');
 
 const looksLikeVideo = u => u && u.length > 12 && (
   /^(ftyp|styp|moov|mdat|free|wide)$/.test(String.fromCharCode(u[4], u[5], u[6], u[7])) ||

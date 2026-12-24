@@ -84,7 +84,7 @@ const { serve, launch, waitFor, check, fails } = require('./harness');
   check('GIF made', !g.err && g.changed, g);
   const gi = await inspect(g.id), gf = await gifFacts(g.id);
   check('GIF is square and about 4 s (2 s forward + 2 s back)', gi.mime === 'image/gif' && gf.w === gf.h && Math.abs(gf.dur - 4) < 0.35, gf);
-  check('GIF info names the effects; not taken as "the GIF of this clip"', /cropped, 2×, boomerang, caption/.test(gi.info) && !gi.key, { info: gi.info, key: gi.key });
+  check('GIF info names the effects; not taken as "the GIF of this clip"', /cropped, 2×, boomerang, text/.test(gi.info) && !gi.key, { info: gi.info, key: gi.key });
   const px = await ed.evaluate(async cid => {
     const blob = await ClipDB.getData(cid), dec = new ImageDecoder({ data: await blob.arrayBuffer(), type: 'image/gif' });
     await dec.tracks.ready;
@@ -96,20 +96,20 @@ const { serve, launch, waitFor, check, fails } = require('./harness');
   check('caption is drawn at the bottom (white text, black outline), not at the top', px.bottom.wh > 50 && px.bottom.bl > 50 && px.top.wh === 0, px);
 
   // 3. video part: crop 1:1 + caption + mute, normal speed → square MP4 without sound
-  await ed.click('#speedSeg button[data-v="1"]'); await ed.click('#fxSeg button[data-v="boomerang"]'); await ed.click('#fxSeg button[data-v="mute"]');
+  await ed.click('#speedSeg button[data-v="1"]'); await ed.click('#fxSeg button[data-v="boomerang"]'); await ed.click('#muteSeg button[data-v="mute"]');
   const v1 = await make('#cut');
   const vi1 = await inspect(v1.id);
   check('video part: 360×360, 4 s, no sound (muted)', !v1.err && vi1.w === 360 && vi1.h === 360 && Math.abs(vi1.dur - 4) < 0.2 && vi1.audio === false, Object.assign({}, vi1, v1.err ? { err: v1.err } : {}));
   // keep the sound when not muted
-  await ed.click('#fxSeg button[data-v="mute"]');
+  await ed.click('#muteSeg button[data-v="mute"]');
   const v2 = await make('#cut');
   const vi2 = await inspect(v2.id);
   check('video part with crop + caption keeps its sound', !v2.err && vi2.audio === true && vi2.w === 360, vi2);
-  // 2× → half as long, no sound
+  // 2× → half as long; since 5.0.0 the sound is sped up with the picture
   await ed.click('#speedSeg button[data-v="2"]');
   const v3 = await make('#cut');
   const vi3 = await inspect(v3.id);
-  check('video part at 2×: half as long, no sound', !v3.err && Math.abs(vi3.dur - 2) < 0.2 && vi3.audio === false && /no sound: speed changed/.test(vi3.info), Object.assign({}, vi3, v3.err ? { err: v3.err } : {}));
+  check('video part at 2×: half as long, with its sound', !v3.err && Math.abs(vi3.dur - 2) < 0.2 && vi3.audio === true && /2×/.test(vi3.info), Object.assign({}, vi3, v3.err ? { err: v3.err } : {}));
   // boomerang → twice as long
   await ed.click('#speedSeg button[data-v="1"]'); await ed.click('#fxSeg button[data-v="boomerang"]');
   const v4 = await make('#cut');
@@ -120,7 +120,7 @@ const { serve, launch, waitFor, check, fails } = require('./harness');
   await ed.dispatchEvent('#capText', 'input');
   const v5 = await make('#cut');
   const vi5 = await inspect(v5.id);
-  check('no effects: the part is the full picture with sound (as before)', !v5.err && vi5.w === 640 && vi5.h === 360 && vi5.audio === true && !/cropped|caption/.test(vi5.info), vi5);
+  check('no effects: the part is the full picture with sound (as before)', !v5.err && vi5.w === 640 && vi5.h === 360 && vi5.audio === true && !/cropped|caption|text/.test(vi5.info), vi5);
   const g2 = await make('#make');
   const gi2 = await inspect(g2.id), gf2 = await gifFacts(g2.id);
   check('no effects: GIF of the whole clip is "the GIF of this clip" again', gi2.key === 'k-cBLUE#gif' && Math.abs(gf2.dur - 4) < 0.3, { key: gi2.key, dur: gf2.dur });

@@ -10,16 +10,18 @@ function serial(fn) {
   return result;
 }
 
+// Recently Deleted: how long a removed clip can be brought back. "Remove after pasting" and "keep no details" stay short.
+const trashMs = (c, prefs) => c.quick || prefs.noMeta || c.incog ? TRASH_MS : Math.max(TRASH_MS, (+prefs.trashKeep || 0) * 60000);
 async function state() {
   const [all, prefs] = await Promise.all([ClipDB.allMeta(), settings()]);
-  const now = Date.now(), { noMeta } = prefs;
+  const now = Date.now(), { noMeta } = prefs, here = new Set(all.map(c => c && c.id));
   const live = [], favs = [], trash = [], expired = [], hardDel = [], dropData = [];
   for (const c of all) {
     if (!c || !c.id) continue;
-    if (c.deletedAt) { if (now - c.deletedAt > TRASH_MS) hardDel.push(c.id); else trash.push(c); continue; }
+    if (c.deletedAt) { if (now - c.deletedAt > trashMs(c, prefs)) hardDel.push(c.id); else trash.push(c); continue; }
     if (c.expiredAt) { expired.push(c); continue; }
     if (!c.fav && c.expires && now > c.expires) {           // time's up: keep only a note of it
-      if (noMeta) hardDel.push(c.id);
+      if (noMeta || (c.parent && here.has(c.parent))) hardDel.push(c.id);   // one note per clip, not one per file
       else { c.expiredAt = now; dropData.push(c); expired.push(c); }
       continue;
     }
@@ -73,13 +75,14 @@ const card = (c, sel, here) => ({ id: c.id, kind: c.kind || 'video', name: c.nam
 // keep each list within its slot count; the oldest non-kept clips leave first (into "recently expired")
 async function enforce(kind, room) {
   const { live, prefs } = await state();
-  const list = live.filter(c => (c.kind || 'video') === kind);
+  const have = new Set(live.map(c => c.id)), list = live.filter(c => (c.kind || 'video') === kind && !(c.parent && have.has(c.parent)));   // a clip takes one slot however many files it has
   const excess = list.length + room - prefs.slots;
   if (excess <= 0) return true;
   // state() already sorts newest first. Select the oldest unpinned entries in one pass.
   const out = list.reverse().filter(c => c.expires).slice(0, excess);
   if (!out.length) return false;
-  const ids = out.map(c => c.id);
+  const gone = new Set(out.map(c => c.id)), extra = live.filter(c => c.parent && gone.has(c.parent)).map(c => c.id), ids = [...gone, ...extra];
+  if (extra.length) await ClipDB.del(extra);
   if (prefs.noMeta) await ClipDB.del(ids);
   else {
     const now = Date.now();
@@ -90,8 +93,8 @@ async function enforce(kind, room) {
   return out.length === excess;
 }
 async function retime(ttlMin) {
-  const clips = (await listClips()).filter(c => c.expires);
-  for (const c of clips) c.expires = ttlMin > 0 ? c.created + ttlMin * 60000 : null;
+  const clips = (await listClips()).filter(c => c.expires), by = new Map(clips.map(c => [c.id, c]));
+  for (const c of clips) c.expires = ttlMin > 0 ? (by.get(c.parent) || c).created + ttlMin * 60000 : null;
   if (clips.length) await ClipDB.putMany(clips);
 }
 async function wipe(includingKept) {             // "delete when the browser closes" (kept + favourites stay)
@@ -102,10 +105,12 @@ async function wipe(includingKept) {             // "delete when the browser clo
 async function wipeEverything() {                // "Wipe now" / boss key: nothing left at all
   for (const id of jobCtl.keys()) abortJob(id);
   for (const id of jobs.keys()) { cancelJob(id); forgetJob(id); }
+  for (const t of making.values()) for (const [job, d] of t.watchers) answer(d, { type: 'jobDone', job, ok: false, cancelled: true, reason: 'Everything was wiped' });   // nobody waits for a file that will not come
+  making.clear(); batch = null; keysSig = firstSig = '';
   bigs.clear(); ups.clear(); bridges.clear(); ticks.clear(); fitRecent.clear();
   await ClipDB.wipeAll();
-  await chrome.storage.local.set({ selId: null, clipKeys: [], clipKeysPriv: [], basket: [], pasteHosts: {}, dbg: [], diag: {} });
-  await chrome.storage.session.remove(['lastChat', 'lastChatPriv']);
+  await chrome.storage.local.set({ selId: null, clipKeys: [], clipKeysPriv: [], clipForms: {}, clipFormsPriv: {}, convHist: [], collections: [], basket: [], pasteHosts: {}, dbg: [], diag: {} });
+  await chrome.storage.session.remove(['lastChat', 'lastChatPriv', 'batch']);
   for (const id of notes.keys()) forgetNote(id);
   bumpRev();
   refresh();
@@ -119,13 +124,15 @@ async function anyPrivateWindow() {
 async function purgePrivate() {
   return serial(async () => {
     if (await anyPrivateWindow()) return 0;
+    if (typeof dropPrivateBatch === 'function') { await batchLoad(); dropPrivateBatch(); }
     const ids = (await ClipDB.allMeta()).filter(c => c && c.incog).map(c => c.id);
     if (ids.length) { await ClipDB.del(ids); await dropFits(ids); }
     await chrome.storage.session.remove('lastChatPriv');
     for (const [id, note] of notes) if (note.priv) forgetNote(id);
     const { dbg, selId, basket } = await chrome.storage.local.get({ dbg: [], selId: null, basket: [] });
     const keep = dbg.filter(e => !(e && e.incog));
-    const set = { clipKeysPriv: [] };
+    const set = { clipKeysPriv: [], clipFormsPriv: {} };
+    keysSig = '';
     if (keep.length !== dbg.length) set.dbg = keep;
     if (ids.includes(selId)) set.selId = null;
     if (ids.length) set.basket = basket.filter(id => !ids.includes(id));
@@ -154,18 +161,42 @@ async function paintBadge() {
   await chrome.action.setBadgeBackgroundColor({ color: soon ? '#ad5300' : '#6146d9' });
   await chrome.action.setTitle({ title: 'Reel Catcher' + (n ? ' — ' + n + ' clip' + (n > 1 ? 's' : '') + (soon ? ' (one expires soon)' : '') : '') });
 }
+// which formats each copied source already has ('g' GIF, 'v' video): pages show ✓ on the right button
+let keysSig = '';
+function formsByKey(list) {
+  const out = {};
+  for (const fam of families(list).values()) {
+    const key = baseKey((fam.find(c => c.key) || {}).key); if (!key) continue;
+    out[key] = [...new Set((out[key] || '') + fam.filter(c => !c.edit).map(c => ({ gif: 'g', mp4: 'v' })[F.formOf(c)] || '').join(''))].join('');
+  }
+  return out;
+}
+// the first screen of the popup, ready to draw. Rebuilt after every change; never holds private clips.
+let firstSig = '';
+async function saveFirst(st) {
+  const live = st.live.filter(c => !c.incog), favs = st.favs.filter(c => !c.incog), fams = [...families(live.concat(favs)).values()].sort((a, b) => b[0].created - a[0].created);
+  const sel = await selectedId(st, false), top = fams.slice(0, 12), has = (f, k) => f.some(c => (c.kind === 'gif') === (k === 'gif'));
+  const lf = [...families(live).values()], counts = { all: fams.length, video: lf.filter(f => has(f, 'video')).length, gif: lf.filter(f => has(f, 'gif')).length, fav: families(favs).size };
+  const cards = top.map(f => groupCard(f, sel)), sig = JSON.stringify([counts, cards.map(c => [c, c.thumb.length])]);
+  if (sig === firstSig) return;
+  firstSig = sig;
+  await ClipDB.workPut('view:first', { cards, counts, max: st.prefs.slots, stats: { count: fams.length, bytes: live.concat(favs).reduce((n, c) => n + (c.size || 0), 0), priv: 0 } });
+}
 function refresh() {
   clearTimeout(refT);
   refT = setTimeout(async () => {
     try {
       const st = await serial(state), now = Date.now();
-      const pub = st.live.filter(c => !c.incog), n = pub.length;          // private clips don't show in the badge
+      const pub = st.live.filter(c => !c.incog), n = families(pub).size;          // private clips don't show in the badge
       badgeN = n; badgeSoon = pub.some(c => c.expires && c.expires - now < SOON_MS);
       if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: '#ffffff' });
       await paintBadge();
       const all = st.live.concat(st.favs);
-      await chrome.storage.local.set({ clipKeys: all.filter(c => !c.incog).map(c => c.key).filter(Boolean),
-        clipKeysPriv: all.filter(c => c.incog).map(c => c.key).filter(Boolean) });
+      const next = { clipKeys: all.filter(c => !c.incog).map(c => c.key).filter(Boolean), clipKeysPriv: all.filter(c => c.incog).map(c => c.key).filter(Boolean),
+        clipForms: formsByKey(all.filter(c => !c.incog)), clipFormsPriv: formsByKey(all.filter(c => c.incog)) };
+      const sig = JSON.stringify(next);            // every open page listens to these: write only real changes
+      if (sig !== keysSig) { keysSig = sig; await chrome.storage.local.set(next); }
+      await saveFirst(st);
     } catch (_) {}
   }, 60);
 }
@@ -210,7 +241,7 @@ function staleWork(keys, clips, startup, active) {
   return stale;
 }
 async function cleanWork(startup = false) {
-  const keys = await ClipDB.workKeys();
+  const keys = (await ClipDB.workKeys()).filter(k => !/^view:/.test(k));
   if (!keys.length) return;
   const st = await state();
   const active = new Set(fitting.keys());

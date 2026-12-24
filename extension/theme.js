@@ -4,7 +4,7 @@
   const light = matchMedia('(prefers-color-scheme: light)');
   const prefs = {theme:'system', accent:''};
   function paint() {
-    root.dataset.theme = prefs.theme === 'system' ? (light.matches ? 'frost' : 'midnight') : prefs.theme;
+    root.dataset.theme = prefs.theme === 'system' ? (light.matches ? 'frost' : 'velocity') : prefs.theme;
     const color = prefs.accent;
     if (/^#[\da-f]{6}$/i.test(color)) {
       root.style.setProperty('--accent',color);
@@ -27,4 +27,18 @@
     if (changes.accent) prefs.accent = changes.accent.newValue || '';
     paint();
   });
+})();
+// When the files were replaced without pressing Reload, the browser can keep running the previous background script.
+// Pages are always the new ones, so they notice and reload the extension, at most once an hour if it does not help.
+if (typeof window !== 'undefined' && chrome.runtime?.getManifest && chrome.runtime.sendMessage) (() => {
+  const now = chrome.runtime.getManifest()?.version; if (!now) return;
+  const heal = () => chrome.storage.local.get({healed:null}).then(r => {
+    if (r.healed && r.healed.v === now && Date.now() - r.healed.at < 3600000) return;
+    chrome.storage.local.set({healed:{v:now,at:Date.now()}}).then(() => chrome.runtime.reload());
+  }).catch(() => {});
+  try { chrome.runtime.sendMessage({type:'version'}, r => {
+    const lost = chrome.runtime.lastError?.message || '';
+    if (r ? r.v ? r.v !== now : r.reason === 'unknown request' : /port closed before a response/i.test(lost)) heal();
+    else if (r && r.v === now) chrome.storage.local.remove?.('healed');
+  }); } catch (_) {}
 })();

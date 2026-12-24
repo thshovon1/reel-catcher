@@ -23,7 +23,8 @@
 <div class="search">
   <label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
   <input type="search" id="q" placeholder="Search clips" aria-label="Search library" spellcheck="false"><kbd>Ctrl K</kbd></label>
-  <button id="selBtn" title="Select multiple clips (Ctrl + click)"></button>
+  <button id="filterBtn" title="Filter by format, collection or tags" aria-label="Filter clips" popovertarget="filters"></button>
+  <button id="selBtn" aria-label="Select multiple clips" title="Select multiple clips (Ctrl + click)"></button>
   <button id="viewBtn" title="Switch view"></button>
 </div>
 <nav class="tabs" aria-label="Clip type">
@@ -44,18 +45,23 @@
   <button class="ib" id="bAll" title="Select all (Ctrl+A)">All</button>
   <button class="ib" id="bFav" title="Favourite (never expire)">★</button>
   <button class="ib" id="bKeep" title="Keep (don't auto-delete)">📌</button>
+  <button class="ib" id="bTags" title="Collection and tags" aria-label="Collection and tags"></button>
+  <button class="ib" id="bGif" title="Make a GIF of each selected clip">→ GIF</button>
+  <button class="ib" id="bMp4" title="Make an MP4 of each selected clip">→ MP4</button>
   <button class="ib" id="bBasket" title="Put them in “To send” (paste them together later)">📤</button>
   <button class="ib" id="bZip" title="Save the files to your computer as one .zip">⬇ .zip</button>
   <button class="ib" id="bPack" title="Make a clip pack (to share with a friend who uses Reel Catcher)">📦</button>
   <button class="ib del" id="bDel" title="Delete (you can undo)">🗑</button>
   <button class="ib" id="bX" title="Stop selecting (Esc)">✕</button>
 </div>
-<main><div id="list"></div>
+<div class="batch" id="batchBar" role="status" hidden><span id="batchText"></span><button id="batchRetry" hidden>Retry failed</button><button id="batchStop">Cancel</button><button id="batchClear" title="Dismiss" hidden>✕</button><i><b id="batchFill"></b></i></div>
+<main id="main"><div id="list" role="list"></div>
 <details class="exp" id="expired" hidden><summary id="expSum">Recently expired</summary><div id="expList"></div></details>
 </main>
 <footer>
   <button id="destination" class="destination" title="Smart Paste settings" hidden><span></span><b></b></button>
   <button id="pasteSelected" class="go" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3M8 3h8v4H8zm1 9h6m-6 4h4"/></svg><span id="pasteName"></span><kbd>Enter ↵</kbd></button>
+  <div id="xfers" role="group" aria-label="Downloads in progress" hidden></div>
   <div class="running" id="running" hidden><span id="runText">Copying…</span><button class="danger" id="cancelAll">✕ Cancel all</button></div>
   <div class="row"><span id="meter">0 clips · 0 MB</span>
     <button popovertarget="help">Shortcuts</button>
@@ -65,7 +71,11 @@
 <section popover id="settings">
   <h2>Quick settings</h2>
     <div class="grid">
-      <label for="appearance">Appearance</label><select id="appearance"><option value="system">Match system</option><option value="midnight">Obsidian</option><option value="night">Midnight</option><option value="graphite">Graphite</option><option value="aurora">Aurora</option><option value="frost">Porcelain</option><option value="oled">OLED Black</option><option value="original">Original</option></select>
+      <label for="appearance">Appearance</label><select id="appearance"><option value="system">Match system</option><option value="velocity">Velocity</option><option value="midnight">Obsidian</option><option value="night">Midnight</option><option value="graphite">Graphite</option><option value="aurora">Aurora</option><option value="frost">Porcelain</option><option value="oled">OLED Black</option><option value="original">Original</option></select>
+      <label for="qForm" title="What Alt+C and the single button save. MP4 and GIF buttons always save exactly what they say.">Default capture</label><select id="qForm"><option value="auto">Automatic</option><option value="mp4">MP4</option><option value="gif">GIF</option><option value="both">Both</option></select>
+      <label for="qGif">GIF quality</label><select id="qGif"><option value="">As set before 5.0</option><option value="lightning">Lightning</option><option value="balanced">Balanced</option><option value="high">High quality</option><option value="ultra">Ultra</option><option value="target">Target size</option><option value="custom">Custom</option></select>
+      <label for="qStyle">Buttons on videos</label><select id="qStyle"><option value="dual">Dual (MP4 + GIF)</option><option value="compact">Compact</option><option value="adaptive">Adaptive</option><option value="classic">Classic (4.0)</option></select>
+      <label for="qMode">Performance</label><select id="qMode"><option value="eco">Eco</option><option value="balanced">Balanced</option><option value="performance">Performance</option></select>
       <label for="ttl">Auto-delete after</label>
       <select id="ttl">
         <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option>
@@ -85,7 +95,9 @@
 </section>
 <section popover id="tools">
   <h2>Library tools</h2>
-    <span class="links"><button class="link" id="newsLink" title="What changed in each version">What's new</button>
+    <span class="links"><button class="link" id="palBtn">Command palette <kbd>Ctrl Shift P</kbd></button>
+    <button class="link" data-tool="collections">Collections</button><button class="link" data-tool="duplicates">Find duplicates</button><button class="link" data-tool="deleted">Recently Deleted</button><button class="link" data-tool="storage">Storage and cleanup</button><button class="link" data-tool="history">Conversion history</button><button class="link" data-tool="backup">Backup and restore</button><hr>
+    <button class="link" id="newsLink" title="What changed in each version">What's new</button>
     <button class="link" id="packs" title="Save your favourites as one file, or add a pack a friend sent you">Clip packs</button>
 <button class="link" id="diagBtn" title="Which copy methods work on which sites, how fast, and what fails">Diagnostics</button>
         <button class="link" id="debug" title="Copies the last 20 copy attempts (site, method, timings, errors)">Debug report</button>
@@ -99,15 +111,24 @@
     Paste selected clip<kbd>Alt + V</kbd>
     Copy to last chat<kbd>Alt + Shift + C</kbd>
     Open clip picker<kbd>Alt + G</kbd>
+    Save as GIF<kbd>Shift + click</kbd>
+    Paste as GIF<kbd>Shift + Enter</kbd>
+    Command palette<kbd>Ctrl + Shift + P</kbd>
     Focus preview<kbd>Space</kbd>
     Navigate clips<kbd>↑ ↓</kbd>
     Paste<kbd>Enter</kbd>
-    Edit GIF<kbd>G</kbd>
+    Clip Studio<kbd>G</kbd>
     Favourite<kbd>F</kbd>
     Delete<kbd>Del</kbd>
   </div>
   <p>Drag thumbnails into a chat or folder. Ctrl-click to select multiple clips. Shift-click to add a range.</p>
 </section>
+<section popover id="filters"><h2>Filter clips</h2><div id="filterBody"></div></section>
+<dialog id="labels" class="sheet" aria-labelledby="lbTitle"><form id="lbForm"><h2 id="lbTitle"></h2>
+  <label for="lbColl">Collection</label><input id="lbColl" list="lbList" maxlength="48"><datalist id="lbList"></datalist>
+  <label for="lbTags">Tags</label><input id="lbTags" maxlength="400" spellcheck="false" aria-describedby="lbHint"><small id="lbHint"></small>
+  <div class="end"><button type="button" id="lbCancel">Cancel</button><button class="go">Save</button></div></form></dialog>
+<dialog id="palette" class="sheet" aria-label="Commands"><input id="palQ" role="combobox" aria-expanded="true" aria-controls="palList" aria-label="Search commands" placeholder="Type a command" spellcheck="false"><ul id="palList" role="listbox"></ul></dialog>
 <dialog id="viewer" aria-labelledby="vName">
   <div class="vtop">
     <button id="vX" aria-label="Back to clips" title="Back to clips (Esc)" autofocus></button>
@@ -117,9 +138,11 @@
   </div>
   <div id="vMedia"></div>
   <div class="vtop"><div class="vDetails"><h2 id="vName"></h2><small id="vMeta"></small></div>
-    <button id="vStudio" title="Edit in Reel Studio">Studio</button>
+    <button id="vFrame" title="Save the frame you see as a PNG">Save frame</button>
+    <button id="vStudio" title="Edit in Clip Studio">Studio</button>
     <button id="vFav" aria-label="Save clip" class="fav"></button>
   </div>
+  <div id="vForms" class="forms" role="group" aria-label="Formats"></div>
   <div id="vStrip" aria-label="Nearby clips" role="group"></div>
   <div id="vStatus" role="status"></div>
   <button id="vDestination" class="destination" title="Smart Paste settings" hidden><span></span><b></b></button>

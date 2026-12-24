@@ -1,4 +1,4 @@
-# Reel Catcher 4.0.0 regression checks
+# Reel Catcher regression checks
 
 Run the following from the repository root with Node 22+, Python 3, FFmpeg with libx264, and ffprobe.
 

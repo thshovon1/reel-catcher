@@ -86,12 +86,12 @@ const nearest = rgb => Object.entries(COLORS).sort((a, b) => a[1].reduce((s, v, 
     if (ig) check(P + 'saved links are the reels themselves, not the feed', A.clip.src === 'https://www.instagram.com/reel/AAAAA1/' && B.clip.src === 'https://www.instagram.com/reel/BBBBB2/', { a: A.clip.src, b: B.clip.src });
     // A again: recognised
     await hover('#v1'); await page.waitForTimeout(400);
-    check(P + 'reel A shows "✓ Copied" when you come back to it', /Copied/.test(await btn.textContent()), await btn.textContent());
+    check(P + 'reel A shows "✓ Video" when you come back to it', /^✓ (Video|MP4)$/.test(await btn.textContent()), await btn.textContent());
     // player reused for another reel
     await page.evaluate(() => window.reuseA());
     await page.waitForFunction(() => !v1.paused && v1.currentTime > 0.05);
     await hover('#v1'); await page.waitForTimeout(150);   // right away: within the old 1-second cache
-    check(P + 'reused player with a new reel is not shown as copied', !/Copied/.test(await btn.textContent()), await btn.textContent());
+    check(P + 'reused player with a new reel is not shown as copied', /^↓ (Video|MP4)$/.test(await btn.textContent()), await btn.textContent());
     const C = await copy('#v1');
     check(P + 'reused player: the NEW reel is copied (not "Already copied", not the old one)', C.made && !/Already copied/.test(C.toast) && await colorOf(C.clip.id) === 'blue', { color: C.clip && await colorOf(C.clip.id), toast: C.toast });
     if (ig) check(P + 'reused player: saved link is the new reel', C.clip.src === 'https://www.instagram.com/reel/CCCCC3/', C.clip.src);

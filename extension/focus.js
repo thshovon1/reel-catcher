@@ -25,6 +25,16 @@ function createFocus(api) {
     if (dialog.open) dialog.close();
     api.trimPreviews();
   }
+  function paintForms(c) {
+    if (!api.files) return;
+    const files = api.files(c), on = api.active(c).id;
+    $('vForms').replaceChildren(...(files.length < 2 ? [] : files.map(v => {
+      const b = document.createElement('button'), i = document.createElement('i'), form = api.formOf(v);
+      b.className = 'fc f-' + form; b.dataset.file = v.id; b.setAttribute('aria-pressed', String(v.id === on));
+      i.textContent = api.small(v.size) + (v.edit ? ' · edited' : ''); b.append(api.FORM[form], i); return b;
+    })));
+  }
+  let shownFile = '';
   function refresh() {
     const list = clips(), i = list.findIndex(c=>c.id === current()?.id);
     if (i < 0) return close();
@@ -39,10 +49,11 @@ function createFocus(api) {
     $('vFav').title = c.fav ? 'Remove from Saved' : 'Add to Saved';
     $('vFav').setAttribute('aria-label',$('vFav').title);
     $('vFav').setAttribute('aria-pressed',String(!!c.fav));
-    $('vStudio').hidden = /^image\//.test(c.mime || '');
+    if (api.files) paintForms(c); else $('vStudio').hidden = /^image\//.test(c.mime || '');
     $('vPaste').textContent = 'Paste '+(privateMode ? 'clip' : c.name || 'clip');
     api.paintDestination($('vDestination'),c);
     const from = Math.max(0, Math.min(i-2, list.length-5));
+    api.need?.(list.slice(from,from+5));
     strip.hidden = list.length < 2;
     const items = list.slice(from,from+5).map((item,j)=>{
       const button = document.createElement('button');
@@ -79,10 +90,28 @@ function createFocus(api) {
     $('vStatus').textContent = '';
     $('vPaste').disabled = false;
     stage.appendChild(player);
+    shownFile = api.active ? api.active(current() || c).id : c.id;
   }
   function move(delta) {
     const list = clips(), index = list.findIndex(c=>c.id===current()?.id);
     if (index>=0) open(list[index+delta]);
+  }
+  if (api.files) {
+    $('vForms').onclick = async e => {
+      const id = e.target.closest('button')?.dataset.file, c = current(); if (!id || !c || id === shownFile) return;
+      await api.use(c, id); c.pick = id; open(c);
+    };
+    // the picture you see, at the size of the video, as a PNG. Its name says the time.
+    $('vFrame').onclick = async () => {
+      const m = stage.firstChild, w = m && (m.videoWidth || m.naturalWidth), h = m && (m.videoHeight || m.naturalHeight), at = m && m.currentTime;
+      if (!w) { $('vStatus').textContent = 'Wait for the picture to load, then save the frame.'; return; }
+      m.pause?.();
+      const pic = document.createElement('canvas'); pic.width = w; pic.height = h; pic.getContext('2d').drawImage(m, 0, 0, w, h);
+      const blob = await new Promise(r => pic.toBlob(r, 'image/png'));
+      if (!blob) { $('vStatus').textContent = 'The frame could not be saved.'; return; }
+      api.save(blob, api.name(current()).replace(/\.png$/, '') + (at >= 0 ? ' ' + at.toFixed(2).replace('.', '-') + 's' : '') + '.png');
+      $('vStatus').textContent = 'Frame saved · ' + w + '×' + h + (at >= 0 ? ' · ' + at.toFixed(2) + ' s' : '');
+    };
   }
   $('vX').onclick = close;
   $('vPrev').onclick = ()=>move(-1);
@@ -105,6 +134,9 @@ function createFocus(api) {
     if (e.key==='ArrowLeft' || e.key==='ArrowRight') {
       e.preventDefault();
       move(e.key==='ArrowLeft' ? -1 : 1);
+    } else if (e.key==='Home' || e.key==='End') {
+      e.preventDefault();
+      const list = clips(); open(list[e.key==='Home' ? 0 : list.length-1]);
     }
   });
   return {open,close,refresh};

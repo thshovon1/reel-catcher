@@ -1,49 +1,63 @@
 // Hidden extension page that hosts the processing worker (so conversions never run on a website's page).
 // It also measures stored clips (length, picture size) for the badges in the popup and the Alt+G picker.
-// Metadata-only probes need no codec worker. Reuse one for conversion bursts,
-// then free its decoder caches even if new probes keep the document alive.
-const activeJobs = new Set();
-let worker = null, idleTimer;
+// Metadata-only probes need no codec worker.
+// Jobs run in a small pool: at most `workers` at once (Eco 1 · Balanced 2 · Performance 3), the rest wait in line.
+// A paste or click may use one extra slot, so a long batch never holds it up. Very large files run alone.
+const pool = [], waiting = [];
+const HEAVY = 100e6;
+let limit = 1;
 const forward = data => chrome.runtime.sendMessage({ type: 'proc', data }).catch(() => {});
-function releaseWorker() {
-  clearTimeout(idleTimer);
-  worker.terminate();
-  worker = null;
+function release(slot) {
+  clearTimeout(slot.timer);
+  slot.worker.terminate();
+  if (pool.includes(slot)) pool.splice(pool.indexOf(slot), 1);
 }
-function startWorker() {
-  const current = new Worker('proc.js');
-  current.onmessage = ({ data }) => {
-    if (current !== worker) return;
-    if (data.type !== 'progress') {
-      activeJobs.delete(data.job);
-      if (!activeJobs.size) {
-        clearTimeout(idleTimer);
-        idleTimer = setTimeout(releaseWorker, 90000);
-      }
+function spawn() {
+  const worker = new Worker('worker.js'), slot = { worker, job: null, timer: 0 };
+  pool.push(slot);
+  worker.onmessage = ({ data }) => {
+    if (!pool.includes(slot)) return;
+    if (data.type !== 'progress' && slot.job && data.job === slot.job.job) {
+      slot.job = null;
+      slot.timer = setTimeout(() => release(slot), 90000);   // then free its decoder caches
     }
     forward(data);
+    next();
   };
-  current.onerror = current.onmessageerror = () => {
-    if (current !== worker) return;
-    releaseWorker();
-    for (const job of activeJobs) {
-      forward({ type: 'done', job, ok: false, reason: 'The converter stopped. Please retry.' });
-    }
-    activeJobs.clear();
+  worker.onerror = worker.onmessageerror = () => {
+    if (!pool.includes(slot)) return;
+    const { job } = slot;
+    release(slot);
+    if (job) forward({ type: 'done', job: job.job, ok: false, reason: 'The converter stopped. Please retry.' });
+    next();
   };
-  return current;
+  return slot;
+}
+function next() {
+  while (waiting.length) {
+    const busy = pool.filter(s => s.job), at = Math.max(0, waiting.findIndex(t => t.urgent)), task = waiting[at];
+    const room = limit + (task.urgent ? 1 : 0);
+    if (busy.length >= room || busy.length && !task.urgent && (task.heavy > HEAVY || busy.some(s => s.job.heavy > HEAVY))) return;
+    waiting.splice(at, 1);
+    const slot = pool.find(s => !s.job) || spawn();
+    clearTimeout(slot.timer);
+    slot.job = task;
+    slot.worker.postMessage(task);
+  }
 }
 chrome.runtime.onMessage.addListener((msg, _s, send) => {
   if (msg.target !== 'offscreen') return;
   if (msg.probe) { probe(msg.probe).then(send, e => send({ ok: false, reason: String(e && e.message || e) })); return true; }
   const task = msg.payload;
   if (task.op === 'cancel') {
-    worker?.postMessage(task);
+    const at = waiting.findIndex(t => t.job === task.job);
+    if (at >= 0) { waiting.splice(at, 1); forward({ type: 'done', job: task.job, ok: false, cancelled: true, reason: 'Cancelled' }); }
+    else pool.find(s => s.job && s.job.job === task.job)?.worker.postMessage(task);
   } else {
-    worker ??= startWorker();
-    worker.postMessage(task);
-    clearTimeout(idleTimer);
-    activeJobs.add(task.job);
+    if (task.workers) limit = Math.max(1, Math.min(4, task.workers));
+    waiting.push(task);
+    next();
+    if (waiting.includes(task)) forward({ type: 'progress', job: task.job, text: 'Waiting for a free slot', p: 0 });
   }
   send({ ok: true });
 });

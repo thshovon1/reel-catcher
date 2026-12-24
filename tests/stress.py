@@ -36,7 +36,7 @@ def sample(pw, app):
             result['fullLoads']=sum(s[1] for s in status)
             print('Tab status',result,flush=True)
             assert result['tabs']==50
-            if version in ('3.1.1', '4.0.0'):
+            if version in ('3.1.1', '4.0.0', '5.0.0'):
                 assert not result['fullLoads']
             sessions=[ctx.new_cdp_session(p) for p in pages]
             for session in sessions:
@@ -65,14 +65,20 @@ def sample(pw, app):
             })))""")
             start=time.perf_counter()
             page.reload()
-            expect(page.locator('#list .card')).to_have_count(1000,timeout=30000)
+            # 5.0.0 mounts only the cards near the screen. The count must be right in the heading and the DOM must stay small.
+            windowed = int(version.split('.')[0]) >= 5
+            if windowed:
+                expect(page.locator('#list .card').first).to_be_visible(timeout=30000)
+                page.wait_for_timeout(0)
+            else:
+                expect(page.locator('#list .card')).to_have_count(1000,timeout=30000)
             result['libraryReadyMs']=round((time.perf_counter()-start)*1000,1)
             session=ctx.new_cdp_session(page)
             def heap():
                 session.send('HeapProfiler.collectGarbage')
                 return round(session.send('Runtime.getHeapUsage')['usedSize']/1e6,2)
             def cycle():
-                return page.evaluate("""async () => {
+                return page.evaluate("""async windowed => {
                   const q=document.querySelector('#q'), times=[];
                   for(let i=0;i<10;i++){
                     const start=performance.now();
@@ -80,10 +86,11 @@ def sample(pw, app):
                     q.dispatchEvent(new Event('input'));
                     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
                     times.push(performance.now()-start);
-                    if(document.querySelectorAll('#list .card').length!==(i%2?1000:1)) throw Error('wrong search results');
+                    const n=document.querySelectorAll('#list .card').length, first=document.querySelector('#list .card')?.dataset.id;
+                    if(windowed ? (i%2 ? n<4||n>60||first!=='bench0' : n!==1||first!=='bench999') : n!==(i%2?1000:1)) throw Error('wrong search results '+n+' '+first);
                   }
                   return times;
-                }""")
+                }""", windowed)
             times=cycle()
             result['heapAfter10MB']=heap()
             times+=cycle()

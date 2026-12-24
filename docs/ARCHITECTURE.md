@@ -81,7 +81,7 @@ A download found for a player is only used when its setup bytes match what that 
    conversation changed in the meantime, nothing is attached.
 
 `proc.js` holds the bundled codecs and loads `fit-engine.js` at run time. `build-src/fit-hook.mjs` makes that connection
-during the build.
+during the build, and `build-src/engine-hook.mjs` hands parts of the bundle to the GIF and clip engines.
 
 ## Files
 
@@ -97,14 +97,19 @@ during the build.
 | `key.js` | Runs first in every frame; takes the helper's private port |
 | `bridge.html/js` | Hidden extension frame that moves clip files page ↔ library with a one-time pass |
 | `library.js`, `transfers.js`, `sharing.js` | Parts of the service worker: clip states and expiry, moving bytes in 8 MB pieces, sending to chats |
+| `formats.js` | Format rules shared by every part: which file is a GIF or an MP4, GIF presets, edits |
+| `variants.js` | One clip, several files: makes, joins, reuses and removes its MP4 and GIF versions |
+| `library-ops.js`, `manager.html/js` | Library manager: collections, duplicates, Recently Deleted, storage, history, backup |
+| `worker.js` | Converter worker: loads `proc.js` and the engines below |
+| `clip-engine.js`, `gif-engine.js` | One path for every GIF and MP4 made from a stored clip, and the GIF encoder |
 | `fitting.js`, `fit-engine.js` | Smart Paste: limits and shared conversions, and the size-fitting engine |
-| `offscreen.html/js` | Hosts the `proc.js` worker; measures clips (length, size, preview strip) |
-| `proc.js` (bundle) | Conversion worker: MP4, GIF, Telegram / size-limit fitting, cutting, clip-studio effects, thumbnails |
+| `offscreen.html/js` | Hosts the converter workers; measures clips (length, size, preview strip) |
+| `proc.js` (bundle) | Media library for the converter worker, and the 4.0 operations: Telegram / size-limit fitting, cutting, thumbnails |
 | `lib.js` (bundle) | Page-side muxing, loaded only while copying |
 | `popup.html/js`, `focus.js` | Popup **and** side panel (`?panel=1`), and the Focus preview |
 | `downloads.html/js`, `clip-tools.js`, `filenames.js` | Downloads page: ZIP and folder export, duplicates, WAV, filename templates |
 | `options.html/js` | Settings page (one table of allowed values, also used for settings import) |
-| `editor.html/js`, `montage.js` | Reel Studio and Montage |
+| `editor.html/js`, `montage.js` | Clip Studio and Montage |
 | `theme.js`, `theme.css` | Themes shared by every extension page |
 | `pack.html/js`, `zipstore.js` | Clip packs (export / import) |
 | `diag.html/js` | Diagnostics |
@@ -113,6 +118,6 @@ during the build.
 
 ## Storage
 
-- **IndexedDB `vcp`** — `meta` (one record per clip), `data` (the file, a Blob), `work` (files being converted, fitted copies).
+- **IndexedDB `vcp`** — `meta` (one record per file; a version of a clip names its `parent`), `data` (the file, a Blob), `work` (files being converted, fitted copies).
 - **`chrome.storage.local`** — settings, selected clip, "already copied" fingerprints, To send basket, debug report, diagnostics.
 - **`chrome.storage.session`** — running jobs, the last chat pasted into, open notifications.

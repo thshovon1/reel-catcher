@@ -5,7 +5,7 @@
 <br><br>
 
 [![Download](https://img.shields.io/badge/Download-latest_release-7752ed?style=for-the-badge&logo=github&logoColor=white)](https://github.com/thshovon1/reel-catcher/releases/latest)
-[![Version 4.0.0](https://img.shields.io/badge/version-4.0.0-ff6fae?style=for-the-badge)](CHANGELOG.md)
+[![Version 5.0.0](https://img.shields.io/badge/version-5.0.0-ff6fae?style=for-the-badge)](CHANGELOG.md)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-38c6d9?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/manifest.json)
 [![MIT License](https://img.shields.io/badge/license-MIT-ffb56b?style=for-the-badge)](LICENSE)
 
@@ -67,17 +67,21 @@ Export clips as a ZIP or straight to a folder, with filename templates and colle
 </tr>
 </table>
 
-### 🎬 Reel Studio
+### 🔁 MP4 or GIF, your choice each time
+
+Every video shows both buttons, and each one saves exactly the format it names. A clip keeps all its versions together, so you can switch between MP4 and GIF without reloading the page, changing a setting or downloading again.
+
+### 🎬 Clip Studio
 
 <img src="assets/screens/studio.webp" alt="Reel Studio with a square crop, 1.5× speed and a caption on the video" width="100%">
 
-Trim on a timeline, crop to 1:1, 4:5, 9:16 or 16:9, change the speed, loop with Boomerang and add a caption. Export a GIF with a live size estimate, or an MP4. **Montage** joins several ranges with music, titles, colour and a watermark.
+Trim by frame, crop to 1:1, 4:5, 9:16 or 16:9, turn, mirror, change the speed, reverse, loop with Boomerang and add up to eight texts. Export a GIF or an MP4, both with a measured size. **Montage** joins several ranges with music, titles, colour and a watermark.
 
-### 🎨 Seven themes
+### 🎨 Eight themes
 
 <img src="assets/screens/themes.webp" alt="The popup in OLED Black, Graphite, Aurora, Midnight, Original, Obsidian and Porcelain" width="100%">
 
-OLED Black, Graphite, Aurora, Midnight, Original, Obsidian and Porcelain. **Match system** switches between the last two with your device.
+Velocity, OLED Black, Graphite, Aurora, Midnight, Original, Obsidian and Porcelain. **Match system** switches between Velocity and Porcelain with your device. The picture shows the seven that 4.0.0 already had.
 
 <p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
 
@@ -85,7 +89,7 @@ OLED Black, Graphite, Aurora, Midnight, Original, Obsidian and Porcelain. **Matc
 
 Reel Catcher isn't in a web store yet, so you load it yourself. It takes about a minute.
 
-1. Download **`reel-catcher-4.0.0.zip`** from the [latest release](https://github.com/thshovon1/reel-catcher/releases/latest) and unzip it into a folder you'll keep.
+1. Download **`reel-catcher-5.0.0.zip`** from the [latest release](https://github.com/thshovon1/reel-catcher/releases/latest) and unzip it into a folder you'll keep.
 2. Open your browser's extensions page: `chrome://extensions`, `edge://extensions`, `brave://extensions`, `opera://extensions` or `vivaldi://extensions`.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and choose the folder that contains `manifest.json`.
@@ -107,7 +111,7 @@ A different folder counts as a separate installation with an empty library.
 Each release has a `.sha256` file next to the zip. In PowerShell:
 
 ```powershell
-Get-FileHash .\reel-catcher-4.0.0.zip -Algorithm SHA256
+Get-FileHash .\reel-catcher-5.0.0.zip -Algorithm SHA256
 ```
 </details>
 
@@ -152,7 +156,7 @@ flowchart LR
     B -->|"recording, as a last resort"| C
     C --> D["Alt+V or the Alt+G picker"]
     C --> E["Side panel and dock"]
-    C --> F["Reel Studio"]
+    C --> F["Clip Studio"]
     D --> G{"Over the site's limit?"}
     G -->|"no"| H(["A real file in the chat"])
     G -->|"yes, make a smaller copy"| H
@@ -224,7 +228,7 @@ Open **Library tools → Debug report** in the popup. It copies your last attemp
 
 ## 🙏 Credits
 
-[Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0) reads and encodes the video. [gifenc](https://github.com/mattdesl/gifenc) (MIT) writes the GIFs. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0) reads and encodes the video. [gifenc](https://github.com/mattdesl/gifenc) (MIT) wrote the GIFs up to 4.0.0 and is still in the bundle. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Reel Catcher is released under the [MIT License](LICENSE).
 

@@ -10,6 +10,9 @@ on your computer.
 | Copied clips (the video / GIF file, its name, thumbnail, preview strip and the post's link) | The extension's own storage (IndexedDB) | Until **Auto-delete** removes it (5 min – 72 h, your choice), you delete it, or it's a ★ favourite |
 | Clips copied in a **private window** | Same, marked private | Deleted when the last private window closes (and at the next start after a crash) |
 | Smaller copies made for a site's size limit | Same storage, next to the clip | Deleted with the clip. When there are many, the least used go first |
+| Deleted clips, under **Recently Deleted** | Same storage | 1 hour, or as long as you choose (none to 7 days) |
+| Collections, tags and your Studio presets | With each clip, and in local settings | Until you remove them |
+| The last 200 conversions, for the **History** page | Local settings | Until you clear it or turn it off. Never from private windows |
 | Settings | The extension's local settings | Until you change or reset them |
 | Up to 12 chat sites you pasted into, **only if you turn on** "Prepare smaller copies in advance" | Local settings | Until you turn it off. Never from private windows |
 | "Already sent here" notes | With each clip: a **code** made from the chat's address — not the address | With the clip |
