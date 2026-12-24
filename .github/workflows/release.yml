@@ -1,14 +1,15 @@
 name: Release
 
-# Publish a release on GitHub (Releases → Draft a new release → tag v2.12.0 → Publish):
-# this checks the version, builds the extension zip and attaches it to that release.
+# Publish a release on GitHub (Releases → Draft a new release → tag v4.0.0 → Publish):
+# this checks the version, runs the Node tests, builds the extension zip and attaches it with its SHA-256.
+# Pre-release tags such as v4.1.0-beta work too.
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag to (re)attach the zip to, e.g. v2.12.0
+        description: Existing release tag to (re)attach the zip to, e.g. v4.0.0
         required: true
 
 permissions:
@@ -31,11 +32,13 @@ jobs:
       - name: Tag matches the extension version
         run: node scripts/check-version.mjs
       - name: Unit tests
-        run: node --expose-gc --test build-src/tests/run.test.js
+        run: |
+          npm test
+          npm run --if-present test:checks
       - name: Build the zip
         run: node scripts/package.mjs
-      - name: Attach the zip to the release
-        run: gh release upload "$TAG" dist/*.zip --clobber
+      - name: Attach the zip and its checksum to the release
+        run: gh release upload "$TAG" dist/*.zip dist/*.sha256 --clobber
       - name: Fill in empty release notes from the changelog
         run: |
           body="$(gh release view "$TAG" --json body --jq .body)"

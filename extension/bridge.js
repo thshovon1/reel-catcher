@@ -4,7 +4,7 @@
 // Safety: this page can be framed by any website, so it does nothing until it is handed a one-time pass that the
 // background worker issued to the Reel Catcher script of this very tab. A website has no way to get such a pass.
 (() => {
-  const MAX = 200 * 1048576, PUT_KEY = /^in:[\w-]{4,80}$/, FIT_KEY = /^fit:[\w.]{1,12}:[\w-]{2,60}$/;
+  const MAX = 200 * 1048576, PUT_KEY = /^in:[\w-]{4,80}$/;
   let port = null, tries = 0;
   addEventListener('message', async ev => {
     const d = ev.data;
@@ -20,7 +20,7 @@
       try {
         if (m.op === 'get') {
           const key = String(m.key || '');
-          const blob = m.store === 'data' ? await ClipDB.getData(key) : m.store === 'work' && FIT_KEY.test(key) ? await ClipDB.workGet(key) : null;
+          const blob = m.store === 'data' ? await ClipDB.getData(key) : m.store === 'work' && ClipDB.fitKey.test(key) ? await ClipDB.workGet(key) : null;
           if (!blob) throw new Error('not found');
           p.postMessage({ id: m.id, ok: true, blob });
         } else if (m.op === 'put') {

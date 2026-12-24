@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="150" viewBox="0 0 900 150" role="img" aria-label="Made with love by thshovon1">
   <defs>
-    <linearGradient id="w" x1="0" x2="1"><stop offset="0" stop-color="#e1306c"/><stop offset=".5" stop-color="#fd8a1e"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
+    <linearGradient id="w" x1="0" x2="1"><stop offset="0" stop-color="#7752ed"/><stop offset=".5" stop-color="#ff6fae"/><stop offset="1" stop-color="#38c6d9"/></linearGradient>
     <path id="st" d="M0-8 C1.2-1.6 1.6-1.2 8 0 C1.6 1.2 1.2 1.6 0 8 C-1.2 1.6 -1.6 1.2 -8 0 C-1.6-1.2 -1.2-1.6 0-8Z"/>
     <style>
       .t{font:800 30px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#fff;text-anchor:middle}

@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="24" viewBox="0 0 900 24" role="img" aria-label="">
   <defs>
     <linearGradient id="d" x1="0" y1="0" x2="900" y2="0" gradientUnits="userSpaceOnUse" spreadMethod="reflect">
-      <stop offset="0" stop-color="#e1306c"/><stop offset=".33" stop-color="#fd8a1e"/>
-      <stop offset=".66" stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/>
+      <stop offset="0" stop-color="#7752ed"/><stop offset=".33" stop-color="#ff6fae"/>
+      <stop offset=".66" stop-color="#ffb56b"/><stop offset="1" stop-color="#38c6d9"/>
       <animateTransform attributeName="gradientTransform" type="translate" values="0 0;900 0" dur="5s" repeatCount="indefinite"/>
     </linearGradient>
     <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>

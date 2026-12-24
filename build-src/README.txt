@@ -1,5 +1,6 @@
 lib.js and proc.js are generated from these sources (Mediabunny 1.62.0 + gifenc 1.0.3, vendored in gifenc/ with frame offsets added).
   lib-content.js -> lib.js   (page side: muxing only, loaded when copying)
+  fit-hook.mjs      after bundling, connects proc.js to extension/fit-engine.js (Smart Paste's size fitting)
   proc-worker.js -> proc.js  (worker used by the offscreen page and the editor: MP4 conversion, GIF making + size estimates,
                               Telegram fitting, fitting to a site's size limit, cutting a part as video, thumbnails,
                               clip studio effects)

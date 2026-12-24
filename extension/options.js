@@ -22,6 +22,14 @@
   const numOf = list => v => list.includes(+v) ? +v : undefined;
   const bool = v => typeof v === 'boolean' ? v : undefined;
   const SCHEMA = {
+    dockEnabled: { el: 'dockEnabled', fix: bool },
+    smartQuality: { el: 'smartQuality', fix: oneOf(['balanced', 'detail', 'compact']) },
+    smartRepair: { el: 'smartRepair', fix: bool },
+    smartPaste: { el: 'smartPaste', fix: bool },
+    smartPrep: { el: 'smartPrep', fix: bool },
+    smartMB: { el: 'smartMB', fix: v => /^\d{1,2}(?:\.\d{1,2})?$/.test(String(v)) && +v >= 1 && +v <= 24.99 ? +v : undefined },
+    theme: { el: 'theme', fix: oneOf([...$('theme').options].map(o => o.value)) },
+    accent: { el: 'accent', fix: v => typeof v === 'string' && (!v || /^#[\da-f]{6}$/i.test(v)) ? v : undefined },
     ttlMin: { el: 'ttl', fix: numOf([5, 15, 30, 60, 120, 360, 720, 1440, 2880, 4320]), bg: true },
     slots: { el: 'slots', fix: numOf([5, 10, 15, 20]), bg: true },
     actionOpens: { el: 'actionOpens', fix: oneOf(['popup', 'panel']), bg: true },
@@ -57,8 +65,13 @@
     for (const [k, d] of Object.entries(SCHEMA)) {
       if (!d.el) continue;
       const el = $(d.el), v = shown(k);
-      if (el.type === 'checkbox') el.checked = !!v; else el.value = v === undefined || v === null ? '' : String(v);
+      if (el.type === 'checkbox') el.checked = !!v;
+      else if (k === 'accent') el.value = v || getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#8b7cff';
+      else el.value = v ?? '';
     }
+    $('smartMB').disabled = !S.smartPaste;
+    $('smartPrep').disabled = !!S.noMeta;
+    $('clearAccent').disabled = !S.accent;
     $('gifFmt').disabled = !!S.tgMode;
     $('gifQ').disabled = !!S.tgMode || S.gifFmt === 'mp4';
     $('recMax').disabled = shown('onFail') !== 'short';
@@ -67,13 +80,15 @@
   async function saveAll(vals, quiet) {
     const out = {}, bg = {};
     for (const [k, v] of Object.entries(vals)) {
-      const d = SCHEMA[k]; if (!d) continue;
+      if (!Object.hasOwn(SCHEMA, k)) continue;
+      const d = SCHEMA[k];
       const f = d.fix(v); if (f === undefined) continue;
       out[k] = f; if (d.also) Object.assign(out, d.also(f));
       if (d.bg) bg[k] = f;
     }
     if (!Object.keys(out).length) return 0;
-    await chrome.storage.local.set(out);
+    const clearDomains = out.smartPrep === false || out.noMeta === true;
+    await chrome.storage.local.set(clearDomains ? { ...out, pasteHosts: {} } : out);
     Object.assign(S, out);
     if (Object.keys(bg).length) await send(Object.assign({ type: 'settingsChanged' }, bg));
     paint();
@@ -86,6 +101,11 @@
     const el = $(d.el);
     el.addEventListener('change', async () => {
       let v = el.type === 'checkbox' ? el.checked : el.value;
+      if (k === 'smartMB' && d.fix(v) === undefined) {
+        snack('Choose 1–24.99 MB with up to two decimal places.');
+        paint();
+        return;
+      }
       if (k === 'updateUrl') {
         v = v.trim();
         if (v && !/^https:\/\/\S+$/i.test(v)) { snack('The address must start with https://'); paint(); return; }
@@ -101,23 +121,56 @@
     });
   }
 
-  // ---- find a setting ----
-  $('q').addEventListener('input', () => {
-    const words = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    let any = false;
-    document.querySelectorAll('section[data-sec]').forEach(sec => {
-      const title = sec.querySelector('h2').textContent.toLowerCase();
-      let n = 0;
-      sec.querySelectorAll('.set').forEach(row => {
-        const hay = title + ' ' + row.textContent.toLowerCase() + ' ' + [...row.querySelectorAll('option')].map(o => o.textContent.toLowerCase()).join(' ');
-        const hit = words.every(w => hay.includes(w));
-        row.hidden = !hit; if (hit) n++;
+  async function showEncoderSupport() {
+    let supported = false;
+    try {
+      const result = await VideoEncoder.isConfigSupported({
+        codec: 'avc1.42001f', width: 1280, height: 720, bitrate: 2000000,
+        framerate: 30, hardwareAcceleration: 'prefer-hardware'
       });
-      sec.hidden = !n; if (n) any = true;
+      supported = result.supported;
+    } catch {} // WebCodecs is optional.
+    $('hardware').textContent = supported ? 'Hardware preference supported' : 'Hardware unconfirmed';
+  }
+  showEncoderSupport();
+
+  $('clearAccent').onclick = () => saveAll({ accent: '' });
+  $('version').textContent = 'Version ' + chrome.runtime.getManifest().version;
+  const links = [...document.querySelectorAll('nav a')];
+  const sections = [...document.querySelectorAll('[data-sec]')];
+  const search = $('q');
+  function filter() {
+    const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const active = links.find(a => a.hash === location.hash) || links[0];
+    links.forEach(a => {
+      if (!terms.length && a === active) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
     });
-    $('none').hidden = any;
+    $('heading').textContent = terms.length ? 'Search results' : active.textContent;
+    for (const section of sections) {
+      const category = links.find(a => a.hash === '#' + section.dataset.sec);
+      const prefix = (category.textContent + ' ' + section.querySelector('h2').textContent).toLowerCase();
+      for (const row of section.querySelectorAll('.set')) {
+        const hay = prefix + ' ' + row.textContent.toLowerCase();
+        row.hidden = !terms.every(t => hay.includes(t));
+      }
+      section.hidden = terms.length ? !section.querySelector('.set:not([hidden])') : category !== active;
+    }
+    $('none').hidden = sections.some(s => !s.hidden);
+    window.scrollTo(0, 0);
+  }
+  search.addEventListener('input', filter);
+  addEventListener('hashchange', () => { search.value = ''; filter(); });
+  for (const link of links) link.onclick = () => {
+    if (link.hash === location.hash) { search.value = ''; filter(); }
+  };
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && ['k','f'].includes(e.key.toLowerCase())) {
+      e.preventDefault(); search.focus(); search.select();
+    }
   });
-  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); $('q').select(); } });
+  search.value = new URLSearchParams(location.search).get('q') || '';
+  filter();
 
   // ---- keyboard shortcuts ----
   async function keys() {
@@ -161,6 +214,8 @@
       if (f.size > 200000) throw new Error('that file is too big to be a settings file');
       const j = JSON.parse(await f.text());
       if (!j || j.app !== 'reel-catcher' || !j.values || typeof j.values !== 'object') throw new Error('this is not a Reel Catcher settings file');
+      if ((j.values.workerCap === true || j.values.updateUrl || j.values.smartPrep === true || j.values.dockEnabled === true) &&
+          !confirm('This file can enable page worker capture, destination history, the floating dock or automatic network checks. Apply these settings only if you trust its source. Continue?')) return;
       const n = await saveAll(j.values, true);
       snack(n ? '✓ Settings loaded (' + n + ')' : 'Nothing in that file could be used');
     } catch (e) { snack('Could not load: ' + (e instanceof SyntaxError ? 'the file is damaged' : e.message)); }
@@ -182,8 +237,8 @@
   });
   (async () => {
     S = await chrome.storage.local.get(DEF);
-    paint(); keys();
-    const q = new URLSearchParams(location.search).get('q');
-    if (q) { $('q').value = q; $('q').dispatchEvent(new Event('input')); }
+    paint();
+    await keys();
+    if (search.value) filter();
   })();
 })();

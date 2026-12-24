@@ -1,0 +1,31 @@
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px;align-items:start}
+section{padding:20px;background:var(--glass);border:1px solid var(--line);border-radius:18px}
+.filters,.row{display:flex;align-items:center;gap:12px}
+.filters{margin-bottom:14px}
+.row{padding:14px 6px;cursor:pointer;border-radius:9px;transition:background .16s}.row:hover{background:var(--raised)}.row:has(:checked){background:var(--soft)}
+.row+ .row,#clips{border-top:1px solid var(--line)}
+.row span:last-child{margin-left:auto;white-space:nowrap;color:var(--muted)}
+.row div{overflow:hidden}
+strong,small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+p,small,#total{color:var(--muted)}
+.summary{position:sticky;top:18px}
+.summary p{font-size:13px}
+input,select,button{font:inherit;color:inherit;border-radius:9px;border:1px solid var(--line);padding:9px;background:var(--bg);min-width:0}
+input[type=checkbox]{width:16px;height:16px;flex:none;margin:0}
+button,input:not([type=checkbox]),progress{width:100%}
+button,progress,#pattern{margin-top:10px}
+button{font-weight:600;cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+output{display:block;overflow-wrap:anywhere;color:var(--accent);font-size:13px}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+#status:empty{display:none}
+@media(max-width:740px){.layout{grid-template-columns:1fr}.filters{flex-wrap:wrap}.summary{position:static}}
+#profile{display:block;width:100%;margin:8px 0 16px}#collection{margin-top:8px}.filters select{max-width:48%}
+.scan-bar{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12.5px}
+.scan-bar button{width:auto;margin:0;white-space:nowrap;color:var(--fg)}
+.match{color:var(--accent);font-weight:600}
+#scanInfo{overflow-wrap:anywhere}
+@media(max-width:540px){.scan-bar{align-items:start;flex-direction:column;gap:6px}}
+#comparisons:empty{display:none}
+#comparisons{padding:0;list-style:none;max-height:125px;overflow:auto;font-size:12px;color:var(--muted)}
+#comparisons li{padding:4px 0}

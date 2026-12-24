@@ -9,11 +9,13 @@ on your computer.
 |---|---|---|
 | Copied clips (the video / GIF file, its name, thumbnail, preview strip and the post's link) | The extension's own storage (IndexedDB) | Until **Auto-delete** removes it (5 min – 72 h, your choice), you delete it, or it's a ★ favourite |
 | Clips copied in a **private window** | Same, marked private | Deleted when the last private window closes (and at the next start after a crash) |
+| Smaller copies made for a site's size limit | Same storage, next to the clip | Deleted with the clip. When there are many, the least used go first |
 | Settings | The extension's local settings | Until you change or reset them |
+| Up to 12 chat sites you pasted into, **only if you turn on** "Prepare smaller copies in advance" | Local settings | Until you turn it off. Never from private windows |
 | "Already sent here" notes | With each clip: a **code** made from the chat's address — not the address | With the clip |
 | Debug report (last 20 copy / paste attempts) and Diagnostics totals | Local settings | Until you wipe or reset them. Private-window attempts keep no page address and don't count |
 
-**Wipe now** (popup) or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Delete</kbd> deletes every clip, favourites included, at once.
+**Library tools → Wipe now** (popup) or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Delete</kbd> deletes every clip, favourites included, at once.
 **Settings → Privacy** can blur thumbnails, keep no names / thumbnails / links at all, and delete clips when the browser closes.
 
 ## What goes over the network

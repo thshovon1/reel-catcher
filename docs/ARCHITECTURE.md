@@ -1,7 +1,8 @@
 # Architecture
 
 Reel Catcher is a Manifest V3 extension written in plain JavaScript. Two files are bundles built from `build-src/`
-(`lib.js`, `proc.js`); everything else in `extension/` is loaded as it is.
+(`lib.js`, `proc.js`); everything else in `extension/` is loaded as it is. Pages without media load only `key.js` and the
+small `boot.js` starter.
 
 ## The big picture
 
@@ -19,7 +20,7 @@ flowchart LR
       BG["background.js<br/>library · jobs · sending"]
       OFF["offscreen.js → proc.js<br/>convert · GIF · studio · measure"]
       DB[("IndexedDB<br/>clips + files")]
-      UI["popup / side panel · settings<br/>GIF maker · packs · diagnostics"]
+      UI["popup / side panel · Focus · settings<br/>Reel Studio · Downloads · packs · diagnostics"]
     end
     HOOK -- "private channel" --> KEY
     KEY --> CONTENT
@@ -30,8 +31,8 @@ flowchart LR
     OFF <--> DB
     UI <--> BG
     UI <--> DB
-    classDef page fill:#fde7f0,stroke:#e1306c,color:#16161a
-    classDef ext fill:#fff1e3,stroke:#fd8a1e,color:#16161a
+    classDef page fill:#efe9ff,stroke:#7752ed,color:#16161a
+    classDef ext fill:#ffe6f1,stroke:#ff6fae,color:#16161a
     class KEY,HOOK,BOOT,CONTENT page
     class BG,OFF,DB,UI ext
 ```
@@ -53,7 +54,7 @@ flowchart TD
     E -- still missing --> F["4 · Record it as it plays<br/>Settings → If instant copy fails"]
     F --> M
     M["Merge sound + picture → MP4<br/>or make a GIF (offscreen worker)"] --> S[("Saved · selected for pasting")]
-    classDef step fill:#fff1e3,stroke:#fd8a1e,color:#16161a
+    classDef step fill:#ffe6f1,stroke:#ff6fae,color:#16161a
     classDef done fill:#e6f6ec,stroke:#15803d,color:#16161a
     class C,D,E,F,M step
     class S,Z1 done
@@ -67,6 +68,21 @@ stream changes); otherwise the player's own stream. With several players under t
 durations, else the default duration from `tfhd` / `trex`); `hook.js` turns that into "what is still missing".
 A download found for a player is only used when its setup bytes match what that player was fed.
 
+## Smart Paste
+
+1. The page asks for the selected clip together with the site it is on. `fitting.js` works out the limit: the smaller of
+   the Smart Paste cap (Facebook and Messenger) and your own site rules. Limits are decimal megabytes.
+2. A clip under the limit goes out unchanged, unless the compatibility check finds that it needs repair.
+3. Otherwise `fit-engine.js` makes a smaller copy in the offscreen worker. A retry that is still too big lowers the
+   bitrate and the resolution. The original keeps its own timer and is never replaced.
+4. Tabs that want the same copy share one conversion. Cancelling in one tab leaves the others running.
+5. Before attaching, `content.js` checks the size, the file type and the destination again. A file input is used only when
+   it is the single match inside the composer's own form. Everywhere else the editor gets a paste event. If the
+   conversation changed in the meantime, nothing is attached.
+
+`proc.js` holds the bundled codecs and loads `fit-engine.js` at run time. `build-src/fit-hook.mjs` makes that connection
+during the build.
+
 ## Files
 
 | File | Role |
@@ -75,15 +91,21 @@ A download found for a player is only used when its setup bytes match what that 
 | `background.js` | Service worker: the clip library (slots, auto-delete, favourites, undo, private clips), downloads, conversions (via the offscreen page), RedGifs, sending to the last chat, the To send basket, notifications, the toolbar badge |
 | `boot.js` | Starter in every frame; loads `content.js` the first time a frame is actually used |
 | `content.js` (+ `m3u8.js`, `mpd.js`) | The page side: Copy button, copy pipeline, paste (one or several clips), Alt+G picker, toasts |
+| `capture.js` | Page scan: finds up to 50 visible players, lets you pick sources, downloads one file or a ZIP |
+| `dock.js` | Optional floating dock with recent clips |
 | `hook.js`, `hookw.js`, `merge.js` | Page-world capture helper (also inside page workers) and the MP4 fragment merger; registered by the background so it can be switched off per site |
 | `key.js` | Runs first in every frame; takes the helper's private port |
 | `bridge.html/js` | Hidden extension frame that moves clip files page ↔ library with a one-time pass |
+| `library.js`, `transfers.js`, `sharing.js` | Parts of the service worker: clip states and expiry, moving bytes in 8 MB pieces, sending to chats |
+| `fitting.js`, `fit-engine.js` | Smart Paste: limits and shared conversions, and the size-fitting engine |
 | `offscreen.html/js` | Hosts the `proc.js` worker; measures clips (length, size, preview strip) |
 | `proc.js` (bundle) | Conversion worker: MP4, GIF, Telegram / size-limit fitting, cutting, clip-studio effects, thumbnails |
 | `lib.js` (bundle) | Page-side muxing, loaded only while copying |
-| `popup.html/js` | Popup **and** side panel (`?panel=1`) |
+| `popup.html/js`, `focus.js` | Popup **and** side panel (`?panel=1`), and the Focus preview |
+| `downloads.html/js`, `clip-tools.js`, `filenames.js` | Downloads page: ZIP and folder export, duplicates, WAV, filename templates |
 | `options.html/js` | Settings page (one table of allowed values, also used for settings import) |
-| `editor.html/js` | GIF maker + clip studio |
+| `editor.html/js`, `montage.js` | Reel Studio and Montage |
+| `theme.js`, `theme.css` | Themes shared by every extension page |
 | `pack.html/js`, `zipstore.js` | Clip packs (export / import) |
 | `diag.html/js` | Diagnostics |
 | `news.html/js` | What's new (renders `CHANGELOG.txt`) |

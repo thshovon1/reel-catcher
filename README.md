@@ -1,343 +1,236 @@
 <div align="center">
 
-<img src="assets/banner.png" alt="Reel Catcher — copy any video or GIF, paste it straight into any chat" width="100%">
-
-<img src="assets/fx/tagline.svg" width="90%" alt="Copy any reel, video or GIF · Paste it straight into any chat · No downloads. No links. Done.">
-
-[![Version](https://img.shields.io/badge/version-2.12.4-e1306c?style=for-the-badge)](CHANGELOG.md)
-[![Manifest V3](https://img.shields.io/badge/Manifest-V3-fd8a1e?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/manifest.json)
-[![Browsers](https://img.shields.io/badge/Chrome%20%C2%B7%20Edge%20%C2%B7%20Brave%20%C2%B7%20Opera-ready-22d3ee?style=for-the-badge)](#-install)
-[![License: MIT](https://img.shields.io/badge/license-MIT-7c3aed?style=for-the-badge)](LICENSE)
-
-[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-155%20end--to--end%20%2B%2030%20unit-15803d?style=flat-square)](docs/TESTING.md)
-[![Privacy](https://img.shields.io/badge/privacy-100%25%20local%20%C2%B7%20no%20tracking-0ea5e9?style=flat-square)](PRIVACY.md)
-[![No build step](https://img.shields.io/badge/extension-plain%20JavaScript-f7df1e?style=flat-square&logo=javascript&logoColor=black)](docs/ARCHITECTURE.md)
-[![Stars](https://img.shields.io/github/stars/thshovon1/reel-catcher?style=flat-square&logo=github&color=fbbf24)](https://github.com/thshovon1/reel-catcher/stargazers)
-[![Last commit](https://img.shields.io/github/last-commit/thshovon1/reel-catcher?style=flat-square&color=a855f7)](https://github.com/thshovon1/reel-catcher/commits)
-[![Made by thshovon1](https://img.shields.io/badge/made%20with%20%F0%9F%92%9C%20by-thshovon1-e1306c?style=flat-square&logo=github)](https://github.com/thshovon1)
-
-### Copy a reel, a video or a GIF from (almost) any site — and paste it into Telegram, Discord, WhatsApp Web or any chat as a real file. No downloads folder, no re-uploading, no links that break.
-
-[**Install**](#-install) · [**Features**](#-features) · [**Shortcuts**](#%EF%B8%8F-keyboard-shortcuts) · [**Privacy**](#-privacy) · [**Develop**](#%EF%B8%8F-development) · [**Changelog**](CHANGELOG.md)
-
-<br>
-
-<img src="assets/screens/hero.png" alt="Copying a video on a feed with the Copy button, and the Reel Catcher popup with the copied clips" width="100%">
+<img src="assets/banner.webp" alt="Reel Catcher. Copy the reel, paste it in the chat. The popup shows copied clips with a Paste button." width="100%">
 
 <br><br>
 
-<img src="assets/fx/flow.svg" width="100%" alt="Point at a video → Copy (Alt+C) → Paste (Alt+V): a real file in the chat">
+[![Download](https://img.shields.io/badge/Download-latest_release-7752ed?style=for-the-badge&logo=github&logoColor=white)](https://github.com/thshovon1/reel-catcher/releases/latest)
+[![Version 4.0.0](https://img.shields.io/badge/version-4.0.0-ff6fae?style=for-the-badge)](CHANGELOG.md)
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-38c6d9?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/manifest.json)
+[![MIT License](https://img.shields.io/badge/license-MIT-ffb56b?style=for-the-badge)](LICENSE)
 
-<sub>✦ ⭐ <b>If Reel Catcher saves you a few clicks, a star makes the author's day!</b> ⭐ ✦</sub>
+[![CI](https://github.com/thshovon1/reel-catcher/actions/workflows/ci.yml/badge.svg)](https://github.com/thshovon1/reel-catcher/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/thshovon1/reel-catcher/total?style=flat-square&color=7752ed)](https://github.com/thshovon1/reel-catcher/releases)
+[![Stars](https://img.shields.io/github/stars/thshovon1/reel-catcher?style=flat-square&color=ffb56b)](https://github.com/thshovon1/reel-catcher/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/thshovon1/reel-catcher?style=flat-square&color=38c6d9)](https://github.com/thshovon1/reel-catcher/commits)
+
+**Works in Chrome, Edge, Brave, Opera and Vivaldi. No account and no server.**
+
+[Install](#-install) · [Features](#-features) · [Shortcuts](#%EF%B8%8F-shortcuts) · [Privacy](#-privacy) · [How it works](#-how-it-works) · [Development](#%EF%B8%8F-development) · [FAQ](#-faq)
+
+<br>
+
+<img src="assets/demo.webp" alt="Live demo: the Copy video button on a reel is clicked, then the clip picker opens in a chat and the video is pasted as a file." width="92%">
+
+<sub>Recorded with the real extension on two made-up websites.</sub>
 
 </div>
 
 <br>
 
-## 💡 Why
+Sending someone a reel usually means downloading it, finding the file, uploading it to the chat and deleting it again. Reel Catcher turns that into **copy, then paste**. Your friend gets the video itself, so there is no link to open.
 
-Sharing a clip usually means: download it (if the site lets you), find the file, open the chat, upload it, delete the file.
-**Reel Catcher makes it two steps — Copy, then Paste** — and keeps a tidy, self-cleaning library of what you copied.
-
-- ⚡ **Instant:** takes the clip from what the player already loaded — no second download most of the time.
-- 🎯 **Right clip, every time:** tells reels of the same length apart, follows players that feeds reuse while you scroll, ignores hidden preloaded players.
-- 💬 **Real files in chats:** pastes the actual MP4 / GIF — sized for the site (Telegram GIFs ≤ 10 MB, Discord ≤ 10 MB, your own limits).
-- 🧹 **Cleans up after itself:** clips auto-delete after the time you choose. Favourites stay. Private-window clips vanish with the window.
-- 🔒 **Yours only:** no server, no account, no analytics. Everything stays in your browser.
-
-<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
+<img src="assets/fx/flow.svg" width="100%" alt="Point at a video, copy it with Alt+C, paste it with Alt+V">
 
 ## ✨ Features
 
-### ⚡ Copy from the page you're on
+### Your clips, three ways
 
-<img src="assets/screens/copy.png" alt="The Copy button on a video in a feed" width="100%">
+<img src="assets/screens/library.webp" alt="The Library list, the Gallery grid and the Focus preview side by side" width="100%">
 
-- **Copy button** on every video when you point at it — or only while holding <kbd>Alt</kbd>, or never (use the shortcut).
-  A coloured dot says how it will go: 🟢 instant · 🔵 direct download · 🟡 part loaded · 🔴 will be recorded.
-- <kbd>Alt</kbd>+<kbd>C</kbd> copies the video you point at — or the one in the middle of the screen.
-- <kbd>Shift</kbd>+click copies **as a GIF** · 🖼 copies the **frame as a picture** · **✂ GIF** opens the GIF maker on that moment.
-- Works on most sites that play video in the page — feeds like **Instagram, Facebook, X, Reddit**, and any site using
-  plain video files, **HLS** or **DASH** streams. Players inside page workers too.
-- Right-click menu: copy this video / as GIF / this frame.
+Browse copied clips as a **list** or a **gallery**, or press <kbd>Space</kbd> to open **Focus**, step through nearby clips and paste from there. Clips delete themselves after a time you choose, from 5 minutes to 72 hours. Favourites stay.
 
-### 💬 Paste, send, and share several at once
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="assets/screens/paste.webp" alt="The clip picker open above the message box of a chat">
+<h3>💬 Paste into almost any chat</h3>
+Press <kbd>Alt</kbd>+<kbd>V</kbd> for the selected clip or <kbd>Alt</kbd>+<kbd>G</kbd> for a picker with moving previews. Paste as a video, a GIF or the post's link, and send several clips at once.
+</td>
+<td width="50%" valign="top">
+<img src="assets/screens/smart-paste.webp" alt="Smart Paste settings with a 24.99 MB limit for Facebook and Messenger">
+<h3>🎯 Smart Paste fits the limit</h3>
+A clip that is too big for the site is shrunk on the way. Facebook and Messenger start at 24.99 MB, Discord at 10 MB, and you can add your own rules. The original stays untouched.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="assets/screens/panel.webp" alt="The side panel open next to a feed">
+<h3>🧲 A side panel that stays open</h3>
+Keep the library beside the page while you scroll. Drag a thumbnail into a chat, a folder or the desktop. An optional floating dock keeps recent clips within reach.
+</td>
+<td width="50%" valign="top">
+<img src="assets/screens/downloads.webp" alt="The Downloads page with three clips selected and a Download ZIP button">
+<h3>📦 Save a whole batch</h3>
+Export clips as a ZIP or straight to a folder, with filename templates and collections. Find exact duplicates and similar thumbnails, or save the sound as WAV.
+</td>
+</tr>
+</table>
 
-<img src="assets/screens/picker.png" alt="The Alt+G clip picker open in a group chat, with moving previews and a 'sent here' badge" width="100%">
+### 🎬 Reel Studio
 
-- <kbd>Alt</kbd>+<kbd>V</kbd> pastes the selected clip into the chat box you're in — **Telegram Web, Discord, WhatsApp Web** and other web chats.
-- <kbd>Alt</kbd>+<kbd>G</kbd> opens a **clip picker** right in the chat — moving previews, search, favourites.
-  <kbd>Shift</kbd>+<kbd>Enter</kbd> pastes as a GIF · <kbd>Alt</kbd>+<kbd>Enter</kbd> pastes the post's link · <kbd>Ctrl</kbd>+click marks several.
-- **Copy & send in one go** — after a copy, **→ *your last chat*** switches there and pastes. <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> does it in one key.
-- **Several clips in one message** (Telegram makes an album) — mark them in the picker or collect them in the **📤 To send** basket while you scroll.
-- **"Already sent here"** — asks before you send the same clip to the same chat twice; tiles say **✓ sent here**.
-- Clips too big for a site are **shrunk on the way** (per-site limits you can set); Telegram GIFs are fitted under 10 MB.
+<img src="assets/screens/studio.webp" alt="Reel Studio with a square crop, 1.5× speed and a caption on the video" width="100%">
 
-### 🗂️ A library that tidies itself
+Trim on a timeline, crop to 1:1, 4:5, 9:16 or 16:9, change the speed, loop with Boomerang and add a caption. Export a GIF with a live size estimate, or an MP4. **Montage** joins several ranges with music, titles, colour and a watermark.
 
-<img src="assets/screens/popup-pair.png" alt="The popup with clips, site filters and the To send basket; and select mode with bulk actions" width="100%">
+### 🎨 Seven themes
 
-- **Videos · GIFs · ★ Favourites** with length and quality on every clip, site filter chips and search.
-- Point at a picture to **preview it**, click it to **watch with sound**.
-- **Select several** (☑, <kbd>Ctrl</kbd>+click, <kbd>Shift</kbd>+click): favourite, keep, delete with undo, **save as one .zip**, or make a **clip pack** to share.
-- **Auto-delete** after 5 min – 72 h · **after pasting**: keep it, delete now, or 10 min / 1 h later · **📌 keep** or **★ favourite** to hold on.
+<img src="assets/screens/themes.webp" alt="The popup in OLED Black, Graphite, Aurora, Midnight, Original, Obsidian and Porcelain" width="100%">
 
-### 🧲 The clip panel — and drag clips anywhere
-
-<img src="assets/screens/panel.png" alt="The Reel Catcher side panel open beside a feed" width="100%">
-
-- Keep the library **open beside the page** while you browse (⇥ **Panel**, right-click the toolbar button, or make it the toolbar button's default).
-- **Drag a clip's picture** into a chat, onto the desktop or into a folder — it arrives as a file.
-
-### 🎞️ GIF maker with a clip studio
-
-<img src="assets/screens/studio.png" alt="The GIF maker with crop, speed, boomerang and caption" width="100%">
-
-- Pick the exact part on a timeline with frame thumbnails · size, smoothness and a **file-size limit** with a live size estimate.
-- **Crop** to 1:1 · 4:5 · 9:16 · 16:9 (drag the frame) · **Speed** 0.5× – 2× · **⇄ Boomerang** · **Caption** (top / bottom, S / M / L) · **Mute**.
-- Live preview of every effect; save as a **GIF** or as an **MP4 part with sound**.
-
-### 🔒 Privacy and control
-
-<img src="assets/screens/settings.png" alt="The settings page" width="100%">
-
-- **Private windows**: clips copied there are shown only there and deleted when the last private window closes.
-- **Blur** thumbnails and names · keep **no names / thumbnails / links** · **delete when the browser closes** · **Wipe now** (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Delete</kbd>).
-- A full **settings page** with search, **save / load settings to a file**, and reset · **Diagnostics** and a **Debug report** for when a site misbehaves.
+OLED Black, Graphite, Aurora, Midnight, Original, Obsidian and Porcelain. **Match system** switches between the last two with your device.
 
 <p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
 
 ## 📦 Install
 
-> Reel Catcher isn't in a web store (yet). Installing it yourself takes about a minute.
+Reel Catcher isn't in a web store yet, so you load it yourself. It takes about a minute.
 
-### From a release — recommended
+1. Download **`reel-catcher-4.0.0.zip`** from the [latest release](https://github.com/thshovon1/reel-catcher/releases/latest) and unzip it into a folder you'll keep.
+2. Open your browser's extensions page: `chrome://extensions`, `edge://extensions`, `brave://extensions`, `opera://extensions` or `vivaldi://extensions`.
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and choose the folder that contains `manifest.json`.
+5. Refresh the tabs you already had open, then point at a video.
 
-1. Open the **[latest release](../../releases/latest)** and download **`reel-catcher-<version>.zip`**.
-2. **Unzip** it somewhere you'll keep it (e.g. `Documents/reel-catcher`). Don't delete the folder later — the browser loads it from there.
-3. Open your browser's extensions page:
+<details>
+<summary><b>Updating from an earlier version</b></summary>
 
-   | Browser | Address |
-   |---|---|
-   | Chrome | `chrome://extensions` |
-   | Edge | `edge://extensions` |
-   | Brave | `brave://extensions` |
-   | Opera / Opera GX | `opera://extensions` |
-   | Vivaldi | `vivaldi://extensions` |
+1. Back up first. Export your settings and save your favourites as a clip pack.
+2. Replace the files **in the same folder**, then press **Reload** on Reel Catcher's card. Don't uninstall, because that deletes your clips.
+3. Refresh your open tabs.
 
-4. Switch on **Developer mode** (top right — in Edge it's on the left).
-5. Click **Load unpacked** and choose the unzipped folder (the one with `manifest.json` inside).
-6. Pin it: click the puzzle-piece icon in the toolbar → 📌 next to **Reel Catcher**.
-7. **Refresh the tabs** you had open, then point at any video ✨
+A different folder counts as a separate installation with an empty library.
+</details>
 
-### From the source
+<details>
+<summary><b>Checking the download</b></summary>
 
-```bash
-git clone https://github.com/thshovon1/reel-catcher.git
+Each release has a `.sha256` file next to the zip. In PowerShell:
+
+```powershell
+Get-FileHash .\reel-catcher-4.0.0.zip -Algorithm SHA256
 ```
-Then do steps 3–7 above, choosing the **`extension`** folder.
+</details>
 
-### Updating
+## ⌨️ Shortcuts
 
-Replace the folder's contents with the new version (same place), then press **↻** on Reel Catcher's card in the extensions page and refresh your tabs.
-Your clips and settings stay. After an update the popup offers **What's new**.
-
-### Optional
-
-- **Allow in Incognito** (Details → *Allow in Incognito*) to use it in private windows — private clips are kept apart and deleted with the window.
-- **Keyboard shortcuts** can be changed at `chrome://extensions/shortcuts` (Settings → Keyboard shortcuts shows them all).
-
-<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
-
-## ⌨️ Keyboard shortcuts
-
-| Keys | Where | What it does |
+| Keys | Where | What happens |
 |---|---|---|
-| <kbd>Alt</kbd>+<kbd>C</kbd> | any page | Copy the video under the mouse (or the one in the middle) |
-| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | any page | Copy it **and send** it to the chat you pasted into last |
-| <kbd>Alt</kbd>+<kbd>V</kbd> | a chat | Paste the selected clip |
-| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | a chat | Paste as a drop (for sites that only take dropped files) |
-| <kbd>Alt</kbd>+<kbd>G</kbd> | a chat | Clip picker — <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> choose · <kbd>Enter</kbd> paste · <kbd>Shift</kbd>+<kbd>Enter</kbd> as GIF · <kbd>Alt</kbd>+<kbd>Enter</kbd> link · <kbd>Ctrl</kbd>+<kbd>Space</kbd> mark several · <kbd>Tab</kbd> lists · <kbd>Esc</kbd> |
-| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Delete</kbd> | anywhere | **Wipe everything** now |
-| <kbd>↑</kbd><kbd>↓</kbd> <kbd>Enter</kbd> <kbd>G</kbd> <kbd>F</kbd> <kbd>Del</kbd> <kbd>Ctrl</kbd>+<kbd>K</kbd> | popup / panel | Choose · paste · GIF maker · favourite · delete · search |
-| <kbd>Space</kbd> <kbd>I</kbd> <kbd>O</kbd> <kbd>←</kbd><kbd>→</kbd> <kbd>Enter</kbd> | GIF maker | Play · start · end · step a frame (<kbd>Shift</kbd>: 1 s) · make it (<kbd>Shift</kbd>+<kbd>Enter</kbd>: as video) |
+| <kbd>Alt</kbd>+<kbd>C</kbd> | Any page | Copies the video under the mouse, or the one in the middle of the screen |
+| <kbd>Alt</kbd>+<kbd>V</kbd> | A chat | Pastes the selected clip |
+| <kbd>Alt</kbd>+<kbd>G</kbd> | A chat | Opens the clip picker |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | Any page | Copies and sends to the last chat you pasted into |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | A chat | Drops the clip, for sites that ignore a paste |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Delete</kbd> | Anywhere | Wipes every clip at once |
 
-On the Copy button: <kbd>Shift</kbd>+click = as GIF · <kbd>Ctrl</kbd>+click = record in real time · drag it to move it.
+<details>
+<summary><b>In the picker, the popup and on the Copy button</b></summary>
 
-<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
+| Place | Keys |
+|---|---|
+| Clip picker | Arrows choose · <kbd>Enter</kbd> paste · <kbd>Shift</kbd>+<kbd>Enter</kbd> as GIF · <kbd>Alt</kbd>+<kbd>Enter</kbd> link · <kbd>Ctrl</kbd>+<kbd>Space</kbd> mark several |
+| Popup and panel | <kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>Space</kbd> Focus · <kbd>Enter</kbd> paste · <kbd>G</kbd> edit GIF · <kbd>F</kbd> favourite · <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>K</kbd> search |
+| Copy button | <kbd>Shift</kbd>+click copies as a GIF · <kbd>Ctrl</kbd>+click records in real time |
+
+Change the browser-wide shortcuts at `chrome://extensions/shortcuts`.
+</details>
+
+## 🔒 Privacy
+
+Reel Catcher has **no server, no account, no analytics and no tracking**. Clips live in the extension's own storage on your computer. The network is used only for what a copy needs, such as the video itself. Clips copied in a private window disappear when you close the last one.
+
+[PRIVACY.md](PRIVACY.md) lists everything that is stored and explains each permission.
+
+> Please respect creators and each site's terms. Copy and share only what you're allowed to. Encrypted streams aren't supported.
 
 ## 🧭 How it works
 
 ```mermaid
 flowchart LR
-    A["🎬 Point at a video"] --> B{"📋 Copy"}
-    B -->|"⚡ what the player loaded"| C[("🗂️ Your library")]
-    B -->|"⬇️ direct download"| C
-    B -->|"⏺️ record (last resort)"| C
-    C --> D["⌨️ Alt+V · Alt+G picker"]
-    C --> E["➤ Send to last chat"]
-    C --> F["🧲 Drag from the panel"]
-    C --> G["🎞️ GIF maker & studio"]
-    D --> H(["💬 A real file in the chat"])
+    A["Point at a video"] --> B{"Copy"}
+    B -->|"what the player already loaded"| C[("Your library")]
+    B -->|"direct download"| C
+    B -->|"recording, as a last resort"| C
+    C --> D["Alt+V or the Alt+G picker"]
+    C --> E["Side panel and dock"]
+    C --> F["Reel Studio"]
+    D --> G{"Over the site's limit?"}
+    G -->|"no"| H(["A real file in the chat"])
+    G -->|"yes, make a smaller copy"| H
     E --> H
-    F --> H
-    G -.->|"a new GIF / part"| C
-    classDef a fill:#fde7f0,stroke:#e1306c,color:#16161a
-    classDef b fill:#fff1e3,stroke:#fd8a1e,color:#16161a
-    classDef c fill:#e0f7fa,stroke:#0891b2,color:#16161a
-    classDef d fill:#e6f6ec,stroke:#15803d,color:#16161a
+    F -.->|"new clip"| C
+    classDef a fill:#efe9ff,stroke:#7752ed,color:#1b1530
+    classDef b fill:#ffe6f1,stroke:#ff6fae,color:#1b1530
+    classDef c fill:#e2f7fa,stroke:#38c6d9,color:#1b1530
     class A,B a
-    class C c
     class D,E,F,G b
-    class H d
+    class C,H c
 ```
 
-Conversions (MP4, GIF, effects) run in a hidden extension page — never on the website. The details, with diagrams, are in
-**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
-
-<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
-
-## 🔒 Privacy
-
-**No server, no account, no analytics, no tracking.** Clips live in the extension's own storage on your computer and
-leave when you (or the timer) say so. Network requests are only the ones a copy needs (the video itself, or a site's public
-API when a link needs one) — plus an optional version check that is off unless you give it an address.
-Every permission is explained in **[PRIVACY.md](PRIVACY.md)**.
-
-> Please respect creators and each site's terms — copy and share only what you're allowed to.
-
-<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
+Conversions run in a hidden extension page, away from the website. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the details.
 
 ## 🛠️ Development
 
+The `extension/` folder is plain JavaScript. Load it as it is, with no build step.
+
 ```bash
-npm install            # esbuild + Mediabunny (bundles) and Playwright (end-to-end tests) — versions pinned
-npm test               # 30 unit tests, ~1 s
-npm run build          # build-src/ → extension/lib.js + extension/proc.js
-npm run check:bundles  # the shipped bundles are exactly what the sources make
-npm run fixtures       # once: test clips (ffmpeg) + a throwaway certificate (openssl)
-npm run test:e2e       # 155 end-to-end checks in Chromium with the extension loaded
-npm run package        # dist/reel-catcher-<version>.zip
+npm install             # pinned build and test tools
+npm test                # unit tests
+npm run test:checks     # Node regression checks
+npm run fixtures        # once: test clips (needs ffmpeg and openssl)
+npm run test:e2e        # feed and Studio suites in Chromium
+npm run package         # dist/reel-catcher-<version>.zip and its SHA-256
 ```
 
-<details>
-<summary><b>📁 Project layout</b></summary>
-
-```text
-reel-catcher/
-├── extension/            ← the extension itself — load this folder
-│   ├── manifest.json
-│   ├── background.js     service worker: library, jobs, sending, notifications
-│   ├── content.js        page side: Copy button, copy pipeline, paste, Alt+G picker
-│   ├── hook.js merge.js  capture helper (keeps what players load) + MP4 fragment merger
-│   ├── popup.*           popup and side panel
-│   ├── options.*         settings page
-│   ├── editor.*          GIF maker + clip studio
-│   ├── lib.js proc.js    generated bundles (from build-src/)
-│   └── CHANGELOG.txt     shown on the "What's new" page
-├── build-src/            sources of the bundles + tests
-│   ├── core.js           media core (Mediabunny + gifenc): convert, GIF, studio effects
-│   ├── gifenc/           vendored GIF encoder (MIT)
-│   └── tests/            run.test.js (unit) · e2e/ (end-to-end)
-├── scripts/              build · package · version check · changelog
-├── docs/                 architecture · testing
-├── assets/               images for this page
-└── .github/              CI, release workflow, issue templates
-```
-</details>
-
-<details>
-<summary><b>🧪 What the tests cover</b></summary>
-
-| Suite | Checks |
+| Folder | What's inside |
 |---|---|
-| Unit (`npm test`) | HLS / DASH stream picking, MP4 fragment merging and coverage, the capture helper's memory cap, the private channel, clip packs |
-| 01 · foundations | private windows, length badges, What's new, after-paste timer, picker keys, Alt-only Copy button |
-| 02 · library | previews and the viewer, moving picker previews, select mode + .zip, site chips, settings page |
-| 03 · sending | copy & send, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>, several clips at once, To send basket, "already sent here", progress badge, notifications |
-| 04 · panel | the side panel, drag-out payload, "the toolbar button opens" |
-| 05 · studio | crop, speed, boomerang, caption, mute — checked on the files that come out |
-| 06 · feeds | the "wrong reel" cases on an Instagram-style feed (same-length reels, reused players, stacked invisible players) |
+| [`extension/`](extension) | The extension, exactly as it ships |
+| [`build-src/`](build-src) | Sources of the two media bundles, unit tests and end-to-end suites |
+| [`tests/`](tests) | Regression checks, interface tests and real encoder tests |
+| [`docs/`](docs) | [Architecture](docs/ARCHITECTURE.md) and [testing](docs/TESTING.md) |
 
-More in **[docs/TESTING.md](docs/TESTING.md)**.
-</details>
-
-<details>
-<summary><b>🚢 Releasing</b></summary>
-
-1. Bump the version in `extension/manifest.json` and `package.json`, add an entry at the top of `extension/CHANGELOG.txt`, run `npm run changelog`.
-2. Push. CI checks versions, bundles and runs every test.
-3. **Releases → Draft a new release** → tag `v<version>` → **Publish**. The Release workflow builds the zip and attaches it.
-</details>
-
-Contributions are welcome — see **[CONTRIBUTING.md](CONTRIBUTING.md)**.
-
-<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
+The automated tests run in Chromium on Linux with made-up pages. Live websites, other browsers and Windows video encoders aren't covered, and sites change often. If one stops working, a [bug report](https://github.com/thshovon1/reel-catcher/issues/new/choose) helps a lot. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send a change.
 
 ## ❓ FAQ
 
 <details>
-<summary><b>The Copy button doesn't appear.</b></summary>
+<summary><b>The Copy button doesn't appear</b></summary>
 
-Refresh the tab (tabs opened before installing don't have the helper yet). Check **Settings → Copy button** (it may be set
-to *only while holding Alt* or *never*) and **Settings → Sites → Never capture on**.
+Refresh the tab first, because tabs opened before the install don't have the helper. Then look in **Settings → Capture**, where the button may be set to *While holding Alt* or *Never*, and in **Settings → Privacy**, where the site may be on the list to leave alone.
 </details>
 
 <details>
-<summary><b>It recorded the video instead of copying it instantly.</b></summary>
+<summary><b>It recorded the video instead of copying it at once</b></summary>
 
-The player hadn't loaded the whole clip and no direct file was found. Let it play through once, or press **Reload & retry**
-in the message. **Settings → Copying → If instant copy fails** chooses between asking, recording short videos, or always recording.
+The player hadn't loaded the whole clip and no direct file was found. Let the clip play through once and copy again. **Settings → Capture** decides whether Reel Catcher asks, records short videos or always records.
 </details>
 
 <details>
-<summary><b>Pasting into a chat does nothing.</b></summary>
+<summary><b>Pasting does nothing</b></summary>
 
-Click into the chat's message box first, then <kbd>Alt</kbd>+<kbd>V</kbd>. Some sites only accept dropped files — try
-<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>. If a site refuses big files, add a limit in **Settings → Sites → Size limits** (e.g. `discord.com 10`).
+Click inside the message box, then press <kbd>Alt</kbd>+<kbd>V</kbd>. Some sites only accept dropped files, so try <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>. Always check the attachment before you send it.
 </details>
 
 <details>
-<summary><b>The shortcuts don't work.</b></summary>
+<summary><b>A shortcut doesn't work</b></summary>
 
-Some browsers (Opera GX, some Edge setups) don't assign them — the popup tells you. Set them at `chrome://extensions/shortcuts`.
-<kbd>Alt</kbd>+<kbd>G</kbd> and <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> always work inside web pages.
+Some browsers don't assign them. Set them at `chrome://extensions/shortcuts`. The popup tells you when one is missing.
 </details>
 
 <details>
-<summary><b>Something else went wrong.</b></summary>
+<summary><b>Something else went wrong</b></summary>
 
-Popup → **Debug report** copies the last attempts (site, method, timings, errors — no video addresses or names).
-[Open an issue](../../issues/new/choose) and paste it in.
+Open **Library tools → Debug report** in the popup. It copies your last attempts with the method, timing and errors. Paste it into a [new issue](https://github.com/thshovon1/reel-catcher/issues/new/choose).
 </details>
 
-<p align="center"><img src="assets/fx/divider.svg" width="100%" alt=""></p>
+## 🙏 Credits
 
-## 🙏 Credits & license
+[Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0) reads and encodes the video. [gifenc](https://github.com/mattdesl/gifenc) (MIT) writes the GIFs. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Built on **[Mediabunny](https://github.com/Vanilagy/mediabunny)** (MPL-2.0) for reading, muxing and encoding video, and
-**[gifenc](https://github.com/mattdesl/gifenc)** (MIT) for GIF encoding — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-Reel Catcher is created and maintained by **[thshovon1](https://github.com/thshovon1)** and released under the **[MIT License](LICENSE)**.
-
-<div align="center">
-
-### ✨ Author
-
-<a href="https://github.com/thshovon1"><img src="https://github.com/thshovon1.png?size=120" width="96" alt="thshovon1" style="border-radius:50%"></a>
-
-**[@thshovon1](https://github.com/thshovon1)**
-
-[![GitHub](https://img.shields.io/badge/GitHub-thshovon1-181717?style=for-the-badge&logo=github)](https://github.com/thshovon1)
-[![Star this repo](https://img.shields.io/badge/%E2%AD%90-Star%20this%20repo-fbbf24?style=for-the-badge)](https://github.com/thshovon1/reel-catcher)
-
-</div>
+Reel Catcher is released under the [MIT License](LICENSE).
 
 <div align="center">
 <br>
-<img src="extension/icons/icon48.png" width="32" alt=""><br>
-<sub>Made for people who send each other way too many reels. 💜🧡</sub>
+<a href="https://github.com/thshovon1/reel-catcher/stargazers"><img src="https://img.shields.io/badge/Like_it%3F-Leave_a_star-7752ed?style=for-the-badge&logo=github&logoColor=white" alt="Leave a star"></a>
 <br><br>
-<a href="https://github.com/thshovon1"><img src="assets/fx/footer.svg" width="100%" alt="Made with love by thshovon1"></a>
+<a href="https://github.com/thshovon1"><img src="assets/fx/footer.svg" width="100%" alt="Made by thshovon1"></a>
 </div>

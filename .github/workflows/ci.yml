@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   checks:
-    name: Unit tests · bundles · versions
+    name: Unit tests · bundles · versions        # required by the "Protect main" rule: keep this name
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -31,16 +31,18 @@ jobs:
         run: npm run check:bundles
       - name: Unit tests
         run: npm test
+      - name: Regression checks
+        run: npm run test:checks
       - name: Package the extension
         run: npm run package
       - uses: actions/upload-artifact@v6
         with:
           name: reel-catcher-extension
-          path: dist/*.zip
+          path: dist/
           retention-days: 14
 
-  e2e:
-    name: End-to-end (Chromium + extension)
+  browser:
+    name: End-to-end (Chromium + extension)      # required by the "Protect main" rule: keep this name
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -50,12 +52,32 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - run: npm ci
       - name: Install ffmpeg (test clips)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+          npx playwright install chromium
+      - name: Interface
+        run: python tests/browser_ui.py
+      - name: Montage
+        run: python tests/montage_ui.py
+      - name: Video fitting with FFmpeg and with Chrome's own encoders
+        run: python tests/test_fit.py extension --browser "$(command -v google-chrome)"
       - name: Make test clips
         run: npm run fixtures
-      - name: Run all suites
+      - name: Studio and feed suites
         run: npm run test:e2e
+      - name: Keep the interface screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: interface-screenshots
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,0 +1,39 @@
+name: Bug report
+description: Copying, pasting or something else in Reel Catcher doesn't work.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: Which site?
+      description: The site's name is enough. Please don't paste private links.
+      placeholder: Instagram reels, pasting into Messenger
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Reel Catcher version
+      placeholder: 4.0.0
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: Opera GX on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: debug
+    attributes:
+      label: Debug report
+      description: In the popup, open Library tools and choose Debug report. It copies your last attempts. Look through it before you post, because issues are public.
+      render: text

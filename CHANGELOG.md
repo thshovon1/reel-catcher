@@ -3,6 +3,77 @@
 Every version of Reel Catcher, newest first. The source is [`extension/CHANGELOG.txt`](extension/CHANGELOG.txt) —
 the extension shows it on its **What's new** page. Regenerate this file with `npm run changelog`.
 
+## [4.0.0] — Adaptive interface
+
+### Library and Gallery
+
+- Large libraries show the first results while remaining cards load.
+- Choose a layout beside Search. Change themes in Quick settings, including the new Midnight palette.
+
+### Focus
+
+- Open a thumbnail, browse nearby clips and paste directly from the preview. Escape returns to your results.
+
+### Smart Paste
+
+- Check the editor form and each file type before assigning attachments. Use explicit drop for sites that ignore paste.
+- Reduce resolution on oversized retries and retain original audio when AAC encoding is unavailable.
+- Check the active site's configured size limit above Paste.
+
+## [3.1.1] — Performance
+
+### Browsing and exports
+
+- Ordinary pages defer capture tools until you point at media or invoke an extension action.
+- Reduced work while hovering over stationary video, searching the library and packing downloads.
+
+## [3.1.0] — Capture and Studio
+
+### Capture
+
+- Scan this page with Capture, choose available sources and retry failed downloads. Use Save over a player for a single file.
+- Enable the floating dock in Settings for recent clips, previews and drag preparation.
+
+### Paste and library
+
+- Choose a compression profile, check MP4 compatibility and compare file sizes.
+- Review exact duplicates and similar thumbnails, or save audio as WAV in Downloads.
+
+### Studio
+
+- Save a frame as PNG or assemble ranges in Montage. Add music, text, colour and a fixed mask before export.
+
+## [3.0.1] — Hybrid
+
+### Interface
+
+- Obsidian and Porcelain share a new layout and follow your system appearance by default.
+- The Paste button shows which visible clip Enter will use. Search to narrow the list or use the clipboard icon on a row.
+- Find Download original under the three dots. Saved contains your favourites.
+- The side panel, clip picker, capture controls, settings, downloads and studio use the updated styling.
+- Reduced motion disables automatic hover playback.
+
+## [3.0.0] — Smart Paste and a redesigned library
+
+### Library
+
+- Switch between list and grid, search across clip types, and use the side panel while browsing.
+- Choose a theme and accent in Settings. Open Downloads for collections, filename templates, ZIP and folder export.
+
+### Smart Paste
+
+- Facebook and Messenger pastes default to 24.99 MB per file. A smaller site rule takes priority.
+- A failed conversion stops the paste. Enable advance preparation only if you want recent destination domains kept locally.
+
+### Studio
+
+- Zoom the timeline, undo and redo edits, and apply GIF presets.
+
+### Privacy and compatibility
+
+- Recheck the destination before attaching files, clean up fitted copies on expiry and restrict private clip visibility.
+- Preserve Facebook worker compatibility and recognize HotPlot episode pages. Stop instant copy on encrypted playlists.
+
 ## [2.12.4] — Sending pictures in Facebook chat was slow
 
 ### Fixed
