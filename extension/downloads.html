@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downloads · Reel Catcher</title>
+<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="downloads.css">
+<script src="theme.js"></script></head><body>
+<main>
+<header><img src="icons/icon48.png" alt=""><h1>Downloads</h1><a href="options.html">Settings</a></header>
+<p>Export captured clips at original quality or with a size limit. Keep this tab open until preparation finishes.</p>
+<div class="layout"><section>
+<div class="filters"><input type="search" id="q" placeholder="Search clips, tags or sites" aria-label="Search clips">
+<select id="filter" aria-label="Filter clips"><option value="">All clips</option><option value="fav">Favourites</option><option value="large">Over 25 MB</option></select></div>
+<label class="row"><input type="checkbox" id="all"> Select visible <span id="total"></span></label>
+<div id="clips"></div>
+<hr><label for="collection">Move selected clips to a collection</label>
+<input id="collection" list="collections" maxlength="48" placeholder="Name, or leave blank to remove">
+<datalist id="collections"></datalist><button class="plain" id="move">Move selected</button>
+<p>Collections group clips without changing their expiry. Favourite clips to keep them.</p></section>
+<section class="summary"><h2>Export settings</h2>
+<label for="profile">Maximum per file</label>
+<select id="profile"><option value="0">Original quality</option><option value="24.99">Messenger · 24.99 MB</option><option value="15">15 MB</option><option value="10">10 MB</option></select>
+<label for="pattern">Filename template</label>
+<input id="pattern" maxlength="120" spellcheck="false" placeholder="{title}">
+<p>Use {title}, {site}, {date} or {quality}. The file extension is automatic.</p>
+<output id="preview"></output>
+<button id="apply" class="plain">Use for all clip downloads</button>
+<hr><h2 id="count">No selection</h2>
+<button id="save">Download</button>
+<button class="plain" id="folder">Save to folder</button>
+<progress id="progress" max="1" hidden></progress>
+<p id="status" role="status"></p>
+<button id="cancel" class="plain" hidden>Cancel</button>
+</section></div></main>
+<script src="idb.js"></script><script src="zipstore.js"></script><script src="filenames.js"></script><script src="downloads.js"></script></body></html>

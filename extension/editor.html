@@ -1,0 +1,108 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reel Studio — Reel Catcher</title>
+<link rel="icon" href="icons/icon48.png">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="editor.css">
+<script src="theme.js" defer></script>
+</head>
+<body>
+<header>
+  <img src="icons/icon48.png" alt="">
+  <div><h1>Reel Studio</h1><div id="clipName">Loading…</div></div>
+  <span class="sp"></span>
+  <button class="btn" id="undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3"/></svg>Undo</button>
+  <button class="btn" id="redo" title="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24"><path d="m15 4 6 6-6 6M21 10H10a6 6 0 0 0-6 6v3"/></svg>Redo</button>
+  <button class="link" id="back" hidden>← Back to the tab</button>
+</header>
+<main>
+  <section class="workspace" aria-label="Preview and timeline">
+  <div class="stage" id="stage"><video id="v" playsinline muted preload="auto"></video>
+    <div class="cropbox" id="cropBox" hidden><div class="capprev" id="capPrev"></div></div>
+    <div class="msg" id="stageMsg">Loading the clip…</div></div>
+
+  <div class="bar">
+    <button class="pp" id="pp" aria-label="Play or pause" title="Play / pause (Space)"><svg viewBox="0 0 24 24" id="ppIcon"><path d="M7 4l14 8-14 8z"/></svg></button>
+    <span class="time" id="time">0:00.0 / 0:00.0</span>
+    <button class="btn" id="setIn" title="Start the GIF at the current moment">Start here<kbd>I</kbd></button>
+    <button class="btn" id="setOut" title="End the GIF at the current moment">End here<kbd>O</kbd></button>
+    <button class="btn" id="whole" title="Use the whole clip">Whole clip</button>
+    <span class="hint">← → step a frame · Shift+← → 1 second</span>
+  </div>
+
+  <div id="scroll">
+  <div class="tl" id="tl">
+    <canvas id="strip"></canvas>
+    <div class="dim l" id="dimL"></div><div class="dim r" id="dimR"></div>
+    <div class="sel" id="selBox"></div>
+    <div class="ph" id="ph"></div>
+    <div class="h" id="hIn" tabindex="0" role="slider" aria-label="GIF start"></div>
+    <div class="h" id="hOut" tabindex="0" role="slider" aria-label="GIF end"></div>
+  </div>
+  </div>
+  <div class="range">
+    <label class="zoom">Zoom <input type="range" id="zoom" min="1" max="6" value="1" step="0.5"><output id="zoomValue" for="zoom">1×</output></label>
+    <label>Start <input id="inS" inputmode="decimal"> s</label>
+    <label>End <input id="outS" inputmode="decimal"> s</label>
+    <span>Length <b id="len">0.0 s</b></span>
+    <span id="lenWarn" class="warnTxt"></span>
+  </div>
+
+  <div class="go">
+    <button class="make" id="make" disabled>Create GIF <kbd>Enter</kbd></button>
+    <button class="btn" id="cut" disabled title="Saves the chosen part as its own video (MP4, with sound) in your Videos list — any length">Save video <small>MP4 · sound</small></button>
+    <div class="prog" id="prog" role="status"><div class="t"><div id="progText">Making GIF…</div><div class="track"><i id="progBar"></i></div></div><button class="cancel" id="cancel">✕ Cancel</button></div>
+    <span class="hint" id="goHint">Exports save as new clips. Your original stays intact.</span>
+  </div>
+  </section>
+  <aside>
+  <div class="panel studio" id="studio">
+    <h2>Clip adjustments</h2>
+    <span class="lab">Crop</span>
+    <div class="seg" id="cropSeg"><button data-v="">Original</button><button data-v="1">1:1</button><button data-v="0.8">4:5</button><button data-v="0.5625">9:16</button><button data-v="1.7778">16:9</button><span class="dims" id="cropHint"></span></div>
+    <span class="lab">Speed</span>
+    <div class="seg" id="speedSeg"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button></div>
+    <span class="lab">Effects</span>
+    <div class="seg" id="fxSeg"><button data-v="boomerang" title="Plays forward, then backward — a seamless loop (twice as long)">Boomerang</button><button data-v="mute" title="For “Save part as video” — GIFs never have sound">Mute</button><span class="dims" id="fxHint"></span></div>
+    <span class="lab">Caption</span>
+    <div class="cap"><input id="capText" maxlength="140" placeholder="Add a caption…" aria-label="Caption" spellcheck="true">
+      <div class="seg" id="capPos"><button data-v="top">Top</button><button data-v="bottom">Bottom</button></div>
+      <div class="seg" id="capSize"><button data-v="s">S</button><button data-v="m">M</button><button data-v="l">L</button></div></div>
+  </div>
+
+  <div class="panel">
+    <h2>GIF export</h2>
+    <label class="lab" for="preset">Preset</label>
+    <select id="preset">
+      <option value="" disabled>Custom</option>
+      <option value="compact">Compact · 320 / 10 fps / 10 MB</option>
+      <option value="balanced">Balanced · 480 / 15 fps / 15 MB</option>
+      <option value="detail">Detailed · 800 / 20 fps / 30 MB</option>
+    </select>
+    <span class="lab">Size</span>
+    <div class="seg" id="sizeSeg">
+      <button data-v="0">Auto</button><button data-v="320">320</button><button data-v="480">480</button>
+      <button data-v="640">640</button><button data-v="800">800</button>
+      <span class="dims" id="dims"></span>
+    </div>
+    <span class="lab">Frame rate</span>
+    <div class="seg" id="fpsSeg"><button data-v="10">10 fps</button><button data-v="15">15 fps</button><button data-v="20">20 fps</button><button data-v="25">25 fps</button></div>
+    <span class="lab">Max size</span>
+    <div class="seg" id="limSeg"><button data-v="tg" title="Telegram shows GIFs up to 10 MB as GIFs">10 MB</button><button data-v="15">15 MB</button><button data-v="30">30 MB</button><button data-v="none" title="Up to 100 MB">100 MB</button></div>
+    <div class="est" id="est"><span class="sub">Pick a part of the clip to see how big the GIF will be.</span></div>
+  </div>
+
+  </aside>
+  <div class="err" id="err" role="alert"></div>
+  <div class="done" id="done">
+    <img id="outImg" alt="Your GIF">
+    <div>
+      <h2 id="doneTitle">✓ GIF ready</h2>
+      <p id="doneInfo"></p>
+      <p>It's selected — click a chat box and press <kbd>Alt</kbd>+<kbd>V</kbd>, or <kbd>Alt</kbd>+<kbd>G</kbd> to pick it.</p>
+      <div class="acts"><button class="make" id="backDone" hidden>Back to the tab</button><button class="btn" id="again">Make another part</button><button class="btn" id="saveGif">Save to computer</button></div>
+    </div>
+  </div>
+</main>
+<script src="idb.js"></script>
+<script src="editor.js"></script>
+</body></html>

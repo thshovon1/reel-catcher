@@ -1,0 +1,22 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>What's new — Reel Catcher</title>
+<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="pages.css"><script src="theme.js"></script>
+<style>
+p.sub{margin:0 0 6px;color:var(--muted)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:14px}
+summary{cursor:pointer;list-style:none;padding:14px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+summary::-webkit-details-marker{display:none}
+summary .v{font-weight:800;font-size:15px}
+summary .t{color:var(--muted);font-weight:600}
+summary .pill{font-size:11px;font-weight:700;color:#fff;padding:2px 9px;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+details[open] summary{border-bottom:1px solid var(--line)}
+.body{padding:6px 18px 14px}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:12px 0 4px}
+ul{margin:0;padding-left:18px} li{margin:4px 0}
+.err{color:var(--muted);padding:20px 0}
+</style></head>
+<body><main>
+<header><img src="icons/icon48.png" alt=""><h1>What's new</h1><a href="options.html">Settings</a></header>
+<p class="sub" id="you"></p>
+<div id="list"><div class="err">Loading…</div></div>
+</main><script src="news.js"></script></body></html>

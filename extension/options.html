@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settings — Reel Catcher</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="options.css">
+<script src="theme.js"></script>
+</head><body>
+<div class="layout">
+<aside>
+  <div class="brand"><img width="32" height="32" src="icons/icon48.png" alt="">Reel Catcher</div>
+  <div class="find">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" id="q" aria-label="Search settings" placeholder="Search settings" spellcheck="false">
+  </div>
+  <nav aria-label="Settings categories">
+    <a href="#general"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18M8 3v4m8 3v4m-7 3v4"/></svg>General</a>
+    <a href="#appearance"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>Appearance</a>
+    <a href="#paste"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 4H5v17h14V4h-3M9 14l2 2 4-5"/></svg>Smart Paste</a>
+    <a href="#capture"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-3v10l-6-3"/></svg>Capture</a>
+    <a href="#gifs"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m10 8 6 4-6 4Z"/></svg>GIFs</a>
+    <a href="#safety"><svg viewBox="0 0 24 24"><path d="M12 2 3 6c0 9 4 14 9 16 5-2 9-7 9-16Z"/></svg>Privacy</a>
+    <a href="#shortcuts"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6"/></svg>Shortcuts</a>
+    <a href="#system"><svg viewBox="0 0 24 24"><path d="M4 5h16v5H4zM4 14h16v5H4zM8 7v1m0 8v1"/></svg>System</a>
+  </nav>
+  <span id="version"></span>
+</aside>
+<main>
+  <header><span>Settings</span><h1 id="heading" aria-live="polite">General</h1></header>
+  <div id="none" class="none" hidden>No matching settings. Try another search.</div>
+<section data-sec="appearance">
+  <h2>Colours</h2>
+  <div class="set"><label class="lab" for="theme">Theme</label>
+    <select id="theme"><option value="system">Match system</option><option value="midnight">Midnight Pro</option><option value="graphite">Graphite</option><option value="aurora">Aurora</option><option value="frost">Frost</option><option value="oled">OLED Black</option><option value="original">Original</option></select>
+    <div class="tip">Applies to the popup, panel, editor and settings.</div></div>
+  <div class="set"><label class="lab" for="accent">Accent colour</label>
+    <div class="inline"><input id="accent" type="color"><button id="clearAccent">Use theme colour</button></div>
+    <div class="tip">Your custom colour follows you across themes.</div></div>
+</section>
+<section data-sec="paste">
+  <h2>Facebook &amp; Messenger</h2>
+  <div class="set"><label class="lab" for="smartPaste">Compress oversized videos on paste</label>
+    <label class="switch"><input id="smartPaste" type="checkbox"><span></span></label>
+    <div class="tip">Reel Catcher prepares a smaller copy locally and keeps the original unchanged.</div></div>
+  <div class="set"><label class="lab" for="smartMB">Maximum file size</label>
+    <div class="inline"><input id="smartMB" type="number" min="1" max="24.99" step="0.01" required aria-describedby="sizeHint">MB</div>
+    <div class="tip" id="sizeHint">Choose 1–24.99 MB. The smaller limit applies if you also set a site rule.</div></div>
+</section>
+<section data-sec="paste">
+  <h2>Site rules</h2>
+  <div class="set"><label class="lab" for="smartPrep">Prepare smaller copies in advance</label>
+    <label class="switch"><input id="smartPrep" type="checkbox"><span></span></label>
+    <div class="tip">Saves up to 12 destination domains locally. Uses the last week of activity to prepare clips in the background. Disabled in private windows and when saving without names. Turning this off clears the domain list.</div></div>
+  <div class="set wide"><label class="lab" for="fitRules">Size limits when pasting (site, then MB)</label>
+    <textarea id="fitRules" class="ctl" rows="3" spellcheck="false" placeholder="discord.com 10"></textarea>
+    <div class="tip">Enter one domain and size per line, e.g. discord.com 10. Oversized videos and GIFs are resized locally.</div></div>
+</section>
+<section data-sec="general">
+  <h2>Library</h2>
+  <div class="set"><label class="lab" for="ttl">Auto-delete after</label>
+    <select id="ttl"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option>
+      <option value="60">1 hour</option><option value="120">2 hours</option><option value="360">6 hours</option><option value="720">12 hours</option>
+      <option value="1440">24 hours</option><option value="2880">48 hours</option><option value="4320">72 hours</option></select>
+    <div class="tip">Clips leave the list this long after you copy them. Favourites and pinned clips stay.</div></div>
+  <div class="set"><label class="lab" for="slots">Slots per list</label>
+    <select id="slots"><option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option></select>
+    <div class="tip">How many clips the Videos and GIFs lists each hold. When one is full, the oldest clip leaves first.</div></div>
+  <div class="set"><label class="lab" for="actionOpens">The toolbar button opens</label>
+    <select id="actionOpens"><option value="popup">The popup</option><option value="panel">The side panel</option></select>
+    <div class="tip">Keep the panel open while browsing to drag clips into a chat, folder or app.</div></div>
+  <div class="set"><label class="lab" for="afterPaste">After pasting a clip</label>
+    <select id="afterPaste"><option value="keep">Keep (normal timer)</option><option value="10">Delete 10 min later</option><option value="60">Delete 1 hour later</option><option value="now">Delete right away</option></select>
+    <div class="tip">A little later gives you time to paste it again if sending failed. Favourites and kept clips always stay.</div></div>
+</section>
+
+<section data-sec="paste">
+  <h2>Sending</h2>
+  <div class="set"><label class="lab" for="warnResend">Warn before sending a clip to the same chat twice</label>
+    <label class="switch"><input type="checkbox" id="warnResend"><span></span></label>
+    <div class="tip">Reel Catcher notes which chats a clip was pasted into (as a code made from the chat's address — the address itself is not kept) and asks before pasting it there again. Not for private windows, and not for sites whose address is the same for every chat (e.g. WhatsApp Web).</div></div>
+  <div class="set"><label class="lab" for="notifyDone">Notify me when a copy finishes in a tab I'm not looking at</label>
+    <label class="switch"><input type="checkbox" id="notifyDone"><span></span></label>
+    <div class="tip">A system notification, with a button to send the clip to the chat you pasted into last. With “Blur thumbnails” or “Don't keep names” on, and in private windows, it doesn't show the clip's name.</div></div>
+</section>
+
+<section data-sec="capture">
+  <h2>Copying</h2>
+  <div class="set"><label class="lab" for="onFail">If instant copy fails</label>
+    <select id="onFail"><option value="ask">Ask me</option><option value="short">Record short videos</option><option value="record">Always record</option></select>
+    <div class="tip">Recording plays the video once, in real time, and keeps what plays.</div></div>
+  <div class="set"><label class="lab" for="recMax">“Short” means up to</label>
+    <select id="recMax"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select>
+    <div class="tip">Only used with “Record short videos”.</div></div>
+  <div class="set"><label class="lab" for="preferSpeed">Prefer speed over best quality</label>
+    <label class="switch"><input type="checkbox" id="preferSpeed"><span></span></label>
+    <div class="tip">Take any complete copy the player already loaded, even if part of it was in a lower quality, instead of making the player load those parts again in the best quality.</div></div>
+  <div class="set"><label class="lab" for="workerHook">Capture inside page workers (advanced)</label>
+    <label class="switch"><input type="checkbox" id="workerHook"><span></span></label>
+    <div class="tip">Off by default — leave it off unless a particular video player can't be copied otherwise. A few players feed the video from a background worker; turning this on changes how every site starts its workers, which can slow down or break some sites (for example sending pictures in Facebook chat). Takes effect when tabs are reloaded.</div></div>
+</section>
+
+<section data-sec="gifs">
+  <h2>GIFs</h2>
+  <div class="set"><label class="lab" for="gifFmt">GIFs are saved as</label>
+    <select id="gifFmt"><option value="gif">Animated .gif</option><option value="mp4">MP4 loop (full HD, sound)</option></select>
+    <div class="tip">An MP4 loop keeps the full quality and sound; some chats show it as a video rather than a GIF.</div></div>
+  <div class="set"><label class="lab" for="gifQ">GIF quality</label>
+    <select id="gifQ"><option value="std">Chat size (≤15 MB)</option><option value="high">High (≤30 MB)</option><option value="max">Max (≤60 MB)</option></select>
+    <div class="tip">Chat size ≈ 540p, High ≈ 720p, Max ≈ 1080p. Bigger GIFs can be refused by chat apps (Discord ~10 MB, X 15 MB).</div></div>
+  <div class="set"><label class="lab" for="tgMode">Optimize for Telegram</label>
+    <label class="switch"><input type="checkbox" id="tgMode"><span></span></label>
+    <div class="tip">Every GIF is made as a .gif under 10 MB — the size every Telegram app shows as a GIF. The two settings above are then not used.</div></div>
+  <div class="set"><label class="lab" for="tgFit">Fit GIFs when pasting into Telegram</label>
+    <label class="switch"><input type="checkbox" id="tgFit"><span></span></label>
+    <div class="tip">When you paste a GIF into Telegram Web that is over 10 MB or saved as MP4, it is turned into a .gif under 10 MB first.</div></div>
+  <div class="set"><label class="lab" for="rgLinkQ">RedGifs links without a player</label>
+    <select id="rgLinkQ"><option value="sd">SD (fast)</option><option value="hd">HD (slower)</option></select>
+    <div class="tip">Only for RedGifs links and cards with no player (e.g. on X). With a player, the file that is playing is copied.</div></div>
+</section>
+
+<section data-sec="safety">
+  <h2>Sites</h2>
+  <div class="set wide"><label class="lab" for="hookOff">Never capture on (one site per line)</label>
+    <textarea id="hookOff" class="ctl" rows="5" spellcheck="false"></textarea>
+    <div class="tip">Reel Catcher keeps a copy of what a site's player loads so it can copy instantly. Turn it off on sites where you never copy (video calls, streaming services) to save memory. Reload open tabs of those sites afterwards.</div></div>
+</section>
+
+<section data-sec="capture">
+  <h2>Copy button</h2>
+  <div class="set"><label class="lab" for="btnPos">Position on videos</label>
+    <select id="btnPos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="tc">Top center</option>
+      <option value="bl">Bottom left</option><option value="br">Bottom right</option><option value="c">Center</option><option value="custom">Custom (drag the button)</option></select>
+    <div class="tip">Drag the button on any video to place it exactly where you want.</div></div>
+  <div class="set"><label class="lab" for="btnShow">Show the copy button</label>
+    <select id="btnShow"><option value="hover">On hover</option><option value="alt">While holding Alt</option><option value="never">Never</option></select>
+    <div class="tip">While holding Alt: hold Alt over a video and the buttons appear; they stay until the mouse leaves it. Never: use Alt+C or the right-click menu.</div></div>
+</section>
+
+<section data-sec="safety">
+  <h2>Privacy</h2>
+  <div class="set"><label class="lab" for="privacy">Blur thumbnails and names</label>
+    <label class="switch"><input type="checkbox" id="privacy"><span></span></label>
+    <div class="tip">Pictures and names are blurred until you point at them (popup and Alt+G picker).</div></div>
+  <div class="set"><label class="lab" for="noMeta">Don't keep names, thumbnails or links</label>
+    <label class="switch"><input type="checkbox" id="noMeta"><span></span></label>
+    <div class="tip">New clips are saved with only the file: no “open original”, re-fetch, site filter or duplicate detection.</div></div>
+  <div class="set"><label class="lab" for="wipeClose">Delete when the browser closes</label>
+    <label class="switch"><input type="checkbox" id="wipeClose"><span></span></label>
+    <div class="tip">Clips (except kept ones and favourites) are deleted when you close the browser. Clips copied in private windows are always deleted when the last private window closes.</div></div>
+</section>
+
+<section data-sec="shortcuts">
+  <h2>Keyboard shortcuts</h2>
+  <div class="set wide"><span class="lab">Set by your browser</span>
+    <div class="keys" id="keys"></div>
+    <div class="tip">Alt+G (clip picker) and the picker's keys work on every page and can't be changed. The others can be changed on your browser's shortcuts page.</div>
+    <div><button id="kbBtn">Change shortcuts…</button></div></div>
+</section>
+
+<section data-sec="system">
+  <h2>Updates</h2>
+  <div class="set wide"><label class="lab" for="updateUrl">Update address (optional)</label>
+    <div class="inline"><input class="txt" id="updateUrl" spellcheck="false" placeholder="https://…/version.json"><button id="updNow">Check now</button></div>
+    <div class="tip">A GitHub “latest release” address, or a JSON file like {"version":"2.8.0","url":"https://…"}. Checked twice a day; leave empty for no checks.</div></div>
+</section>
+
+<section data-sec="system">
+  <h2>Backup and reset</h2>
+  <div class="set wide"><span class="lab">These settings</span>
+    <div class="row"><button id="exp">Save settings to a file</button><button id="imp">Load settings from a file…</button><input type="file" id="file" accept=".json,application/json" hidden><button id="reset" class="warn">Reset to defaults</button></div>
+    <div class="tip">Only settings — your clips are not touched. To back up clips, use Clip packs in the popup.</div></div>
+</section>
+</main></div>
+<div id="snack" role="status"></div>
+<script src="idb.js"></script>
+<script src="options.js"></script>
+</body></html>
