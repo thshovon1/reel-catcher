@@ -42,9 +42,12 @@ npm run test:e2e         # feed and Studio suites (needs: npx playwright install
 1. Bump the version in `extension/manifest.json` **and** `package.json`.
 2. Add an entry at the top of `extension/CHANGELOG.txt` (same style as the others), then `npm run changelog`.
 3. `npm run check:version`
-4. On GitHub: **Releases → Draft a new release** → tag `v<version>` → **Publish**. The Release workflow checks the
-   version, runs the Node tests, builds `reel-catcher-<version>.zip` and attaches it with its SHA-256. It fills in empty
-   release notes from the changelog. Pre-release tags such as `v4.1.0-beta` work the same way.
+4. On GitHub: **Actions → Publish releases → Run workflow**. It checks the version, runs the Node tests, builds
+   `reel-catcher-<version>.zip` and publishes it with its SHA-256. The notes come from `.github/release-notes/v<version>.md`,
+   or from the changelog if there is no such file. Versions that already have a release are skipped.
+
+You can also draft a release by hand. Publishing it runs the **Release** workflow, which attaches the zip. Use that for
+pre-releases such as `v4.1.0-beta`. The 3.x betas are on the [`archive`](https://github.com/thshovon1/reel-catcher/tree/archive) branch.
 
 ## Style
 
